@@ -10,7 +10,8 @@ produkty = [
         "povodna_cena": 349.00,
         "akciova_cena": 279.00,
         "zlava": 20,
-        "obrazok": "data:image/svg+xml,%3Csvg xmlns='http://w3.org' width='400' height='250' viewBox='0 0 400 250'%3E%3Crect width='400' height='250' fill='%23f5f5f4'/%3E%3Ctext x='50%25' y='50%25' dominant-baseline='middle' text-anchor='middle' font-family='sans-serif' font-size='20' fill='%2378716c'%3E☕ Automatický kávovar%3C/text%3E%3C/svg%3E",
+        "obrazok": "",
+        "ikona": "☕",
         "link": "#",
         "obchod": "Ukážkový e-shop"
     },
@@ -19,7 +20,8 @@ produkty = [
         "povodna_cena": 26.90,
         "akciova_cena": 18.90,
         "zlava": 30,
-        "obrazok": "data:image/svg+xml,%3Csvg xmlns='http://w3.org' width='400' height='250' viewBox='0 0 400 250'%3E%3Crect width='400' height='250' fill='%23fef3c7'/%3E%3Ctext x='50%25' y='50%25' dominant-baseline='middle' text-anchor='middle' font-family='sans-serif' font-size='20' fill='%2392400e'%3E🫘 Zrnková káva 1 kg%3C/text%3E%3C/svg%3E",
+        "obrazok": "",
+        "ikona": "🫘",
         "link": "#",
         "obchod": "Ukážková pražiareň"
     },
@@ -28,7 +30,8 @@ produkty = [
         "povodna_cena": 1199.00,
         "akciova_cena": 999.00,
         "zlava": 17,
-        "obrazok": "data:image/svg+xml,%3Csvg xmlns='http://w3.org' width='400' height='250' viewBox='0 0 400 250'%3E%3Crect width='400' height='250' fill='%23e7e5e4'/%3E%3Ctext x='50%25' y='50%25' dominant-baseline='middle' text-anchor='middle' font-family='sans-serif' font-size='20' fill='%2344403c'%3E☕ Prémiový kávovar%3C/text%3E%3C/svg%3E",
+        "obrazok": "",
+        "ikona": "☕",
         "link": "#",
         "obchod": "Ukážkový e-shop"
     }
