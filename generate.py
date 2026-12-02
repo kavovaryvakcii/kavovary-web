@@ -41,11 +41,16 @@ dnes = datetime.now().strftime("%d.%m.%Y")
 
 karty_html = ""
 for p in produkty:
+    if p["obrazok"]:
+        media_html = f'<img src="{p["obrazok"]}" alt="{p["nazov"]}" class="card-img">'
+    else:
+        media_html = f'<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-size:4rem;background:#f5f5f4;">{p.get("ikona", "☕")}</div>'
+
     karty_html += f"""
     <article class="card">
         <div class="card-img-wrap">
             <span class="badge">-{p['zlava']} %</span>
-            <img src="{p['obrazok']}" alt="{p['nazov']}" class="card-img">
+            {media_html}
         </div>
         <div class="card-body">
             <div class="shop-name">{p['obchod']}</div>
