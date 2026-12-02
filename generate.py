@@ -3,7 +3,6 @@ from datetime import datetime
 
 os.makedirs("public", exist_ok=True)
 
-# Ukážkové dáta (po schválení XML feedu v Dognete ich nahradíme živým sťahovaním)
 produkty = [
     {
         "nazov": "De'Longhi Magnifica S ECAM 22.112.B",
@@ -141,13 +140,12 @@ html = f"""<!DOCTYPE html>
         main {{
             padding: 2rem 1.5rem;
         }}
-        /* Ovládací panel filtrov */
         .controls {{
             background: #ffffff;
             border: 1px solid var(--border);
             border-radius: 16px;
             padding: 1.25rem;
-            margin-bottom: 2rem;
+            margin-bottom: 1.5rem;
             display: flex;
             flex-wrap: wrap;
             gap: 1rem;
@@ -341,3 +339,4 @@ html = f"""<!DOCTYPE html>
     <header>
         <div class="container">
             <h1>☕ Kávovary v akcii</h1>
+            <p class="subtitle">Denne aktualizovaný prehľad reálnych zliav na kávovary a výberovú kávu zo slovenských e-shopov.</p>
