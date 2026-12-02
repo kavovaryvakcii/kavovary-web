@@ -3,10 +3,11 @@ from datetime import datetime
 
 os.makedirs("public", exist_ok=True)
 
-# Ukážkové dáta (po schválení XML feedu v Dognete ich nahradíme reálnymi produktmi z e-shopov)
+# Ukážkové dáta (po schválení XML feedu v Dognete ich nahradíme živým sťahovaním)
 produkty = [
     {
         "nazov": "De'Longhi Magnifica S ECAM 22.112.B",
+        "kategoria": "kavovary",
         "povodna_cena": 349.00,
         "akciova_cena": 279.00,
         "zlava": 20,
@@ -17,6 +18,7 @@ produkty = [
     },
     {
         "nazov": "Výberová zrnková káva Brazília 100% Arabica 1 kg",
+        "kategoria": "kava",
         "povodna_cena": 26.90,
         "akciova_cena": 18.90,
         "zlava": 30,
@@ -27,6 +29,7 @@ produkty = [
     },
     {
         "nazov": "JURA E8 Piano Black (EC)",
+        "kategoria": "kavovary",
         "povodna_cena": 1199.00,
         "akciova_cena": 999.00,
         "zlava": 17,
@@ -34,6 +37,17 @@ produkty = [
         "ikona": "☕",
         "link": "#",
         "obchod": "Ukážkový e-shop"
+    },
+    {
+        "nazov": "Espresso zmes Taliansko – tmavé praženie 1 kg",
+        "kategoria": "kava",
+        "povodna_cena": 22.50,
+        "akciova_cena": 15.90,
+        "zlava": 29,
+        "obrazok": "",
+        "ikona": "🫘",
+        "link": "#",
+        "obchod": "Ukážková pražiareň"
     }
 ]
 
@@ -44,10 +58,14 @@ for p in produkty:
     if p["obrazok"]:
         media_html = f'<img src="{p["obrazok"]}" alt="{p["nazov"]}" class="card-img">'
     else:
-        media_html = f'<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-size:4rem;background:#f5f5f4;">{p.get("ikona", "☕")}</div>'
+        media_html = f'<div class="placeholder-icon">{p.get("ikona", "☕")}</div>'
 
     karty_html += f"""
-    <article class="card">
+    <article class="card" 
+             data-name="{p['nazov'].lower()}" 
+             data-category="{p['kategoria']}" 
+             data-price="{p['akciova_cena']}" 
+             data-discount="{p['zlava']}">
         <div class="card-img-wrap">
             <span class="badge">-{p['zlava']} %</span>
             {media_html}
@@ -121,7 +139,76 @@ html = f"""<!DOCTYPE html>
             opacity: 0.9;
         }}
         main {{
-            padding: 2.5rem 1.5rem;
+            padding: 2rem 1.5rem;
+        }}
+        /* Ovládací panel filtrov */
+        .controls {{
+            background: #ffffff;
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 1.25rem;
+            margin-bottom: 2rem;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 1rem;
+            align-items: center;
+            justify-content: space-between;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.03);
+        }}
+        .tabs {{
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+        }}
+        .tab-btn {{
+            background: #f5f5f4;
+            border: 1px solid var(--border);
+            color: var(--text);
+            padding: 0.55rem 1rem;
+            border-radius: 999px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }}
+        .tab-btn:hover {{
+            background: #e7e5e4;
+        }}
+        .tab-btn.active {{
+            background: var(--accent);
+            color: #ffffff;
+            border-color: var(--accent);
+        }}
+        .search-sort {{
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.75rem;
+            flex-grow: 1;
+            justify-content: flex-end;
+        }}
+        .search-input, .sort-select {{
+            padding: 0.6rem 1rem;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            font-size: 0.95rem;
+            font-family: inherit;
+            background: #fafaf9;
+            color: var(--text);
+            outline: none;
+        }}
+        .search-input {{
+            min-width: 220px;
+            flex-grow: 1;
+            max-width: 320px;
+        }}
+        .search-input:focus, .sort-select:focus {{
+            border-color: var(--accent);
+            background: #ffffff;
+        }}
+        .results-info {{
+            font-size: 0.9rem;
+            color: var(--muted);
+            margin-bottom: 1.25rem;
         }}
         .grid {{
             display: grid;
@@ -151,6 +238,15 @@ html = f"""<!DOCTYPE html>
             width: 100%;
             height: 100%;
             object-fit: cover;
+        }}
+        .placeholder-icon {{
+            width: 100%;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 4rem;
+            background: #f5f5f4;
         }}
         .badge {{
             position: absolute;
@@ -219,6 +315,13 @@ html = f"""<!DOCTYPE html>
         .btn:hover {{
             background: var(--accent-hover);
         }}
+        .empty-state {{
+            display: none;
+            text-align: center;
+            padding: 3rem 1rem;
+            color: var(--muted);
+            font-size: 1.1rem;
+        }}
         footer {{
             background: #1c1917;
             color: #a8a29e;
@@ -238,28 +341,3 @@ html = f"""<!DOCTYPE html>
     <header>
         <div class="container">
             <h1>☕ Kávovary v akcii</h1>
-            <p class="subtitle">Denne aktualizovaný prehľad reálnych zliav na kávovary a výberovú kávu zo slovenských e-shopov.</p>
-            <p class="updated">Posledná automatická aktualizácia cien: {dnes}</p>
-        </div>
-    </header>
-
-    <main class="container">
-        <div class="grid">
-            {karty_html}
-        </div>
-    </main>
-
-    <footer>
-        <div class="container">
-            <p>© 2026 kavovaryvakcii.sk – Automatický porovnávač akciových ponúk kávy a kávovarov.</p>
-            <p>Upozornenie: Stránka obsahuje partnerské (affiliate) odkazy. Pri nákupe cez tieto odkazy môžeme získať províziu bez navýšenia ceny pre vás.</p>
-        </div>
-    </footer>
-</body>
-</html>
-"""
-
-with open("public/index.html", "w", encoding="utf-8") as f:
-    f.write(html)
-
-print("Stranka bola uspesne vygenerovana.")
