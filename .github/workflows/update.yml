@@ -18,7 +18,9 @@ jobs:
           python-version: '3.11'
 
       - name: Vygenerovanie webstránky
-        run: python generate.py
+        run: |
+          python generate.py
+          cp banner.jpg public/ 2>/dev/null || true
 
       - name: Uloženie vygenerovaného webu
         uses: peaceiris/actions-gh-pages@v4
