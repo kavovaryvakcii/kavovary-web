@@ -5,31 +5,62 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Kávovary v akcii – Najlepšie zľavy na kávovary a zrnkovú kávu</title>
     <style>
-        :root { --bg: #fafaf9; --card-bg: #ffffff; --accent: #92400e; --accent-hover: #78350f; --text: #1c1917; --muted: #78716c; --border: #e7e5e4; --red: #dc2626; }
+        :root { --bg: #fafaf9; --card-bg: #ffffff; --accent: #92400e; --accent-hover: #78350f; --text: #1c1917; --muted: #78716c; --border: #e7e5e4; --red: #dc2626; --green: #15803d; }
         * { box-sizing: border-box; margin: 0; padding: 0; }
-        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; background-color: var(--bg); color: var(--text); line-height: 1.5; }
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; background-color: var(--bg); color: var(--text); line-height: 1.5; padding-bottom: 5rem; }
+        
+        /* Hlavička so stúpajúcou parou */
         header {
-            background: linear-gradient(rgba(28, 12, 3, 0.72), rgba(41, 15, 2, 0.82)), url('banner.jpg') center/cover no-repeat;
+            position: relative;
+            overflow: hidden;
+            background: linear-gradient(rgba(28, 12, 3, 0.72), rgba(41, 15, 2, 0.85)), url('banner.jpg') center/cover no-repeat;
             background-color: #290f02;
             color: #ffffff;
             padding: 1.75rem 1.5rem;
             box-shadow: 0 4px 12px rgba(0,0,0,0.15);
         }
-        .container { max-width: 1140px; margin: 0 auto; }
+        .container { max-width: 1140px; margin: 0 auto; position: relative; z-index: 2; }
+        .header-flex { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
         header h1 { font-size: 1.85rem; font-weight: 800; margin-bottom: 0.35rem; letter-spacing: -0.02em; }
         header p.subtitle { color: #fde68a; font-size: 1rem; max-width: 650px; }
         header p.updated { color: #fbbf24; font-size: 0.8rem; margin-top: 0.6rem; opacity: 0.9; }
+
+        /* Animácia stúpajúcej pary / vône */
+        .steam-box { position: relative; width: 90px; height: 90px; flex-shrink: 0; display: flex; align-items: flex-end; justify-content: center; }
+        .cup-icon { font-size: 2.6rem; line-height: 1; filter: drop-shadow(0 2px 6px rgba(0,0,0,0.4)); }
+        .steam {
+            position: absolute;
+            bottom: 38px;
+            width: 8px;
+            height: 36px;
+            background: rgba(255, 255, 255, 0.45);
+            border-radius: 50%;
+            filter: blur(5px);
+            opacity: 0;
+            animation: rise 3.6s infinite ease-in-out;
+        }
+        .steam:nth-child(1) { left: 28px; animation-delay: 0s; }
+        .steam:nth-child(2) { left: 42px; animation-delay: 1.2s; height: 44px; }
+        .steam:nth-child(3) { left: 55px; animation-delay: 2.4s; }
+        @keyframes rise {
+            0% { transform: translateY(0) scaleX(1); opacity: 0; }
+            30% { opacity: 0.65; }
+            70% { opacity: 0.35; }
+            100% { transform: translateY(-42px) scaleX(1.8); opacity: 0; }
+        }
+
         main { padding: 2rem 1.5rem; }
         .controls { background: #ffffff; border: 1px solid var(--border); border-radius: 16px; padding: 1.25rem; margin-bottom: 1.25rem; display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; justify-content: space-between; box-shadow: 0 2px 6px rgba(0,0,0,0.03); }
         .tabs { display: flex; flex-wrap: wrap; gap: 0.5rem; }
-        .tab-btn { background: #f5f5f4; border: 1px solid var(--border); color: var(--text); padding: 0.55rem 1rem; border-radius: 999px; font-size: 0.9rem; font-weight: 600; cursor: pointer; transition: all 0.15s ease; }
+        .tab-btn { background: #f5f5f4; border: 1px solid var(--border); color: var(--text); padding: 0.5rem 0.95rem; border-radius: 999px; font-size: 0.88rem; font-weight: 600; cursor: pointer; transition: all 0.15s ease; }
         .tab-btn:hover { background: #e7e5e4; }
         .tab-btn.active { background: var(--accent); color: #ffffff; border-color: var(--accent); }
-        .search-sort { display: flex; flex-wrap: wrap; gap: 0.75rem; flex-grow: 1; justify-content: flex-end; }
-        .search-input, .sort-select { padding: 0.6rem 1rem; border: 1px solid var(--border); border-radius: 10px; font-size: 0.95rem; font-family: inherit; background: #fafaf9; color: var(--text); outline: none; }
-        .search-input { min-width: 220px; flex-grow: 1; max-width: 320px; }
+        .search-sort { display: flex; flex-wrap: wrap; gap: 0.65rem; flex-grow: 1; justify-content: flex-end; }
+        .search-input, .sort-select { padding: 0.55rem 0.9rem; border: 1px solid var(--border); border-radius: 10px; font-size: 0.9rem; font-family: inherit; background: #fafaf9; color: var(--text); outline: none; }
+        .search-input { min-width: 200px; flex-grow: 1; max-width: 280px; }
         .search-input:focus, .sort-select:focus { border-color: var(--accent); background: #ffffff; }
         .results-info { font-size: 0.9rem; color: var(--muted); margin-bottom: 1.25rem; }
+
         .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 1.5rem; }
         .card { background: var(--card-bg); border: 1px solid var(--border); border-radius: 16px; overflow: hidden; display: flex; flex-direction: column; box-shadow: 0 2px 6px rgba(0,0,0,0.04); transition: transform 0.2s ease, box-shadow 0.2s ease; }
         .card:hover { transform: translateY(-4px); box-shadow: 0 12px 20px rgba(0,0,0,0.08); }
@@ -37,15 +68,38 @@
         .card-img { width: 100%; height: 100%; object-fit: cover; }
         .placeholder-icon { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; font-size: 4rem; background: #f5f5f4; }
         .badge { position: absolute; top: 12px; left: 12px; background: var(--red); color: #ffffff; font-weight: 700; font-size: 0.85rem; padding: 4px 10px; border-radius: 999px; box-shadow: 0 2px 4px rgba(0,0,0,0.2); }
+        .compare-check { position: absolute; top: 12px; right: 12px; background: rgba(255,255,255,0.92); border: 1px solid var(--border); padding: 4px 10px; border-radius: 999px; font-size: 0.78rem; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 4px; color: var(--text); transition: all 0.15s; }
+        .compare-check:hover { background: #ffffff; border-color: var(--accent); }
+        .compare-check.selected { background: var(--accent); color: #ffffff; border-color: var(--accent); }
+
         .card-body { padding: 1.25rem; display: flex; flex-direction: column; flex-grow: 1; }
         .shop-name { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); margin-bottom: 0.35rem; font-weight: 600; }
         .product-title { font-size: 1.15rem; font-weight: 700; color: var(--text); margin-bottom: 1.25rem; line-height: 1.35; }
         .card-footer { margin-top: auto; }
-        .price-box { display: flex; align-items: baseline; gap: 0.65rem; margin-bottom: 1rem; }
+        .price-box { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0.6rem; margin-bottom: 0.35rem; }
         .price-new { font-size: 1.6rem; font-weight: 800; color: var(--accent); }
         .price-old { font-size: 0.95rem; color: var(--muted); text-decoration: line-through; }
+        .save-tag { font-size: 0.8rem; font-weight: 600; color: var(--green); margin-bottom: 0.9rem; }
         .btn { display: block; width: 100%; text-align: center; background: var(--accent); color: #ffffff; text-decoration: none; font-weight: 600; padding: 0.75rem 1rem; border-radius: 10px; transition: background 0.15s ease; }
         .btn:hover { background: var(--accent-hover); }
+
+        /* Spodná lišta porovnávača */
+        .compare-bar { position: fixed; bottom: 0; left: 0; right: 0; background: #1c1917; color: #ffffff; padding: 0.9rem 1.5rem; display: none; align-items: center; justify-content: space-between; z-index: 50; box-shadow: 0 -4px 16px rgba(0,0,0,0.2); }
+        .compare-bar.visible { display: flex; }
+        .compare-bar-inner { max-width: 1140px; width: 100%; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+        .btn-compare-open { background: #f59e0b; color: #1c1917; border: none; padding: 0.55rem 1.2rem; border-radius: 8px; font-weight: 700; cursor: pointer; font-size: 0.9rem; }
+        .btn-compare-clear { background: transparent; color: #a8a29e; border: 1px solid #44403c; padding: 0.5rem 0.9rem; border-radius: 8px; cursor: pointer; font-size: 0.85rem; }
+
+        /* Modálne okno tabuľky porovnania */
+        .modal-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.65); display: none; align-items: center; justify-content: center; padding: 1rem; z-index: 100; }
+        .modal-backdrop.open { display: flex; }
+        .modal { background: #ffffff; border-radius: 16px; max-width: 900px; width: 100%; max-height: 90vh; overflow: auto; padding: 1.5rem; }
+        .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem; border-bottom: 1px solid var(--border); padding-bottom: 0.75rem; }
+        .modal-close { background: #f5f5f4; border: none; font-size: 1.2rem; width: 34px; height: 34px; border-radius: 50%; cursor: pointer; }
+        .compare-table { width: 100%; border-collapse: collapse; text-align: left; }
+        .compare-table th, .compare-table td { padding: 0.85rem; border-bottom: 1px solid var(--border); vertical-align: top; }
+        .compare-table th { width: 140px; color: var(--muted); font-size: 0.85rem; text-transform: uppercase; }
+
         .empty-state { display: none; text-align: center; padding: 3rem 1rem; color: var(--muted); font-size: 1.1rem; }
         footer { background: #1c1917; color: #a8a29e; text-align: center; padding: 2rem 1.5rem; font-size: 0.85rem; margin-top: 3rem; }
         footer p + p { margin-top: 0.5rem; font-size: 0.75rem; color: #78716c; }
@@ -53,10 +107,18 @@
 </head>
 <body>
     <header>
-        <div class="container">
-            <h1>☕ Kávovary v akcii</h1>
-            <p class="subtitle">Denne aktualizovaný prehľad reálnych zliav na kávovary a výberovú kávu zo slovenských e-shopov.</p>
-            <p class="updated">Posledná automatická aktualizácia cien: __DNES__</p>
+        <div class="container header-flex">
+            <div>
+                <h1>Kávovary v akcii</h1>
+                <p class="subtitle">Denne aktualizovaný prehľad reálnych zliav na kávovary a výberovú kávu zo slovenských e-shopov.</p>
+                <p class="updated">Posledná automatická aktualizácia cien: __DNES__</p>
+            </div>
+            <div class="steam-box" aria-hidden="true">
+                <span class="steam"></span>
+                <span class="steam"></span>
+                <span class="steam"></span>
+                <span class="cup-icon">☕</span>
+            </div>
         </div>
     </header>
 
@@ -67,72 +129,3 @@
                 <button class="tab-btn" data-cat="kavovary">☕ Kávovary</button>
                 <button class="tab-btn" data-cat="kava">🫘 Zrnková káva</button>
             </div>
-            <div class="search-sort">
-                <input type="text" id="searchInput" class="search-input" placeholder="Hľadať značku alebo názov...">
-                <select id="sortSelect" class="sort-select" aria-label="Zoradiť podľa">
-                    <option value="discount-desc">Najväčšia zľava (%)</option>
-                    <option value="price-asc">Cena: od najlacnejšej</option>
-                    <option value="price-desc">Cena: od najdrahšej</option>
-                </select>
-            </div>
-        </section>
-
-        <div class="results-info" id="resultsCount"></div>
-        <div class="grid" id="productsGrid">__KARTY__</div>
-        <div class="empty-state" id="emptyState">Pre zadané kritériá sme nenašli žiadnu akciu. Skúste zmeniť kategóriu alebo hľadaný výraz.</div>
-    </main>
-
-    <footer>
-        <div class="container">
-            <p>© 2026 kavovaryvakcii.sk – Automatický porovnávač akciových ponúk kávy a kávovarov.</p>
-            <p>Upozornenie: Stránka obsahuje partnerské (affiliate) odkazy. Pri nákupe cez tieto odkazy môžeme získať províziu bez navýšenia ceny pre vás.</p>
-        </div>
-    </footer>
-
-    <script>
-        const grid = document.getElementById('productsGrid');
-        const cards = Array.from(grid.querySelectorAll('.card'));
-        const searchInput = document.getElementById('searchInput');
-        const sortSelect = document.getElementById('sortSelect');
-        const tabButtons = document.querySelectorAll('.tab-btn');
-        const resultsCount = document.getElementById('resultsCount');
-        const emptyState = document.getElementById('emptyState');
-        let activeCategory = 'all';
-
-        function updateView() {
-            const query = searchInput.value.toLowerCase().trim();
-            const sortBy = sortSelect.value;
-            const visibleCards = cards.filter(card => {
-                const matchesCat = activeCategory === 'all' || card.dataset.category === activeCategory;
-                const matchesSearch = card.dataset.name.includes(query);
-                return matchesCat && matchesSearch;
-            });
-            visibleCards.sort((a, b) => {
-                const priceA = parseFloat(a.dataset.price);
-                const priceB = parseFloat(b.dataset.price);
-                const discA = parseFloat(a.dataset.discount);
-                const discB = parseFloat(b.dataset.discount);
-                if (sortBy === 'price-asc') return priceA - priceB;
-                if (sortBy === 'price-desc') return priceB - priceA;
-                return discB - discA;
-            });
-            cards.forEach(c => c.style.display = 'none');
-            visibleCards.forEach(c => { c.style.display = 'flex'; grid.appendChild(c); });
-            resultsCount.textContent = 'Zobrazených akcií: ' + visibleCards.length;
-            emptyState.style.display = visibleCards.length === 0 ? 'block' : 'none';
-        }
-
-        tabButtons.forEach(btn => {
-            btn.addEventListener('click', () => {
-                tabButtons.forEach(b => b.classList.remove('active'));
-                btn.classList.add('active');
-                activeCategory = btn.dataset.cat;
-                updateView();
-            });
-        });
-        searchInput.addEventListener('input', updateView);
-        sortSelect.addEventListener('change', updateView);
-        updateView();
-    </script>
-</body>
-</html>
