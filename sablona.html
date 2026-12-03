@@ -129,5 +129,112 @@
                 <button class="tab-btn" data-cat="kavovary">☕ Kávovary</button>
                 <button class="tab-btn" data-cat="kava">🫘 Zrnková káva</button>
             </div>
+    <script>
+        const grid = document.getElementById('productsGrid');
+        const cards = Array.from(grid.querySelectorAll('.card'));
+        const searchInput = document.getElementById('searchInput');
+        const priceFilter = document.getElementById('priceFilter');
+        const sortSelect = document.getElementById('sortSelect');
+        const tabButtons = document.querySelectorAll('.tab-btn');
+        const resultsCount = document.getElementById('resultsCount');
+        const emptyState = document.getElementById('emptyState');
+
+        let activeCategory = 'all';
+        let selectedCards = [];
+
+        cards.forEach(card => {
+            const newPrice = parseFloat(card.dataset.price);
+            const oldPriceEl = card.querySelector('.price-old');
+            const oldPrice = oldPriceEl ? parseFloat(oldPriceEl.textContent) : newPrice;
+            const saved = (oldPrice - newPrice).toFixed(2).replace('.', ',');
+
+            if (oldPrice > newPrice) {
+                const saveDiv = document.createElement('div');
+                saveDiv.className = 'save-tag';
+                saveDiv.textContent = '✓ Ušetríte ' + saved + ' €';
+                card.querySelector('.price-box').after(saveDiv);
+            }
+
+            const cmpBtn = document.createElement('button');
+            cmpBtn.type = 'button';
+            cmpBtn.className = 'compare-check';
+            cmpBtn.textContent = '+ Porovnať';
+            cmpBtn.onclick = () => {
+                if (selectedCards.includes(card)) {
+                    selectedCards = selectedCards.filter(c => c !== card);
+                    cmpBtn.classList.remove('selected');
+                    cmpBtn.textContent = '+ Porovnať';
+                } else {
+                    if (selectedCards.length >= 3) { alert('Max. 3 produkty.'); return; }
+                    selectedCards.push(card);
+                    cmpBtn.classList.add('selected');
+                    cmpBtn.textContent = '✓ V porovnaní';
+                }
+                document.getElementById('compareBarText').textContent = 'Vybrané: ' + selectedCards.length + ' / 3';
+                document.getElementById('compareBar').classList.toggle('visible', selectedCards.length > 0);
+            };
+            card.querySelector('.card-img-wrap').appendChild(cmpBtn);
+        });
+
+        document.getElementById('clearCompareBtn').onclick = () => {
+            selectedCards = [];
+            document.querySelectorAll('.compare-check').forEach(b => { b.classList.remove('selected'); b.textContent = '+ Porovnať'; });
+            document.getElementById('compareBar').classList.remove('visible');
+        };
+
+        document.getElementById('openCompareBtn').onclick = () => {
+            if (selectedCards.length < 2) { alert('Vyberte aspoň 2 produkty.'); return; }
+            let t = '<table class="compare-table"><tr><th>Produkt</th>';
+            selectedCards.forEach(c => t += '<td><strong>' + c.querySelector('.product-title').textContent + '</strong></td>');
+            t += '</tr><tr><th>Akciová cena</th>';
+            selectedCards.forEach(c => t += '<td style="color:#92400e;font-weight:800;">' + c.querySelector('.price-new').textContent + '</td>');
+            t += '</tr><tr><th>Pôvodná cena</th>';
+            selectedCards.forEach(c => t += '<td style="text-decoration:line-through;color:#78716c;">' + c.querySelector('.price-old').textContent + '</td>');
+            t += '</tr><tr><th>Zľava</th>';
+            selectedCards.forEach(c => t += '<td><strong>' + c.querySelector('.badge').textContent + '</strong></td>');
+            t += '</tr><tr><th>Odkaz</th>';
+            selectedCards.forEach(c => t += '<td><a href="' + c.querySelector('.btn').href + '" target="_blank" class="btn">Do obchodu →</a></td>');
+            t += '</tr></table>';
+            document.getElementById('compareTableWrap').innerHTML = t;
+            document.getElementById('compareModal').classList.add('open');
+        };
+
+        document.getElementById('closeModalBtn').onclick = () => document.getElementById('compareModal').classList.remove('open');
+
+        function updateView() {
+            const q = searchInput.value.toLowerCase().trim();
+            const maxP = parseFloat(priceFilter.value);
+            const sort = sortSelect.value;
+
+            const vis = cards.filter(c =>
+                (activeCategory === 'all' || c.dataset.category === activeCategory) &&
+                c.dataset.name.includes(q) &&
+                parseFloat(c.dataset.price) <= maxP
+            );
+
+            vis.sort((a, b) => {
+                if (sort === 'price-asc') return parseFloat(a.dataset.price) - parseFloat(b.dataset.price);
+                if (sort === 'price-desc') return parseFloat(b.dataset.price) - parseFloat(a.dataset.price);
+                return parseFloat(b.dataset.discount) - parseFloat(a.dataset.discount);
+            });
+
+            cards.forEach(c => c.style.display = 'none');
+            vis.forEach(c => { c.style.display = 'flex'; grid.appendChild(c); });
+            resultsCount.textContent = 'Zobrazených akcií: ' + vis.length;
+            emptyState.style.display = vis.length === 0 ? 'block' : 'none';
+        }
+
+        tabButtons.forEach(btn => btn.onclick = () => {
+            tabButtons.forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            activeCategory = btn.dataset.cat;
+            updateView();
+        });
+
+        searchInput.oninput = updateView;
+        priceFilter.onchange = updateView;
+        sortSelect.onchange = updateView;
+        updateView();
+    </script>
 </body>
 </html>
