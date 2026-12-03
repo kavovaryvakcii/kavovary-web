@@ -129,6 +129,53 @@
                 <button class="tab-btn" data-cat="kavovary">☕ Kávovary</button>
                 <button class="tab-btn" data-cat="kava">🫘 Zrnková káva</button>
             </div>
+            <div class="search-sort">
+                <input type="text" id="searchInput" class="search-input" placeholder="Hľadať značku alebo názov...">
+                <select id="priceFilter" class="sort-select" aria-label="Cenový limit">
+                    <option value="99999">Všetky ceny</option>
+                    <option value="30">Do 30 €</option>
+                    <option value="300">Do 300 €</option>
+                    <option value="600">Do 600 €</option>
+                </select>
+                <select id="sortSelect" class="sort-select" aria-label="Zoradiť podľa">
+                    <option value="discount-desc">Najväčšia zľava (%)</option>
+                    <option value="price-asc">Cena: od najlacnejšej</option>
+                    <option value="price-desc">Cena: od najdrahšej</option>
+                </select>
+            </div>
+        </section>
+
+        <div class="results-info" id="resultsCount"></div>
+        <div class="grid" id="productsGrid">__KARTY__</div>
+        <div class="empty-state" id="emptyState">Pre zadané kritériá sme nenašli žiadnu akciu. Skúste zmeniť filter alebo hľadaný výraz.</div>
+    </main>
+
+    <div class="compare-bar" id="compareBar">
+        <div class="compare-bar-inner">
+            <span id="compareBarText">Vybrané na porovnanie: 0</span>
+            <div style="display:flex;gap:0.5rem;">
+                <button class="btn-compare-clear" id="clearCompareBtn">Zrušiť</button>
+                <button class="btn-compare-open" id="openCompareBtn">Porovnať vedľa seba</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-backdrop" id="compareModal">
+        <div class="modal">
+            <div class="modal-header">
+                <h2>Porovnanie vybraných ponúk</h2>
+                <button class="modal-close" id="closeModalBtn">✕</button>
+            </div>
+            <div id="compareTableWrap"></div>
+        </div>
+    </div>
+
+    <footer>
+        <div class="container">
+            <p>© 2026 kavovaryvakcii.sk – Automatický porovnávač akciových ponúk kávy a kávovarov.</p>
+            <p>Upozornenie: Stránka obsahuje partnerské (affiliate) odkazy. Pri nákupe cez tieto odkazy môžeme získať províziu bez navýšenia ceny pre vás.</p>
+        </div>
+    </footer>
     <script>
         const grid = document.getElementById('productsGrid');
         const cards = Array.from(grid.querySelectorAll('.card'));
