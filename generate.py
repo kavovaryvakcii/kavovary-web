@@ -10,20 +10,21 @@ os.makedirs("public", exist_ok=True)
 CHID = "pHNF5Pnw"
 
 FEEDS = [
-    {"obchod": "Coffeein.sk", "url": "https://coffeein.sk", "iba_zlavy": False},
-    {"obchod": "MilenialCafe.sk", "url": "https://milenialcafe.sk", "iba_zlavy": False},
-    {"obchod": "Klarstein.sk", "url": "https://mergado.com", "iba_zlavy": True},
-    {"obchod": "4Home.sk", "url": "https://4home.sk", "iba_zlavy": True},
-    {"obchod": "Tchibo.sk", "url": "https://productsup.io", "iba_zlavy": True},
+    {"obchod": "Coffeein.sk", "url": "https://coffeein.sk/gm-products.xml", "iba_zlavy": False},
+    {"obchod": "MilenialCafe.sk", "url": "https://www.milenialcafe.sk/heureka/export/products.xml", "iba_zlavy": False},
+    {"obchod": "Klarstein.sk", "url": "https://bbg-sk-edge.northeurope.cloudapp.azure.com/feeds/data/google/xml_google_klarstein_sk_SK.xml", "iba_zlavy": True},
+    {"obchod": "4Home.sk", "url": "https://www.4home.sk/export/google-products.xml", "iba_zlavy": True},
+    {"obchod": "Tchibo.sk", "url": "https://transport.productsup.io/874b47b9e243ab3f3895/channel/656354/dognet_general_gcm.xml", "iba_zlavy": True},
 ]
 
 KAVOVAR_SLOVA = ["kávovar", "kavovar", "espresso", "espreso", "cafissimo", "mlynček na kávu", "mlyncek na kavu"]
-KAVA_SLOVA = ["zrnková káva", "zrnkova kava", "pražená káva", "prazena kava", "100% arabica", "výberová káva", "vyberova kava", "káva zrnková", "mletá káva", "mleta kava", "degustačná sada"]
+KAVA_SLOVA = ["zrnková káva", "zrnkova kava", "pražená káva", "prazena kava", "100% arabica", "100 % arabica", "výberová káva", "vyberova kava", "káva zrnková", "mletá káva", "mleta kava", "degustačná sada", "robusta"]
 VYLUCIT_SLOVA = [
     "odvápňovač", "odvapnovac", "filter", "čistiace", "cistiace", "tablety", "šálka", "salka",
     "pohár", "pohar", "kanvica", "kanvička", "utierka", "kefka", "tesnenie", "nádoba", "nadoba",
     "držiak", "drziak", "stojan", "kryt", "lyžička", "lyzicka", "sirup", "čaj", "caj",
-    "kapsule", "kapsúl", "sviečk", "svieck", "obliečk", "deka", "vankúš", "uterák", "kober", "tričko", "ponožk"
+    "kapsule", "kapsúl", "sviečk", "svieck", "obliečk", "deka", "vankúš", "uterák", "kober",
+    "tričko", "ponožk", "bytový textil", "oblečenie", "clothing", "apparel", "nábytok"
 ]
 
 def parse_price(val):
@@ -82,6 +83,10 @@ for feed in FEEDS:
     count_added = 0
 
     for item in items:
+        avail = get_child_text(item, ["availability"]).lower()
+        if "out" in avail:
+            continue
+
         nazov = get_child_text(item, ["productname", "product", "title"])
         url = get_child_text(item, ["url", "link"])
         img = get_child_text(item, ["imgurl", "image_link"])
