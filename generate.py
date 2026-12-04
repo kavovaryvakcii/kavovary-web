@@ -1,9 +1,9 @@
 import os
 import re
 import urllib.parse
+import xml.etree.ElementTree as ET
 from datetime import datetime
 from curl_cffi import requests
-from bs4 import BeautifulSoup
 
 os.makedirs("public", exist_ok=True)
 
@@ -51,13 +51,17 @@ def classify_product(title, category_text=""):
         return "kava"
     return None
 
-def get_tag_text(item, tag_names):
-    for name in tag_names:
-        el = item.find(name.lower()) or item.find(f"g:{name.lower()}")
-        if el:
-            txt = el.get_text(strip=True)
-            if txt:
-                return txt
+def clean_xml(text):
+    text = re.sub(r"&(?!amp;|lt;|gt;|quot;|apos;|#\d+;|#x[0-9a-fA-F]+;)", "&amp;", text)
+    text = re.sub(r"[\x00-\x08\x0b\x0c\x0e-\x1f]", "", text)
+    return text
+
+def get_child_text(item, names):
+    names_lower = {n.lower() for n in names}
+    for el in item.iter():
+        tag = el.tag.split("}")[-1].lower()
+        if tag in names_lower and el.text and el.text.strip():
+            return el.text.strip()
     return ""
 
 produkty = []
@@ -67,25 +71,24 @@ for feed in FEEDS:
     try:
         resp = requests.get(feed["url"], impersonate="chrome", timeout=60)
         resp.raise_for_status()
-        soup = BeautifulSoup(resp.content, "html.parser")
+        raw = clean_xml(resp.content.decode("utf-8", errors="replace"))
+        root = ET.fromstring(raw)
     except Exception as e:
         print(f"Chyba pri {feed['obchod']}: {e}")
         continue
 
-    items = soup.find_all(re.compile(r"(shopitem|item)$", re.I))
+    items = [el for el in root.iter() if el.tag.split("}")[-1].lower() in ("shopitem", "item")]
     print(f"Najdenych poloziek vo feede {feed['obchod']}: {len(items)}")
     count_added = 0
 
     for item in items:
-        nazov = get_tag_text(item, ["productname", "product", "title"])
-        url = get_tag_text(item, ["url", "link"])
-        if not url and item.find("link") and item.find("link").next_sibling:
-            url = str(item.find("link").next_sibling).strip()
-        img = get_tag_text(item, ["imgurl", "image_link"])
-        kat_text = get_tag_text(item, ["categorytext", "product_type", "google_product_category"])
+        nazov = get_child_text(item, ["productname", "product", "title"])
+        url = get_child_text(item, ["url", "link"])
+        img = get_child_text(item, ["imgurl", "image_link"])
+        kat_text = get_child_text(item, ["categorytext", "product_type", "google_product_category"])
 
-        sale_p = parse_price(get_tag_text(item, ["sale_price", "price_vat"]))
-        reg_p = parse_price(get_tag_text(item, ["price_before_discount", "old_price", "standard_price", "rrp", "price"]))
+        sale_p = parse_price(get_child_text(item, ["sale_price", "price_vat"]))
+        reg_p = parse_price(get_child_text(item, ["price_before_discount", "old_price", "standard_price", "rrp", "price"]))
 
         if sale_p > 0 and reg_p > sale_p:
             cena_nova = sale_p
