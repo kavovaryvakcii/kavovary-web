@@ -19,7 +19,7 @@ jobs:
 
       - name: Vygenerovanie webstránky
         run: |
-          pip install requests
+          pip install requests beautifulsoup4 lxml
           python generate.py
           cp banner.jpg public/ 2>/dev/null || true
 
