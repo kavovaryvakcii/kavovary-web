@@ -10,22 +10,27 @@ os.makedirs("public", exist_ok=True)
 CHID = "pHNF5Pnw"
 
 FEEDS = [
-    {"obchod": "Coffeein.sk", "typ": "google", "url": "https://coffeein.sk/gm-products.xml", "iba_zlavy": False},
-    {"obchod": "Klarstein.sk", "typ": "heureka", "url": "https://feeds.mergado.com/klarstein-sk-sk-klarstein-dognet-1cf9ab7c340088de294a3ccf180f2b4f.xml", "iba_zlavy": True},
-    {"obchod": "4Home.sk", "typ": "google", "url": "https://www.4home.sk/export/google-products.xml", "iba_zlavy": True},
-    {"obchod": "Tchibo.sk", "typ": "heureka", "url": "https://productsup.io", "iba_zlavy": True},
-    {"obchod": "MilenialCafe.sk", "typ": "heureka", "url": "https://www.milenialcafe.sk/heureka/export/products.xml", "iba_zlavy": False},
+    {"obchod": "Coffeein.sk", "url": "https://coffeein.sk", "iba_zlavy": False},
+    {"obchod": "MilenialCafe.sk", "url": "https://milenialcafe.sk", "iba_zlavy": False},
+    {"obchod": "Klarstein.sk", "url": "https://mergado.com", "iba_zlavy": True},
+    {"obchod": "4Home.sk", "url": "https://4home.sk", "iba_zlavy": True},
+    {"obchod": "Tchibo.sk", "url": "https://productsup.io", "iba_zlavy": True},
 ]
 
 HEADERS = {
     "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
     "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
-    "Accept-Language": "sk-SK,sk;q=0.9,cs;q=0.8,en;q=0.7"
+    "Accept-Language": "sk-SK,sk;q=0.9,cs;q=0.8,en;q=0.7",
 }
 
-KAVOVAR_SLOVA = ["kávovar", "kavovar", "espresso", "espreso", "cafissimo"]
-KAVA_SLOVA = ["zrnková káva", "zrnkova kava", "pražená káva", "prazena kava", "100% arabica", "výberová káva", "vyberova kava", "káva zrnková"]
-VYLUCIT_SLOVA = ["odvápňovač", "odvapnovac", "filter", "čistiace", "cistiace", "tablety", "šálka", "salka", "pohár", "pohar", "kanvica", "kanvička", "utierka", "kefka", "tesnenie", "nádoba", "nadoba", "držiak", "drziak", "stojan", "kryt", "lyžička", "lyzicka", "sirup", "čaj", "caj", "kapsule", "kapsúl","sviečk", "svieck", "obliečk", "deka", "vankúš", "uterák", "kober"]
+KAVOVAR_SLOVA = ["kávovar", "kavovar", "espresso", "espreso", "cafissimo", "mlynček na kávu", "mlyncek na kavu"]
+KAVA_SLOVA = ["zrnková káva", "zrnkova kava", "pražená káva", "prazena kava", "100% arabica", "výberová káva", "vyberova kava", "káva zrnková", "mletá káva", "mleta kava", "degustačná sada"]
+VYLUCIT_SLOVA = [
+    "odvápňovač", "odvapnovac", "filter", "čistiace", "cistiace", "tablety", "šálka", "salka",
+    "pohár", "pohar", "kanvica", "kanvička", "utierka", "kefka", "tesnenie", "nádoba", "nadoba",
+    "držiak", "drziak", "stojan", "kryt", "lyžička", "lyzicka", "sirup", "čaj", "caj",
+    "kapsule", "kapsúl", "sviečk", "svieck", "obliečk", "deka", "vankúš", "uterák", "kober", "tričko", "ponožk"
+]
 
 def parse_price(val):
     if not val:
@@ -52,53 +57,61 @@ def classify_product(title, category_text=""):
         return "kava"
     return None
 
-def get_tag_text(parent, names):
-    for name in names:
-        el = parent.find(name)
+def get_tag_text(item, tag_names):
+    for name in tag_names:
+        el = item.find(name) or item.find(name.lower()) or item.find(name.upper()) or item.find(f"g:{name.lower()}")
         if el and el.text:
             return el.text.strip()
     return ""
 
+session = requests.Session()
+session.headers.update(HEADERS)
 produkty = []
 
 for feed in FEEDS:
     print(f"Stahujem {feed['obchod']}...")
     try:
-        resp = requests.get(feed["url"], headers=HEADERS, timeout=50)
+        # Najprv navštívime hlavnú doménu kvôli cookies (pomáha proti 403)
+        parsed = urllib.parse.urlparse(feed["url"])
+        base_url = f"{parsed.scheme}://{parsed.netloc}/"
+        try:
+            session.get(base_url, timeout=15)
+        except Exception:
+            pass
+
+        resp = session.get(feed["url"], timeout=60)
         resp.raise_for_status()
         resp.encoding = resp.apparent_encoding or "utf-8"
-        soup = BeautifulSoup(resp.text, "lxml-xml")
+        soup = BeautifulSoup(resp.text, "xml")
     except Exception as e:
         print(f"Chyba pri {feed['obchod']}: {e}")
         continue
 
-    items = soup.find_all("SHOPITEM") if feed["typ"] == "heureka" else soup.find_all("item")
-    print(f"Najdenych poloziek v XML {feed['obchod']}: {len(items)}")
+    items = soup.find_all(["SHOPITEM", "shopitem", "item"])
+    print(f"Najdenych poloziek vo feede {feed['obchod']}: {len(items)}")
     count_added = 0
 
     for item in items:
-        if feed["typ"] == "heureka":
-            nazov = get_tag_text(item, ["PRODUCTNAME", "PRODUCT"])
-            url = get_tag_text(item, ["URL"])
-            img = get_tag_text(item, ["IMGURL"])
-            kat_text = get_tag_text(item, ["CATEGORYTEXT"])
-            cena_nova = parse_price(get_tag_text(item, ["PRICE_VAT"]))
-            cena_stara = parse_price(get_tag_text(item, ["PRICE_BEFORE_DISCOUNT", "OLD_PRICE", "STANDARD_PRICE"]))
-        else:
-            nazov = get_tag_text(item, ["g:title", "title"])
-            url = get_tag_text(item, ["g:link", "link"])
-            img = get_tag_text(item, ["g:image_link", "image_link"])
-            kat_text = get_tag_text(item, ["g:product_type", "g:google_product_category", "product_type"])
-            bezna = parse_price(get_tag_text(item, ["g:price", "price"]))
-            akciova = parse_price(get_tag_text(item, ["g:sale_price", "sale_price"]))
-            if akciova > 0 and akciova < bezna:
-                cena_nova = akciova
-                cena_stara = bezna
-            else:
-                cena_nova = bezna
-                cena_stara = 0.0
+        nazov = get_tag_text(item, ["PRODUCTNAME", "PRODUCT", "title"])
+        url = get_tag_text(item, ["URL", "link"])
+        img = get_tag_text(item, ["IMGURL", "image_link"])
+        kat_text = get_tag_text(item, ["CATEGORYTEXT", "product_type", "google_product_category"])
 
-        if not nazov or not url or cena_nova <= 5:
+        # Zistenie cien (podporuje Heureka aj Google formát)
+        sale_p = parse_price(get_tag_text(item, ["sale_price", "PRICE_VAT"]))
+        reg_p = parse_price(get_tag_text(item, ["PRICE_BEFORE_DISCOUNT", "OLD_PRICE", "STANDARD_PRICE", "RRP", "price"]))
+
+        if sale_p > 0 and reg_p > sale_p:
+            cena_nova = sale_p
+            cena_stara = reg_p
+        elif sale_p > 0:
+            cena_nova = sale_p
+            cena_stara = 0.0
+        else:
+            cena_nova = reg_p
+            cena_stara = 0.0
+
+        if not nazov or not url or cena_nova <= 4:
             continue
 
         kategoria = classify_product(nazov, kat_text)
