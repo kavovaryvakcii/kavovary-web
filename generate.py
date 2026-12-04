@@ -2,7 +2,7 @@ import os
 import re
 import urllib.parse
 from datetime import datetime
-import requests
+from curl_cffi import requests
 from bs4 import BeautifulSoup
 
 os.makedirs("public", exist_ok=True)
@@ -16,12 +16,6 @@ FEEDS = [
     {"obchod": "4Home.sk", "url": "https://4home.sk", "iba_zlavy": True},
     {"obchod": "Tchibo.sk", "url": "https://productsup.io", "iba_zlavy": True},
 ]
-
-HEADERS = {
-    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
-    "Accept": "application/xml,text/xml,*/*;q=0.8",
-    "Accept-Language": "sk-SK,sk;q=0.9,cs;q=0.8,en;q=0.7",
-}
 
 KAVOVAR_SLOVA = ["kávovar", "kavovar", "espresso", "espreso", "cafissimo", "mlynček na kávu", "mlyncek na kavu"]
 KAVA_SLOVA = ["zrnková káva", "zrnkova kava", "pražená káva", "prazena kava", "100% arabica", "výberová káva", "vyberova kava", "káva zrnková", "mletá káva", "mleta kava", "degustačná sada"]
@@ -71,17 +65,14 @@ produkty = []
 for feed in FEEDS:
     print(f"Stahujem {feed['obchod']}...")
     try:
-        resp = requests.get(feed["url"], headers=HEADERS, timeout=60)
+        resp = requests.get(feed["url"], impersonate="chrome", timeout=60)
         resp.raise_for_status()
-        resp.encoding = resp.apparent_encoding or "utf-8"
-        soup = BeautifulSoup(resp.text, "html.parser")
+        soup = BeautifulSoup(resp.content, "html.parser")
     except Exception as e:
         print(f"Chyba pri {feed['obchod']}: {e}")
         continue
 
     items = soup.find_all(re.compile(r"(shopitem|item)$", re.I))
-if len(items) == 0:
-    print("Ukazka odpovede:", resp.text[:250].replace("\n", " "))
     print(f"Najdenych poloziek vo feede {feed['obchod']}: {len(items)}")
     count_added = 0
 
