@@ -1,9 +1,9 @@
 import os
 import re
-import urllib.request
 import urllib.parse
 import xml.etree.ElementTree as ET
 from datetime import datetime
+import requests
 
 os.makedirs("public", exist_ok=True)
 
@@ -16,6 +16,13 @@ FEEDS = [
     {"obchod": "4Home.sk", "typ": "google", "url": "https://4home.sk", "iba_zlavy": True},
     {"obchod": "Tchibo.sk", "typ": "heureka", "url": "https://productsup.io", "iba_zlavy": True},
 ]
+
+HEADERS = {
+    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+    "Accept": "application/xml,text/xml,application/xhtml+xml,text/html;q=0.9,*/*;q=0.8",
+    "Accept-Language": "sk-SK,sk;q=0.9,cs;q=0.8,en;q=0.7",
+    "Referer": "https://google.sk"
+}
 
 KAVOVAR_SLOVA = ["kávovar", "kavovar", "espresso", "espreso", "cafissimo", "cappuccino", "latte"]
 KAVA_SLOVA = ["zrnková káva", "zrnkova kava", "pražená káva", "prazena kava", "100% arabica", "výberová káva", "vyberova kava", "káva zrnková"]
@@ -46,15 +53,21 @@ def classify_product(title, category_text=""):
         return "kava"
     return None
 
+def clean_xml(text):
+    text = re.sub(r"&(?!amp;|lt;|gt;|quot;|apos;|#\d+;|#x[0-9a-fA-F]+;)", "&amp;", text)
+    text = re.sub(r"[\x00-\x08\x0b\x0c\x0e-\x1f]", "", text)
+    return text
+
 produkty = []
 
 for feed in FEEDS:
     print(f"Stahujem {feed['obchod']}...")
     try:
-        req = urllib.request.Request(feed["url"], headers={"User-Agent": "Mozilla/5.0"})
-        with urllib.request.urlopen(req, timeout=45) as resp:
-            xml_data = resp.read()
-        root = ET.fromstring(xml_data)
+        resp = requests.get(feed["url"], headers=HEADERS, timeout=45)
+        resp.raise_for_status()
+        resp.encoding = resp.apparent_encoding or "utf-8"
+        raw_text = clean_xml(resp.text)
+        root = ET.fromstring(raw_text)
     except Exception as e:
         print(f"Chyba pri {feed['obchod']}: {e}")
         continue
@@ -76,13 +89,13 @@ for feed in FEEDS:
             url = (item.findtext("link") or item.findtext(f"{ns}link") or "").strip()
             img = (item.findtext(f"{ns}image_link") or item.findtext("image_link") or "").strip()
             kat_text = (item.findtext(f"{ns}product_type") or item.findtext(f"{ns}google_product_category") or "").strip()
-            bežna = parse_price(item.findtext(f"{ns}price") or item.findtext("price"))
+            bezna = parse_price(item.findtext(f"{ns}price") or item.findtext("price"))
             akciova = parse_price(item.findtext(f"{ns}sale_price") or item.findtext("sale_price"))
-            if akciova > 0 and akciova < bežna:
+            if akciova > 0 and akciova < bezna:
                 cena_nova = akciova
-                cena_stara = bežna
+                cena_stara = bezna
             else:
-                cena_nova = bežna
+                cena_nova = bezna
                 cena_stara = 0.0
 
         if not nazov or not url or cena_nova <= 5:
