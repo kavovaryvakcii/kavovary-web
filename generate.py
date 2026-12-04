@@ -1,27 +1,26 @@
 import os
 import re
 import urllib.parse
-import xml.etree.ElementTree as ET
 from datetime import datetime
 import requests
+from bs4 import BeautifulSoup
 
 os.makedirs("public", exist_ok=True)
 
 CHID = "pHNF5Pnw"
 
 FEEDS = [
-    {"obchod": "Coffeein.sk", "typ": "google", "url": "https://coffeein.sk", "iba_zlavy": False},
-    {"obchod": "MilenialCafe.sk", "typ": "heureka", "url": "https://milenialcafe.sk", "iba_zlavy": False},
-    {"obchod": "Klarstein.sk", "typ": "heureka", "url": "https://mergado.com", "iba_zlavy": True},
-    {"obchod": "4Home.sk", "typ": "google", "url": "https://4home.sk", "iba_zlavy": True},
+    {"obchod": "Coffeein.sk", "typ": "google", "url": "https://coffeein.sk/gm-products.xml", "iba_zlavy": False},
+    {"obchod": "Klarstein.sk", "typ": "heureka", "url": "https://feeds.mergado.com/klarstein-sk-sk-klarstein-dognet-1cf9ab7c340088de294a3ccf180f2b4f.xml", "iba_zlavy": True},
+    {"obchod": "4Home.sk", "typ": "google", "url": "https://www.4home.sk/export/google-products.xml", "iba_zlavy": True},
     {"obchod": "Tchibo.sk", "typ": "heureka", "url": "https://productsup.io", "iba_zlavy": True},
+    {"obchod": "MilenialCafe.sk", "typ": "heureka", "url": "https://www.milenialcafe.sk/heureka/export/products.xml", "iba_zlavy": False},
 ]
 
 HEADERS = {
     "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
-    "Accept": "application/xml,text/xml,application/xhtml+xml,text/html;q=0.9,*/*;q=0.8",
-    "Accept-Language": "sk-SK,sk;q=0.9,cs;q=0.8,en;q=0.7",
-    "Referer": "https://google.sk"
+    "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+    "Accept-Language": "sk-SK,sk;q=0.9,cs;q=0.8,en;q=0.7"
 }
 
 KAVOVAR_SLOVA = ["kávovar", "kavovar", "espresso", "espreso", "cafissimo", "cappuccino", "latte"]
@@ -53,44 +52,45 @@ def classify_product(title, category_text=""):
         return "kava"
     return None
 
-def clean_xml(text):
-    text = re.sub(r"&(?!amp;|lt;|gt;|quot;|apos;|#\d+;|#x[0-9a-fA-F]+;)", "&amp;", text)
-    text = re.sub(r"[\x00-\x08\x0b\x0c\x0e-\x1f]", "", text)
-    return text
+def get_tag_text(parent, names):
+    for name in names:
+        el = parent.find(name)
+        if el and el.text:
+            return el.text.strip()
+    return ""
 
 produkty = []
 
 for feed in FEEDS:
     print(f"Stahujem {feed['obchod']}...")
     try:
-        resp = requests.get(feed["url"], headers=HEADERS, timeout=45)
+        resp = requests.get(feed["url"], headers=HEADERS, timeout=50)
         resp.raise_for_status()
         resp.encoding = resp.apparent_encoding or "utf-8"
-        raw_text = clean_xml(resp.text)
-        root = ET.fromstring(raw_text)
+        soup = BeautifulSoup(resp.text, "lxml-xml")
     except Exception as e:
         print(f"Chyba pri {feed['obchod']}: {e}")
         continue
 
-    items = root.findall(".//SHOPITEM") if feed["typ"] == "heureka" else root.findall(".//{http://google.com}item") or root.findall(".//item")
+    items = soup.find_all("SHOPITEM") if feed["typ"] == "heureka" else soup.find_all("item")
+    print(f"Najdenych poloziek v XML {feed['obchod']}: {len(items)}")
     count_added = 0
 
     for item in items:
         if feed["typ"] == "heureka":
-            nazov = (item.findtext("PRODUCTNAME") or item.findtext("PRODUCT") or "").strip()
-            url = (item.findtext("URL") or "").strip()
-            img = (item.findtext("IMGURL") or "").strip()
-            kat_text = (item.findtext("CATEGORYTEXT") or "").strip()
-            cena_nova = parse_price(item.findtext("PRICE_VAT"))
-            cena_stara = parse_price(item.findtext("PRICE_BEFORE_DISCOUNT") or item.findtext("OLD_PRICE") or item.findtext("STANDARD_PRICE"))
+            nazov = get_tag_text(item, ["PRODUCTNAME", "PRODUCT"])
+            url = get_tag_text(item, ["URL"])
+            img = get_tag_text(item, ["IMGURL"])
+            kat_text = get_tag_text(item, ["CATEGORYTEXT"])
+            cena_nova = parse_price(get_tag_text(item, ["PRICE_VAT"]))
+            cena_stara = parse_price(get_tag_text(item, ["PRICE_BEFORE_DISCOUNT", "OLD_PRICE", "STANDARD_PRICE"]))
         else:
-            ns = "{http://google.com}"
-            nazov = (item.findtext("title") or item.findtext(f"{ns}title") or "").strip()
-            url = (item.findtext("link") or item.findtext(f"{ns}link") or "").strip()
-            img = (item.findtext(f"{ns}image_link") or item.findtext("image_link") or "").strip()
-            kat_text = (item.findtext(f"{ns}product_type") or item.findtext(f"{ns}google_product_category") or "").strip()
-            bezna = parse_price(item.findtext(f"{ns}price") or item.findtext("price"))
-            akciova = parse_price(item.findtext(f"{ns}sale_price") or item.findtext("sale_price"))
+            nazov = get_tag_text(item, ["g:title", "title"])
+            url = get_tag_text(item, ["g:link", "link"])
+            img = get_tag_text(item, ["g:image_link", "image_link"])
+            kat_text = get_tag_text(item, ["g:product_type", "g:google_product_category", "product_type"])
+            bezna = parse_price(get_tag_text(item, ["g:price", "price"]))
+            akciova = parse_price(get_tag_text(item, ["g:sale_price", "sale_price"]))
             if akciova > 0 and akciova < bezna:
                 cena_nova = akciova
                 cena_stara = bezna
@@ -126,7 +126,7 @@ for feed in FEEDS:
             "obchod": feed["obchod"]
         })
         count_added += 1
-        if count_added >= 40:
+        if count_added >= 45:
             break
 
     print(f"Pridanych z {feed['obchod']}: {count_added}")
