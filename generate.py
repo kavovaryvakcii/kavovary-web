@@ -19,7 +19,7 @@ FEEDS = [
 
 HEADERS = {
     "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
-    "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+    "Accept": "application/xml,text/xml,*/*;q=0.8",
     "Accept-Language": "sk-SK,sk;q=0.9,cs;q=0.8,en;q=0.7",
 }
 
@@ -59,47 +59,40 @@ def classify_product(title, category_text=""):
 
 def get_tag_text(item, tag_names):
     for name in tag_names:
-        el = item.find(name) or item.find(name.lower()) or item.find(name.upper()) or item.find(f"g:{name.lower()}")
-        if el and el.text:
-            return el.text.strip()
+        el = item.find(name.lower()) or item.find(f"g:{name.lower()}")
+        if el:
+            txt = el.get_text(strip=True)
+            if txt:
+                return txt
     return ""
 
-session = requests.Session()
-session.headers.update(HEADERS)
 produkty = []
 
 for feed in FEEDS:
     print(f"Stahujem {feed['obchod']}...")
     try:
-        # Najprv navštívime hlavnú doménu kvôli cookies (pomáha proti 403)
-        parsed = urllib.parse.urlparse(feed["url"])
-        base_url = f"{parsed.scheme}://{parsed.netloc}/"
-        try:
-            session.get(base_url, timeout=15)
-        except Exception:
-            pass
-
-        resp = session.get(feed["url"], timeout=60)
+        resp = requests.get(feed["url"], headers=HEADERS, timeout=60)
         resp.raise_for_status()
         resp.encoding = resp.apparent_encoding or "utf-8"
-        soup = BeautifulSoup(resp.text, "xml")
+        soup = BeautifulSoup(resp.text, "html.parser")
     except Exception as e:
         print(f"Chyba pri {feed['obchod']}: {e}")
         continue
 
-    items = soup.find_all(["SHOPITEM", "shopitem", "item"])
+    items = soup.find_all(["shopitem", "item"])
     print(f"Najdenych poloziek vo feede {feed['obchod']}: {len(items)}")
     count_added = 0
 
     for item in items:
-        nazov = get_tag_text(item, ["PRODUCTNAME", "PRODUCT", "title"])
-        url = get_tag_text(item, ["URL", "link"])
-        img = get_tag_text(item, ["IMGURL", "image_link"])
-        kat_text = get_tag_text(item, ["CATEGORYTEXT", "product_type", "google_product_category"])
+        nazov = get_tag_text(item, ["productname", "product", "title"])
+        url = get_tag_text(item, ["url", "link"])
+        if not url and item.find("link") and item.find("link").next_sibling:
+            url = str(item.find("link").next_sibling).strip()
+        img = get_tag_text(item, ["imgurl", "image_link"])
+        kat_text = get_tag_text(item, ["categorytext", "product_type", "google_product_category"])
 
-        # Zistenie cien (podporuje Heureka aj Google formát)
-        sale_p = parse_price(get_tag_text(item, ["sale_price", "PRICE_VAT"]))
-        reg_p = parse_price(get_tag_text(item, ["PRICE_BEFORE_DISCOUNT", "OLD_PRICE", "STANDARD_PRICE", "RRP", "price"]))
+        sale_p = parse_price(get_tag_text(item, ["sale_price", "price_vat"]))
+        reg_p = parse_price(get_tag_text(item, ["price_before_discount", "old_price", "standard_price", "rrp", "price"]))
 
         if sale_p > 0 and reg_p > sale_p:
             cena_nova = sale_p
