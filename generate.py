@@ -23,9 +23,9 @@ HEADERS = {
     "Accept-Language": "sk-SK,sk;q=0.9,cs;q=0.8,en;q=0.7"
 }
 
-KAVOVAR_SLOVA = ["kávovar", "kavovar", "espresso", "espreso", "cafissimo", "cappuccino", "latte"]
+KAVOVAR_SLOVA = ["kávovar", "kavovar", "espresso", "espreso", "cafissimo"]
 KAVA_SLOVA = ["zrnková káva", "zrnkova kava", "pražená káva", "prazena kava", "100% arabica", "výberová káva", "vyberova kava", "káva zrnková"]
-VYLUCIT_SLOVA = ["odvápňovač", "odvapnovac", "filter", "čistiace", "cistiace", "tablety", "šálka", "salka", "pohár", "pohar", "kanvica", "kanvička", "utierka", "kefka", "tesnenie", "nádoba", "nadoba", "držiak", "drziak", "stojan", "kryt", "lyžička", "lyzicka", "sirup", "čaj", "caj", "kapsule", "kapsúl"]
+VYLUCIT_SLOVA = ["odvápňovač", "odvapnovac", "filter", "čistiace", "cistiace", "tablety", "šálka", "salka", "pohár", "pohar", "kanvica", "kanvička", "utierka", "kefka", "tesnenie", "nádoba", "nadoba", "držiak", "drziak", "stojan", "kryt", "lyžička", "lyzicka", "sirup", "čaj", "caj", "kapsule", "kapsúl","sviečk", "svieck", "obliečk", "deka", "vankúš", "uterák", "kober"]
 
 def parse_price(val):
     if not val:
