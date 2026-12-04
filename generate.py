@@ -79,7 +79,9 @@ for feed in FEEDS:
         print(f"Chyba pri {feed['obchod']}: {e}")
         continue
 
-    items = soup.find_all(["shopitem", "item"])
+    items = soup.find_all(re.compile(r"(shopitem|item)$", re.I))
+if len(items) == 0:
+    print("Ukazka odpovede:", resp.text[:250].replace("\n", " "))
     print(f"Najdenych poloziek vo feede {feed['obchod']}: {len(items)}")
     count_added = 0
 
