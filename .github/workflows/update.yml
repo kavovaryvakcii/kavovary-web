@@ -19,6 +19,7 @@ jobs:
 
       - name: Vygenerovanie webstránky
         run: |
+          pip install requests
           python generate.py
           cp banner.jpg public/ 2>/dev/null || true
 
