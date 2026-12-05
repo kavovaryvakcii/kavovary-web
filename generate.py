@@ -10,11 +10,36 @@ os.makedirs("public", exist_ok=True)
 CHID = "pHNF5Pnw"
 
 FEEDS = [
-    {"obchod": "Coffeein.sk", "url": "https://coffeein.sk/gm-products.xml", "iba_zlavy": False},
-    {"obchod": "MilenialCafe.sk", "url": "https://www.milenialcafe.sk/heureka/export/products.xml", "iba_zlavy": False},
-    {"obchod": "Klarstein.sk", "url": "https://bbg-sk-edge.northeurope.cloudapp.azure.com/feeds/data/google/xml_google_klarstein_sk_SK.xml", "iba_zlavy": True},
-    {"obchod": "4Home.sk", "url": "https://www.4home.sk/export/google-products.xml", "iba_zlavy": True},
-    {"obchod": "Tchibo.sk", "url": "https://transport.productsup.io/874b47b9e243ab3f3895/channel/656354/dognet_general_gcm.xml", "iba_zlavy": True},
+    {
+        "obchod": "Coffeein.sk",
+        "url": "https://coffeein.sk",
+        "iba_zlavy": False,
+        "aff_base": "https://dognet.com"
+    },
+    {
+        "obchod": "MilenialCafe.sk",
+        "url": "https://milenialcafe.sk",
+        "iba_zlavy": False,
+        "aff_base": "https://dognet.com"
+    },
+    {
+        "obchod": "Klarstein.sk",
+        "url": "https://azure.com",
+        "iba_zlavy": True,
+        "aff_base": "https://dognet.com"
+    },
+    {
+        "obchod": "4Home.sk",
+        "url": "https://4home.sk",
+        "iba_zlavy": True,
+        "aff_base": "https://dognet.com"
+    },
+    {
+        "obchod": "Tchibo.sk",
+        "url": "https://productsup.io",
+        "iba_zlavy": True,
+        "aff_base": "https://dognet.com"
+    },
 ]
 
 def parse_price(val):
@@ -26,16 +51,12 @@ def parse_price(val):
     except ValueError:
         return 0.0
 
-def make_aff_link(product_url):
+def make_aff_link(product_url, aff_base):
     clean_url = product_url.strip()
-    # Ak už odkaz z XML feedu obsahuje Dognet (napr. Tchibo feed), necháme ho tak
     if "dognet." in clean_url:
         return clean_url
-    
     encoded = urllib.parse.quote(clean_url, safe="")
-    # UPRAVTE ZAČIATOK URL PODĽA DOGNET ADMINISTRÁCIE (príklad pre universal redirect):
-    return f"https://dognet.com{CHID}&url={encoded}"
-
+    return f"{aff_base}{encoded}"
 
 def detect_machine_subtype(cat_lower, title_lower):
     text = cat_lower + " " + title_lower
