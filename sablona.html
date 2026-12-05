@@ -124,18 +124,28 @@
 
     <main class="container">
         <section class="controls" aria-label="Filtrovanie ponúk">
+                    <section class="controls" aria-label="Filtrovanie ponúk">
             <div class="tabs" id="categoryTabs">
                 <button class="tab-btn active" data-cat="all">Všetko</button>
                 <button class="tab-btn" data-cat="kavovary">☕ Kávovary</button>
-                <button class="tab-btn" data-cat="kava">🫘 Zrnková káva</button>
+                <button class="tab-btn" data-cat="kava">🫘 Káva</button>
+                <button class="tab-btn" data-cat="prislusenstvo">🛠️ Príslušenstvo</button>
             </div>
             <div class="search-sort">
+                <select id="subTypeFilter" class="sort-select" aria-label="Typ kávovaru" style="display:none;">
+                    <option value="all">Všetky typy kávovarov</option>
+                    <option value="automaticky">Automatické kávovary</option>
+                    <option value="pakovy">Pákové kávovary</option>
+                    <option value="kapsulovy">Kapsulové kávovary</option>
+                    <option value="ostatne">Prekvapkávacie a moka</option>
+                </select>
                 <input type="text" id="searchInput" class="search-input" placeholder="Hľadať značku alebo názov...">
                 <select id="priceFilter" class="sort-select" aria-label="Cenový limit">
                     <option value="99999">Všetky ceny</option>
                     <option value="30">Do 30 €</option>
-                    <option value="300">Do 300 €</option>
-                    <option value="600">Do 600 €</option>
+                    <option value="150">Do 150 €</option>
+                    <option value="400">Do 400 €</option>
+                    <option value="800">Do 800 €</option>
                 </select>
                 <select id="sortSelect" class="sort-select" aria-label="Zoradiť podľa">
                     <option value="discount-desc">Najväčšia zľava (%)</option>
