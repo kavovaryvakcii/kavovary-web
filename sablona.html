@@ -192,7 +192,8 @@
         const searchInput = document.getElementById('searchInput');
         const priceFilter = document.getElementById('priceFilter');
         const sortSelect = document.getElementById('sortSelect');
-        const tabButtons = document.querySelectorAll('.tab-btn');
+                const tabButtons = document.querySelectorAll('.tab-btn');
+        const subTypeFilter = document.getElementById('subTypeFilter');
         const resultsCount = document.getElementById('resultsCount');
         const emptyState = document.getElementById('emptyState');
 
@@ -262,12 +263,17 @@
             const q = searchInput.value.toLowerCase().trim();
             const maxP = parseFloat(priceFilter.value);
             const sort = sortSelect.value;
+            const subType = subTypeFilter.value;
 
-            const vis = cards.filter(c =>
-                (activeCategory === 'all' || c.dataset.category === activeCategory) &&
-                c.dataset.name.includes(q) &&
-                parseFloat(c.dataset.price) <= maxP
-            );
+            subTypeFilter.style.display = activeCategory === 'kavovary' ? 'inline-block' : 'none';
+
+            const vis = cards.filter(c => {
+                const matchCat = activeCategory === 'all' || c.dataset.category === activeCategory;
+                const matchSub = activeCategory !== 'kavovary' || subType === 'all' || c.dataset.subtype === subType;
+                const matchSearch = c.dataset.name.includes(q);
+                const matchPrice = parseFloat(c.dataset.price) <= maxP;
+                return matchCat && matchSub && matchSearch && matchPrice;
+            });
 
             vis.sort((a, b) => {
                 if (sort === 'price-asc') return parseFloat(a.dataset.price) - parseFloat(b.dataset.price);
@@ -285,9 +291,11 @@
             tabButtons.forEach(b => b.classList.remove('active'));
             btn.classList.add('active');
             activeCategory = btn.dataset.cat;
+            subTypeFilter.value = 'all';
             updateView();
         });
 
+        subTypeFilter.onchange = updateView;
         searchInput.oninput = updateView;
         priceFilter.onchange = updateView;
         sortSelect.onchange = updateView;
@@ -295,3 +303,4 @@
     </script>
 </body>
 </html>
+
