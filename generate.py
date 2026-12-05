@@ -1,9 +1,9 @@
 import os
 import re
 import urllib.parse
-import xml.etree.ElementTree as ET
 from datetime import datetime
 from curl_cffi import requests
+from bs4 import BeautifulSoup
 
 os.makedirs("public", exist_ok=True)
 
@@ -12,7 +12,7 @@ CHID = "pHNF5Pnw"
 FEEDS = [
     {"obchod": "Coffeein.sk", "url": "https://coffeein.sk", "iba_zlavy": False},
     {"obchod": "MilenialCafe.sk", "url": "https://milenialcafe.sk", "iba_zlavy": False},
-    {"obchod": "Klarstein.sk", "url": "https://azure.com", "iba_zlavy": True},
+    {"obchod": "Klarstein.sk", "url": "https://mergado.com", "iba_zlavy": True},
     {"obchod": "4Home.sk", "url": "https://4home.sk", "iba_zlavy": True},
     {"obchod": "Tchibo.sk", "url": "https://productsup.io", "iba_zlavy": True},
 ]
@@ -46,7 +46,7 @@ def classify_from_xml(title, category_text):
     cat = category_text.lower()
     tit = title.lower()
 
-    # 1. Kategória priamo z XML stromu e-shopu (najvyššia priorita)
+    # 1. Kategória priamo z XML stromu e-shopu
     if any(x in cat for x in ["zrnková káva", "zrnkova kava", "mletá káva", "mleta kava", "pražená káva", "kapsule", "potraviny > káva", "káva >"]):
         if "kávovar" not in cat and "kavovar" not in cat:
             return "kava", "kava", "Výberová káva"
@@ -55,7 +55,6 @@ def classify_from_xml(title, category_text):
         return "prislusenstvo", "prislusenstvo", "Príslušenstvo"
 
     if any(x in cat for x in ["kávovary", "kavovary", "espressá", "espressa", "príprava kávy"]):
-        # V sekcii "Príprava kávy" oddelíme kanvice/mlynčeky do príslušenstva
         if any(x in tit for x in ["mlynček", "mlyncek", "kanvica", "kanvička", "napeňovač", "napenovac", "odvápňovač", "filter", "šálka", "pohár", "tamper", "čistiace", "tablety", "váha"]):
             return "prislusenstvo", "prislusenstvo", "Príslušenstvo"
         if any(x in tit for x in ["zrnková", "mletá", "kapsule", "arabica", "robusta", "1 kg", "500 g", "250 g"]):
@@ -63,7 +62,7 @@ def classify_from_xml(title, category_text):
         sub_code, sub_label = detect_machine_subtype(cat, tit)
         return "kavovary", sub_code, sub_label
 
-    # 2. Záložné zatriedenie, ak e-shop nemá vyplnený strom kategórií (napr. niektoré položky v Google feede)
+    # 2. Záložné zatriedenie podľa presného názvu produktu
     if any(x in tit for x in ["zrnková káva", "zrnkova kava", "mletá káva", "100% arabica", "100 % arabica", "degustačná sada", "kapsule cafissimo"]):
         return "kava", "kava", "Výberová káva"
 
@@ -77,17 +76,13 @@ def classify_from_xml(title, category_text):
 
     return None, None, None
 
-def clean_xml(text):
-    text = re.sub(r"&(?!amp;|lt;|gt;|quot;|apos;|#\d+;|#x[0-9a-fA-F]+;)", "&amp;", text)
-    text = re.sub(r"[\x00-\x08\x0b\x0c\x0e-\x1f]", "", text)
-    return text
-
-def get_child_text(item, names):
-    names_lower = {n.lower() for n in names}
-    for el in item.iter():
-        tag = el.tag.split("}")[-1].lower()
-        if tag in names_lower and el.text and el.text.strip():
-            return el.text.strip()
+def get_tag_text(item, names):
+    for name in names:
+        el = item.find(name.lower()) or item.find(f"g:{name.lower()}")
+        if el:
+            txt = el.get_text(strip=True)
+            if txt:
+                return txt
     return ""
 
 produkty = []
@@ -96,31 +91,30 @@ for feed in FEEDS:
     print(f"Stahujem {feed['obchod']}...")
     try:
         resp = requests.get(feed["url"], impersonate="chrome", timeout=60)
-        resp.raise_for_status()
-        raw = clean_xml(resp.content.decode("utf-8", errors="replace"))
-        root = ET.fromstring(raw)
+        print(f"  Status {feed['obchod']}: {resp.status_code}, velkost: {len(resp.content)} B")
+        soup = BeautifulSoup(resp.content, "lxml")
     except Exception as e:
         print(f"Chyba pri {feed['obchod']}: {e}")
         continue
 
-    items = [el for el in root.iter() if el.tag.split("}")[-1].lower() in ("shopitem", "item")]
-    print(f"Celkom poloziek {feed['obchod']}: {len(items)}")
-    for sample in items[:3]:
-        print("  Kategoria:", get_child_text(sample, ["categorytext", "product_type", "google_product_category"]), "| Nazov:", get_child_text(sample, ["productname", "product", "title"]))
+    items = soup.find_all(["shopitem", "item"])
+    print(f"  Najdenych poloziek vo feede {feed['obchod']}: {len(items)}")
     count_added = 0
 
     for item in items:
-        avail = get_child_text(item, ["availability"]).lower()
+        avail = get_tag_text(item, ["availability"]).lower()
         if "out" in avail:
             continue
 
-        nazov = get_child_text(item, ["productname", "product", "title"])
-        url = get_child_text(item, ["url", "link"])
-        img = get_child_text(item, ["imgurl", "image_link"])
-        kat_text = get_child_text(item, ["categorytext", "product_type", "google_product_category"])
+        nazov = get_tag_text(item, ["productname", "product", "title"])
+        url = get_tag_text(item, ["url", "link"])
+        if not url and item.find("link") and item.find("link").next_sibling:
+            url = str(item.find("link").next_sibling).strip()
+        img = get_tag_text(item, ["imgurl", "image_link"])
+        kat_text = get_tag_text(item, ["categorytext", "product_type", "google_product_category"])
 
-        sale_p = parse_price(get_child_text(item, ["sale_price", "price_vat"]))
-        reg_p = parse_price(get_child_text(item, ["price_before_discount", "old_price", "standard_price", "rrp", "price"]))
+        sale_p = parse_price(get_tag_text(item, ["sale_price", "price_vat"]))
+        reg_p = parse_price(get_tag_text(item, ["price_before_discount", "old_price", "standard_price", "rrp", "price"]))
 
         if sale_p > 0 and reg_p > sale_p:
             cena_nova = sale_p
@@ -167,7 +161,7 @@ for feed in FEEDS:
         if count_added >= 50:
             break
 
-    print(f"Pridanych z {feed['obchod']}: {count_added}")
+    print(f"  Pridanych z {feed['obchod']}: {count_added}")
 
 produkty.sort(key=lambda x: x["zlava"], reverse=True)
 
