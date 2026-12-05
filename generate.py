@@ -10,21 +10,11 @@ os.makedirs("public", exist_ok=True)
 CHID = "pHNF5Pnw"
 
 FEEDS = [
-    {"obchod": "Coffeein.sk", "url": "https://coffeein.sk/gm-products.xml", "iba_zlavy": False},
-    {"obchod": "MilenialCafe.sk", "url": "https://www.milenialcafe.sk/heureka/export/products.xml", "iba_zlavy": False},
-    {"obchod": "Klarstein.sk", "url": "https://bbg-sk-edge.northeurope.cloudapp.azure.com/feeds/data/google/xml_google_klarstein_sk_SK.xml", "iba_zlavy": True},
-    {"obchod": "4Home.sk", "url": "https://www.4home.sk/export/google-products.xml", "iba_zlavy": True},
-    {"obchod": "Tchibo.sk", "url": "https://transport.productsup.io/874b47b9e243ab3f3895/channel/656354/dognet_general_gcm.xml", "iba_zlavy": True},
-]
-
-KAVOVAR_SLOVA = ["kávovar", "kavovar", "espresso", "espreso", "cafissimo", "mlynček na kávu", "mlyncek na kavu"]
-KAVA_SLOVA = ["zrnková káva", "zrnkova kava", "pražená káva", "prazena kava", "100% arabica", "100 % arabica", "výberová káva", "vyberova kava", "káva zrnková", "mletá káva", "mleta kava", "degustačná sada", "robusta"]
-VYLUCIT_SLOVA = [
-    "odvápňovač", "odvapnovac", "filter", "čistiace", "cistiace", "tablety", "šálka", "salka",
-    "pohár", "pohar", "kanvica", "kanvička", "utierka", "kefka", "tesnenie", "nádoba", "nadoba",
-    "držiak", "drziak", "stojan", "kryt", "lyžička", "lyzicka", "sirup", "čaj", "caj",
-    "kapsule", "kapsúl", "sviečk", "svieck", "obliečk", "deka", "vankúš", "uterák", "kober",
-    "tričko", "ponožk", "bytový textil", "oblečenie", "clothing", "apparel", "nábytok"
+    {"obchod": "Coffeein.sk", "url": "https://coffeein.sk", "iba_zlavy": False},
+    {"obchod": "MilenialCafe.sk", "url": "https://milenialcafe.sk", "iba_zlavy": False},
+    {"obchod": "Klarstein.sk", "url": "https://azure.com", "iba_zlavy": True},
+    {"obchod": "4Home.sk", "url": "https://4home.sk", "iba_zlavy": True},
+    {"obchod": "Tchibo.sk", "url": "https://productsup.io", "iba_zlavy": True},
 ]
 
 def parse_price(val):
@@ -42,15 +32,50 @@ def make_aff_link(product_url):
     encoded = urllib.parse.quote(product_url, safe="")
     return f"https://dognet.com{CHID}&url={encoded}"
 
-def classify_product(title, category_text=""):
-    full = (title + " " + category_text).lower()
-    if any(bad in full for bad in VYLUCIT_SLOVA):
-        return None
-    if any(kw in full for kw in KAVOVAR_SLOVA):
-        return "kavovary"
-    if any(kw in full for kw in KAVA_SLOVA):
-        return "kava"
-    return None
+def detect_machine_subtype(cat_lower, title_lower):
+    text = cat_lower + " " + title_lower
+    if "kapsul" in text or "cafissimo" in text or "nespresso" in text or "dolce gusto" in text:
+        return "kapsulovy", "Kapsulový kávovar"
+    if "automatick" in text or "plnoautomat" in text:
+        return "automaticky", "Automatický kávovar"
+    if "pákov" in text or "pakov" in text:
+        return "pakovy", "Pákový kávovar"
+    return "ostatne", "Kávovar / Prekvapkávač"
+
+def classify_from_xml(title, category_text):
+    cat = category_text.lower()
+    tit = title.lower()
+
+    # 1. Kategória priamo z XML stromu e-shopu (najvyššia priorita)
+    if any(x in cat for x in ["zrnková káva", "zrnkova kava", "mletá káva", "mleta kava", "pražená káva", "kapsule", "potraviny > káva", "káva >"]):
+        if "kávovar" not in cat and "kavovar" not in cat:
+            return "kava", "kava", "Výberová káva"
+
+    if any(x in cat for x in ["príslušenstvo ku kávovarom", "prislusenstvo ku kavovarom", "mlynčeky", "mlynceky", "šálky", "kanvice", "čistenie", "odvápňovač"]):
+        return "prislusenstvo", "prislusenstvo", "Príslušenstvo"
+
+    if any(x in cat for x in ["kávovary", "kavovary", "espressá", "espressa", "príprava kávy"]):
+        # V sekcii "Príprava kávy" oddelíme kanvice/mlynčeky do príslušenstva
+        if any(x in tit for x in ["mlynček", "mlyncek", "kanvica", "kanvička", "napeňovač", "napenovac", "odvápňovač", "filter", "šálka", "pohár", "tamper", "čistiace", "tablety", "váha"]):
+            return "prislusenstvo", "prislusenstvo", "Príslušenstvo"
+        if any(x in tit for x in ["zrnková", "mletá", "kapsule", "arabica", "robusta", "1 kg", "500 g", "250 g"]):
+            return "kava", "kava", "Výberová káva"
+        sub_code, sub_label = detect_machine_subtype(cat, tit)
+        return "kavovary", sub_code, sub_label
+
+    # 2. Záložné zatriedenie, ak e-shop nemá vyplnený strom kategórií (napr. niektoré položky v Google feede)
+    if any(x in tit for x in ["zrnková káva", "zrnkova kava", "mletá káva", "100% arabica", "100 % arabica", "degustačná sada", "kapsule cafissimo"]):
+        return "kava", "kava", "Výberová káva"
+
+    if any(x in tit for x in ["mlynček na kávu", "mlyncek na kavu", "napeňovač mlieka", "napenovac mlieka", "kanvička na mlieko", "tamper", "odvápňovač"]):
+        return "prislusenstvo", "prislusenstvo", "Príslušenstvo"
+
+    if any(x in tit for x in ["kávovar", "kavovar", "espresso stroj", "cafissimo now", "cafissimo pure", "cafissimo mini", "cafissimo milk"]):
+        if not any(x in tit for x in ["zrnková", "kapsule", "šálka", "hrnček", "sviečk", "obliečk", "deka"]):
+            sub_code, sub_label = detect_machine_subtype(cat, tit)
+            return "kavovary", sub_code, sub_label
+
+    return None, None, None
 
 def clean_xml(text):
     text = re.sub(r"&(?!amp;|lt;|gt;|quot;|apos;|#\d+;|#x[0-9a-fA-F]+;)", "&amp;", text)
@@ -79,7 +104,6 @@ for feed in FEEDS:
         continue
 
     items = [el for el in root.iter() if el.tag.split("}")[-1].lower() in ("shopitem", "item")]
-    print(f"Najdenych poloziek vo feede {feed['obchod']}: {len(items)}")
     count_added = 0
 
     for item in items:
@@ -108,7 +132,7 @@ for feed in FEEDS:
         if not nazov or not url or cena_nova <= 4:
             continue
 
-        kategoria = classify_product(nazov, kat_text)
+        kategoria, podtyp, podtyp_nazov = classify_from_xml(nazov, kat_text)
         if not kategoria:
             continue
 
@@ -121,19 +145,23 @@ for feed in FEEDS:
         if feed["iba_zlavy"] and zlava < 5:
             continue
 
+        ikona = "☕" if kategoria == "kavovary" else ("🫘" if kategoria == "kava" else "🛠️")
+
         produkty.append({
             "nazov": nazov,
             "kategoria": kategoria,
+            "podtyp": podtyp,
+            "podtyp_nazov": podtyp_nazov,
             "povodna_cena": cena_stara,
             "akciova_cena": cena_nova,
             "zlava": zlava,
             "obrazok": img,
-            "ikona": "☕" if kategoria == "kavovary" else "🫘",
+            "ikona": ikona,
             "link": make_aff_link(url),
             "obchod": feed["obchod"]
         })
         count_added += 1
-        if count_added >= 45:
+        if count_added >= 50:
             break
 
     print(f"Pridanych z {feed['obchod']}: {count_added}")
@@ -147,9 +175,9 @@ for p in produkty:
     old_price_html = f'<span class="price-old">{p["povodna_cena"]:.2f} €</span>' if p["povodna_cena"] > p["akciova_cena"] else ""
 
     karty.append(
-        f'<article class="card" data-name="{p["nazov"].lower()}" data-category="{p["kategoria"]}" data-price="{p["akciova_cena"]}" data-discount="{p["zlava"]}">'
+        f'<article class="card" data-name="{p["nazov"].lower()}" data-category="{p["kategoria"]}" data-subtype="{p["podtyp"]}" data-price="{p["akciova_cena"]}" data-discount="{p["zlava"]}">'
         f'<div class="card-img-wrap">{badge_html}{media}</div>'
-        f'<div class="card-body"><div class="shop-name">{p["obchod"]}</div><h2 class="product-title">{p["nazov"]}</h2>'
+        f'<div class="card-body"><div class="shop-name">{p["obchod"]} • {p["podtyp_nazov"]}</div><h2 class="product-title">{p["nazov"]}</h2>'
         f'<div class="card-footer"><div class="price-box"><span class="price-new">{p["akciova_cena"]:.2f} €</span>{old_price_html}</div>'
         f'<a href="{p["link"]}" target="_blank" rel="nofollow sponsored" class="btn">Pozrieť akciu v obchode →</a></div></div></article>'
     )
