@@ -194,6 +194,7 @@
         const cards = Array.from(grid.querySelectorAll('.card'));
         const searchInput = document.getElementById('searchInput');
         const priceFilter = document.getElementById('priceFilter');
+        const brandFilter = document.getElementById('brandFilter');
         const sortSelect = document.getElementById('sortSelect');
         const tabButtons = document.querySelectorAll('.tab-btn');
         const subTypeFilter = document.getElementById('subTypeFilter');
@@ -202,6 +203,20 @@
 
         let activeCategory = 'all';
         let selectedCards = [];
+
+        // Automatické naplnenie roletky značiek z kariet
+        const brandSet = new Set();
+        cards.forEach(c => {
+            if (c.dataset.brand && c.dataset.brand !== 'Ostatné') {
+                brandSet.add(c.dataset.brand);
+            }
+        });
+        Array.from(brandSet).sort().forEach(b => {
+            const opt = document.createElement('option');
+            opt.value = b;
+            opt.textContent = b;
+            brandFilter.appendChild(opt);
+        });
 
         cards.forEach(card => {
             const newPrice = parseFloat(card.dataset.price);
@@ -254,7 +269,7 @@
             t += '</tr><tr><th>Zľava</th>';
             selectedCards.forEach(c => t += '<td><strong>' + c.querySelector('.badge').textContent + '</strong></td>');
             t += '</tr><tr><th>Odkaz</th>';
-            selectedCards.forEach(c => t += '<td><a href="' + c.querySelector('.btn').href + '" target="_blank" class="btn">Do obchodu →</a></td>');
+            selectedCards.forEach(c => t += '<td><a href="' + c.querySelector('.btn').href + '" target="_blank" rel="nofollow sponsored" class="btn">Do obchodu →</a></td>');
             t += '</tr></table>';
             document.getElementById('compareTableWrap').innerHTML = t;
             document.getElementById('compareModal').classList.add('open');
@@ -265,6 +280,7 @@
         function updateView() {
             const q = searchInput.value.toLowerCase().trim();
             const maxP = parseFloat(priceFilter.value);
+            const brand = brandFilter.value;
             const sort = sortSelect.value;
             const subType = subTypeFilter.value;
 
@@ -273,9 +289,10 @@
             const vis = cards.filter(c => {
                 const matchCat = activeCategory === 'all' || c.dataset.category === activeCategory;
                 const matchSub = activeCategory !== 'kavovary' || subType === 'all' || c.dataset.subtype === subType;
+                const matchBrand = brand === 'all' || c.dataset.brand === brand;
                 const matchSearch = c.dataset.name.includes(q);
                 const matchPrice = parseFloat(c.dataset.price) <= maxP;
-                return matchCat && matchSub && matchSearch && matchPrice;
+                return matchCat && matchSub && matchBrand && matchSearch && matchPrice;
             });
 
             vis.sort((a, b) => {
@@ -299,6 +316,7 @@
         });
 
         subTypeFilter.onchange = updateView;
+        brandFilter.onchange = updateView;
         searchInput.oninput = updateView;
         priceFilter.onchange = updateView;
         sortSelect.onchange = updateView;
