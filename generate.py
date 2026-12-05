@@ -28,10 +28,14 @@ def parse_price(val):
 
 def make_aff_link(product_url):
     clean_url = product_url.strip()
-    if "https://dognet.com" in clean_url:
+    # Ak už odkaz z XML feedu obsahuje Dognet (napr. Tchibo feed), necháme ho tak
+    if "dognet." in clean_url:
         return clean_url
+    
     encoded = urllib.parse.quote(clean_url, safe="")
+    # UPRAVTE ZAČIATOK URL PODĽA DOGNET ADMINISTRÁCIE (príklad pre universal redirect):
     return f"https://dognet.com{CHID}&url={encoded}"
+
 
 def detect_machine_subtype(cat_lower, title_lower):
     text = cat_lower + " " + title_lower
