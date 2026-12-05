@@ -65,7 +65,7 @@ def classify_product(title, category_text=""):
     # 2. KÁVOVARY (musia byť PRED príslušenstvom, lebo kávovary majú v popise "mlynček" alebo "napeňovač mlieka")
     is_kavovar_cat = any(x in cat for x in ["kávovary", "kavovary", "espressá", "espressa", "kaffeemaschinen", "espressomaschinen"])
     is_kavovar_tit = any(x in tit for x in ["kávovar", "kavovar", "espresso stroj", "cafissimo now", "cafissimo pure", "cafissimo mini", "cafissimo milk", "cafissimo easy"])
-    is_not_machine = any(x in tit for x in ["kapsule", "odvápňovač", "odvapnovac", "čistiace", "tablety", "náhradná", "nahradna", "tesnenie", "držiak filtra", "filter do", "kanvica na", "kanvička na"])
+    is_not_machine = any(x in tit for x in ["kapsule", "odvápňovač", "odvapnovac", "čistiace", "tablety", "náhradná", "nahradna", "tesnenie", "držiak filtra", "filter do", "kanvica na", "kanvička na", "tamper", "odklepávač", "odklepavac"])
 
     if (is_kavovar_cat or is_kavovar_tit) and not is_not_machine:
         # Ešte poistka: ak je názov čisto len "Mlynček na kávu..." alebo "Šálka...", nie je to kávovar
