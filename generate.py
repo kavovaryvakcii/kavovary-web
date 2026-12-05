@@ -2,7 +2,7 @@ import os
 import re
 import urllib.parse
 from datetime import datetime
-from curl_cffi import requests
+import requests
 
 os.makedirs("public", exist_ok=True)
 
@@ -87,7 +87,7 @@ produkty = []
 for feed in FEEDS:
     print(f"Stahujem {feed['obchod']}...")
     try:
-        resp = requests.get(feed["url"], impersonate="chrome", timeout=60)
+        resp = requests.get(feed["url"], headers={"User-Agent": "Mozilla/5.0"}, timeout=60)
         xml_text = resp.content.decode("utf-8", errors="replace")
         print(f"  Status {feed['obchod']}: {resp.status_code}, velkost: {len(xml_text)} znakov")
     except Exception as e:
