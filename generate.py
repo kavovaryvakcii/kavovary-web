@@ -3,7 +3,6 @@ import re
 import urllib.parse
 from datetime import datetime
 from curl_cffi import requests
-from bs4 import BeautifulSoup
 
 os.makedirs("public", exist_ok=True)
 
@@ -12,7 +11,7 @@ CHID = "pHNF5Pnw"
 FEEDS = [
     {"obchod": "Coffeein.sk", "url": "https://coffeein.sk", "iba_zlavy": False},
     {"obchod": "MilenialCafe.sk", "url": "https://milenialcafe.sk", "iba_zlavy": False},
-    {"obchod": "Klarstein.sk", "url": "https://mergado.com", "iba_zlavy": True},
+    {"obchod": "Klarstein.sk", "url": "https://azure.com", "iba_zlavy": True},
     {"obchod": "4Home.sk", "url": "https://4home.sk", "iba_zlavy": True},
     {"obchod": "Tchibo.sk", "url": "https://productsup.io", "iba_zlavy": True},
 ]
@@ -46,7 +45,6 @@ def classify_from_xml(title, category_text):
     cat = category_text.lower()
     tit = title.lower()
 
-    # 1. Kategória priamo z XML stromu e-shopu
     if any(x in cat for x in ["zrnková káva", "zrnkova kava", "mletá káva", "mleta kava", "pražená káva", "kapsule", "potraviny > káva", "káva >"]):
         if "kávovar" not in cat and "kavovar" not in cat:
             return "kava", "kava", "Výberová káva"
@@ -62,8 +60,7 @@ def classify_from_xml(title, category_text):
         sub_code, sub_label = detect_machine_subtype(cat, tit)
         return "kavovary", sub_code, sub_label
 
-    # 2. Záložné zatriedenie podľa presného názvu produktu
-    if any(x in tit for x in ["zrnková káva", "zrnkova kava", "mletá káva", "100% arabica", "100 % arabica", "degustačná sada", "kapsule cafissimo"]):
+    if any(x in tit for x in ["zrnková káva", "zrnkova kava", "mletá káva", "100% arabica", "100 % arabica", "degustačná sada", "kapsule cafissimo", "výberová káva"]):
         return "kava", "kava", "Výberová káva"
 
     if any(x in tit for x in ["mlynček na kávu", "mlyncek na kavu", "napeňovač mlieka", "napenovac mlieka", "kanvička na mlieko", "tamper", "odvápňovač"]):
@@ -75,17 +72,6 @@ def classify_from_xml(title, category_text):
             return "kavovary", sub_code, sub_label
 
     return None, None, None
-
-def get_tag_text(item, names):
-    for name in names:
-        el = item.find(name.lower()) or item.find(f"g:{name.lower()}")
-        if el:
-            txt = el.get_text(strip=True)
-            if txt:
-                return txt
-    return ""
-
-produkty = []
 
 def extract_tag(block, tag_names):
     for name in tag_names:
@@ -105,13 +91,10 @@ for feed in FEEDS:
         xml_text = resp.content.decode("utf-8", errors="replace")
         print(f"  Status {feed['obchod']}: {resp.status_code}, velkost: {len(xml_text)} znakov")
     except Exception as e:
-        print(f"Chyba pri {feed['obchod']}: {e}")
+        print(f"  Chyba pri {feed['obchod']}: {e}")
         continue
 
     items = re.findall(r"<(?:shopitem|item|entry)\b[^>]*>(.*?)</(?:shopitem|item|entry)>", xml_text, re.I | re.S)
-if len(items) == 0:
-    print("  Ukazka XML:", xml_text[:300].replace("\n", " "))
-
     print(f"  Najdenych poloziek vo feede {feed['obchod']}: {len(items)}")
     count_added = 0
 
