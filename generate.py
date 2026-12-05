@@ -104,6 +104,9 @@ for feed in FEEDS:
         continue
 
     items = [el for el in root.iter() if el.tag.split("}")[-1].lower() in ("shopitem", "item")]
+    print(f"Celkom poloziek {feed['obchod']}: {len(items)}")
+    for sample in items[:3]:
+    print("  Kategoria:", get_child_text(sample, ["categorytext", "product_type", "google_product_category"]), "| Nazov:", get_child_text(sample, ["productname", "product", "title"]))
     count_added = 0
 
     for item in items:
