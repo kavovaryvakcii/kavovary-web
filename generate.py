@@ -191,7 +191,7 @@ for feed in FEEDS:
             "zlava": zlava,
             "obrazok": img,
             "ikona": ikona,
-            "link": make_aff_link(url),
+            "link": make_aff_link(url, feed["aff_base"]),
             "obchod": feed["obchod"]
         })
         count_added += 1
