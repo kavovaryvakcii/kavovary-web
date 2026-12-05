@@ -32,7 +32,6 @@ def make_aff_link(product_url):
         return clean_url
     encoded = urllib.parse.quote(clean_url, safe="")
     return f"https://dognet.com{CHID}&url={encoded}"
-    return f"https://dognet.com{CHID}&url={encoded}"
 
 def detect_machine_subtype(cat_lower, title_lower):
     text = cat_lower + " " + title_lower
