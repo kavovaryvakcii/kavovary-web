@@ -7,8 +7,6 @@ from curl_cffi import requests
 
 os.makedirs("public", exist_ok=True)
 
-CHID = "pHNF5Pnw"
-
 FEEDS = [
     {
         "obchod": "Coffeein.sk",
@@ -72,32 +70,26 @@ def classify_product(title, category_text=""):
     cat = category_text.lower()
     tit = title.lower()
 
-    # Vylúčime nesúvisiaci tovar z veľkých e-shopov
     if any(bad in cat for bad in ["bytový textil", "nábytok", "oblečenie", "clothing", "apparel", "audio", "záhrada", "upratovanie", "pre deti", "krása a zdravie", "dekorácie"]):
         return None, None, None
     if any(bad in tit for bad in ["sviečk", "svieck", "obliečk", "deka", "vankúš", "uterák", "kober", "tričko", "ponožk", "nohavic", "bunda", "šaty", "mlynček na mäso", "mlynček na strúhanku", "soľnička", "korenička", "menáž"]):
         return None, None, None
 
-
-    # 1. KÁVA (zrnková, mletá, kapsuly, degustačné sady)
     if any(x in cat for x in ["zrnková káva", "zrnkova kava", "mletá káva", "mleta kava", "pražená káva", "kapsule", "degustačná sada"]):
         if "kávovar" not in cat and "kavovar" not in cat:
             return "kava", "kava", "Výberová káva"
     if any(x in tit for x in ["zrnková káva", "zrnkova kava", "mletá káva", "100% arabica", "100 % arabica", "100% robusta", "degustačná sada", "kapsule cafissimo", "kávové kapsule", "espresso zmes"]):
         return "kava", "kava", "Výberová káva"
 
-    # 2. KÁVOVARY (musia byť PRED príslušenstvom, lebo kávovary majú v popise "mlynček" alebo "napeňovač mlieka")
     is_kavovar_cat = any(x in cat for x in ["kávovary", "kavovary", "espressá", "espressa", "kaffeemaschinen", "espressomaschinen"])
     is_kavovar_tit = any(x in tit for x in ["kávovar", "kavovar", "espresso stroj", "cafissimo now", "cafissimo pure", "cafissimo mini", "cafissimo milk", "cafissimo easy"])
     is_not_machine = any(x in tit for x in ["kapsule", "odvápňovač", "odvapnovac", "čistiace", "cistiace", "čistiaci", "cistiaci", "tablety", "prášok", "prasok", "náhradná", "nahradna", "tesnenie", "držiak filtra", "filter", "filtre", "kanvica", "kanvička", "kanvicka", "tamper", "odklepávač", "odklepavac", "napeník", "napenik", "napeňovač", "napenovac", "kefka", "dripper", "french press", "šálka", "hrnček"])
 
     if (is_kavovar_cat or is_kavovar_tit) and not is_not_machine:
-        # Ešte poistka: ak je názov čisto len "Mlynček na kávu..." alebo "Šálka...", nie je to kávovar
         if not tit.startswith(("mlynček", "mlyncek", "šálka", "salka", "hrnček", "hrncek", "napeňovač", "napenovac", "kanvica", "kanvička", "tamper")):
             sub_code, sub_label = detect_machine_subtype(cat, tit)
             return "kavovary", sub_code, sub_label
 
-    # 3. PRÍSLUŠENSTVO (šálky, samostatné mlynčeky, napeňovače, kanvice, čistenie, odvápňovače)
     if any(x in cat for x in ["šálky", "hrnčeky", "mlynčeky", "french press", "moka kanvičky", "príslušenstvo ku kávovarom"]):
         if "korenie" not in tit and "čajník" not in tit:
             return "prislusenstvo", "prislusenstvo", "Príslušenstvo"
@@ -121,7 +113,6 @@ def get_child_text(item, names):
             if "href" in el.attrib and el.attrib["href"].strip():
                 return el.attrib["href"].strip()
     return ""
-
 
 produkty = []
 
