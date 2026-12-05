@@ -95,6 +95,8 @@ for feed in FEEDS:
         continue
 
     items = re.findall(r"<(?:shopitem|item|entry)\b[^>]*>(.*?)</(?:shopitem|item|entry)>", xml_text, re.I | re.S)
+    if len(items) == 0:
+    print("  UKAZKA:", xml_text[:350].replace("\n", " "))
     print(f"  Najdenych poloziek vo feede {feed['obchod']}: {len(items)}")
     count_added = 0
 
