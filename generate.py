@@ -94,9 +94,13 @@ def get_child_text(item, names):
     names_lower = {n.lower() for n in names}
     for el in item.iter():
         tag = el.tag.split("}")[-1].lower()
-        if tag in names_lower and el.text and el.text.strip():
-            return el.text.strip()
+        if tag in names_lower:
+            if el.text and el.text.strip():
+                return el.text.strip()
+            if "href" in el.attrib and el.attrib["href"].strip():
+                return el.attrib["href"].strip()
     return ""
+
 
 produkty = []
 
@@ -121,7 +125,7 @@ for feed in FEEDS:
             continue
 
         nazov = get_child_text(item, ["productname", "product", "title"])
-        url = get_child_text(item, ["url", "link"])
+        url = get_child_text(item, ["url", "link", "product_url", "deeplink", "mobile_link"])
         img = get_child_text(item, ["imgurl", "image_link"])
         kat_text = get_child_text(item, ["categorytext", "product_type", "google_product_category"])
 
