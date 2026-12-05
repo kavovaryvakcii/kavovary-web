@@ -32,6 +32,7 @@ def make_aff_link(product_url):
         return clean_url
     encoded = urllib.parse.quote(clean_url, safe="")
     return f"https://dognet.com{CHID}&url={encoded}"
+    return f"https://dognet.com{CHID}&url={encoded}"
 
 def detect_machine_subtype(cat_lower, title_lower):
     text = cat_lower + " " + title_lower
@@ -50,8 +51,9 @@ def classify_product(title, category_text=""):
     # Vylúčime nesúvisiaci tovar z veľkých e-shopov
     if any(bad in cat for bad in ["bytový textil", "nábytok", "oblečenie", "clothing", "apparel", "audio", "záhrada", "upratovanie", "pre deti", "krása a zdravie", "dekorácie"]):
         return None, None, None
-    if any(bad in tit for bad in ["sviečk", "svieck", "obliečk", "deka", "vankúš", "uterák", "kober", "tričko", "ponožk", "nohavic", "bunda", "šaty"]):
+    if any(bad in tit for bad in ["sviečk", "svieck", "obliečk", "deka", "vankúš", "uterák", "kober", "tričko", "ponožk", "nohavic", "bunda", "šaty", "mlynček na mäso", "mlynček na strúhanku", "soľnička", "korenička", "menáž"]):
         return None, None, None
+
 
     # 1. KÁVA (zrnková, mletá, kapsuly, degustačné sady)
     if any(x in cat for x in ["zrnková káva", "zrnkova kava", "mletá káva", "mleta kava", "pražená káva", "kapsule", "degustačná sada"]):
