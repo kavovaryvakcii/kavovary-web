@@ -87,34 +87,43 @@ def get_tag_text(item, names):
 
 produkty = []
 
+def extract_tag(block, tag_names):
+    for name in tag_names:
+        m = re.search(rf"<(?:g:)?{name}\b[^>]*>(.*?)</(?:g:)?{name}>", block, re.I | re.S)
+        if m:
+            val = re.sub(r"<!\[CDATA\[(.*?)\]\]>", r"\1", m.group(1), flags=re.S).strip()
+            if val:
+                return val
+    return ""
+
+produkty = []
+
 for feed in FEEDS:
     print(f"Stahujem {feed['obchod']}...")
     try:
         resp = requests.get(feed["url"], impersonate="chrome", timeout=60)
-        print(f"  Status {feed['obchod']}: {resp.status_code}, velkost: {len(resp.content)} B")
-        soup = BeautifulSoup(resp.content, "lxml")
+        xml_text = resp.content.decode("utf-8", errors="replace")
+        print(f"  Status {feed['obchod']}: {resp.status_code}, velkost: {len(xml_text)} znakov")
     except Exception as e:
         print(f"Chyba pri {feed['obchod']}: {e}")
         continue
 
-    items = soup.find_all(["shopitem", "item"])
+    items = re.findall(r"<(?:shopitem|item)\b[^>]*>(.*?)</(?:shopitem|item)>", xml_text, re.I | re.S)
     print(f"  Najdenych poloziek vo feede {feed['obchod']}: {len(items)}")
     count_added = 0
 
     for item in items:
-        avail = get_tag_text(item, ["availability"]).lower()
+        avail = extract_tag(item, ["availability"]).lower()
         if "out" in avail:
             continue
 
-        nazov = get_tag_text(item, ["productname", "product", "title"])
-        url = get_tag_text(item, ["url", "link"])
-        if not url and item.find("link") and item.find("link").next_sibling:
-            url = str(item.find("link").next_sibling).strip()
-        img = get_tag_text(item, ["imgurl", "image_link"])
-        kat_text = get_tag_text(item, ["categorytext", "product_type", "google_product_category"])
+        nazov = extract_tag(item, ["productname", "product", "title"])
+        url = extract_tag(item, ["url", "link"])
+        img = extract_tag(item, ["imgurl", "image_link"])
+        kat_text = extract_tag(item, ["categorytext", "product_type", "google_product_category"])
 
-        sale_p = parse_price(get_tag_text(item, ["sale_price", "price_vat"]))
-        reg_p = parse_price(get_tag_text(item, ["price_before_discount", "old_price", "standard_price", "rrp", "price"]))
+        sale_p = parse_price(extract_tag(item, ["sale_price", "price_vat"]))
+        reg_p = parse_price(extract_tag(item, ["price_before_discount", "old_price", "standard_price", "rrp", "price"]))
 
         if sale_p > 0 and reg_p > sale_p:
             cena_nova = sale_p
