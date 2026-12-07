@@ -3,38 +3,38 @@ import re
 import urllib.parse
 from datetime import datetime
 from bs4 import BeautifulSoup
-from curl_cffi import requests
+import requests
 
 os.makedirs("public", exist_ok=True)
 
 FEEDS = [
     {
         "obchod": "Coffeein.sk",
-        "url": "https://coffeein.sk",
+        "url": "https://coffeein.sk/gm-products.xml",
         "iba_zlavy": False,
         "aff_base": "https://dognet.com"
     },
     {
         "obchod": "MilenialCafe.sk",
-        "url": "https://milenialcafe.sk",
+        "url": "https://www.milenialcafe.sk/google/export/products.xml",
         "iba_zlavy": False,
         "aff_base": "https://dognet.com"
     },
     {
         "obchod": "Klarstein.sk",
-        "url": "https://azure.com",
+        "url": "https://feeds.mergado.com/klarstein-sk-sk-klarstein-dognet-1cf9ab7c340088de294a3ccf180f2b4f.xml",
         "iba_zlavy": True,
         "aff_base": "https://dognet.com"
     },
     {
         "obchod": "4Home.sk",
-        "url": "https://4home.sk",
+        "url": "https://www.4home.sk/export/google-products.xml",
         "iba_zlavy": True,
         "aff_base": "https://dognet.com"
     },
     {
         "obchod": "Tchibo.sk",
-        "url": "https://productsup.io",
+        "url": "https://transport.productsup.io/874b47b9e243ab3f3895/channel/656355/dognet_catalogue_heureka.xml",
         "iba_zlavy": True,
         "aff_base": "https://dognet.com"
     },
@@ -75,7 +75,7 @@ def classify_product(title, category_text=""):
     if any(bad in tit for bad in ["sviečk", "svieck", "obliečk", "deka", "vankúš", "uterák", "kober", "tričko", "ponožk", "nohavic", "bunda", "šaty", "mlynček na mäso", "mlynček na strúhanku", "soľnička", "korenička", "menáž"]):
         return None, None, None
 
-    if any(x in cat for x in ["zrnková káva", "zrnkova kava", "mletá káva", "mleta kava", "pražená káva", "kapsule", "degustačná sada"]):
+    if any(x in cat for x in ["zrnková káva", "zrnkova kava", "mletá káva", "mleta kava", "pražená káva", "kapsule", "degustačná sada", "espresso premium"]):
         if "kávovar" not in cat and "kavovar" not in cat:
             return "kava", "kava", "Výberová káva"
     if any(x in tit for x in ["zrnková káva", "zrnkova kava", "mletá káva", "100% arabica", "100 % arabica", "100% robusta", "degustačná sada", "kapsule cafissimo", "kávové kapsule", "espresso zmes"]):
@@ -90,7 +90,7 @@ def classify_product(title, category_text=""):
             sub_code, sub_label = detect_machine_subtype(cat, tit)
             return "kavovary", sub_code, sub_label
 
-    if any(x in cat for x in ["šálky", "hrnčeky", "mlynčeky", "french press", "moka kanvičky", "príslušenstvo ku kávovarom"]):
+    if any(x in cat for x in ["šálky", "hrnčeky", "mlynčeky", "french press", "moka kanvičky", "príslušenstvo ku kávovarom", "darčekové sety a šálky"]):
         if "korenie" not in tit and "čajník" not in tit:
             return "prislusenstvo", "prislusenstvo", "Príslušenstvo"
     if any(x in tit for x in ["mlynček na kávu", "mlyncek na kavu", "napeňovač mlieka", "napenovac mlieka", "šálka na espresso", "šálka na cappuccino", "odvápňovač", "odvapnovac", "tamper", "čistiace tablety", "kanvička na mlieko"]):
@@ -100,7 +100,6 @@ def classify_product(title, category_text=""):
 
 def get_tag_val(item, names):
     for name in names:
-        # Hľadá tag bez ohľadu na prefix (napr. g:link aj link)
         tag = item.find(lambda t: t.name and t.name.split(":")[-1].lower() == name.lower())
         if tag:
             txt = tag.get_text(strip=True)
@@ -113,14 +112,14 @@ def get_tag_val(item, names):
 produkty = []
 
 headers = {
+    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
     "Accept": "application/xml,text/xml,*/*;q=0.9",
-    "Accept-Language": "sk-SK,sk;q=0.9,cs;q=0.8,en;q=0.7",
 }
 
 for feed in FEEDS:
     print(f"Stahujem {feed['obchod']}...")
     try:
-        resp = requests.get(feed["url"], headers=headers, impersonate="chrome124", timeout=60)
+        resp = requests.get(feed["url"], headers=headers, timeout=60)
         resp.raise_for_status()
         text = resp.content.decode("utf-8", errors="replace")
         soup = BeautifulSoup(text, "xml")
@@ -130,9 +129,6 @@ for feed in FEEDS:
 
     items = soup.find_all(lambda t: t.name and t.name.split(":")[-1].lower() in ("shopitem", "item"))
     print(f"Najdenych poloziek vo feede {feed['obchod']}: {len(items)}")
-    if len(items) == 0:
-        print(f"Ukazka odpovede z {feed['obchod']}: {text[:200]}")
-
     count_added = 0
 
     for item in items:
@@ -157,6 +153,11 @@ for feed in FEEDS:
         else:
             cena_nova = reg_p
             cena_stara = 0.0
+
+        # Klarstein Mergado feed uvádza zľavu v percentách v tagu DISCOUNT_PERCENTAGE_PERCENT
+        disc_pct = parse_price(get_tag_val(item, ["discount_percentage_percent"]))
+        if disc_pct > 0 and cena_stara == 0.0 and cena_nova > 0:
+            cena_stara = round(cena_nova / (1 - disc_pct / 100), 2)
 
         if not nazov or not url or cena_nova <= 4:
             continue
@@ -215,9 +216,3 @@ with open("sablona.html", "r", encoding="utf-8") as f:
     html = f.read()
 
 html = html.replace("__DNES__", datetime.now().strftime("%d.%m.%Y"))
-html = html.replace("__KARTY__", "\n".join(karty))
-
-with open("public/index.html", "w", encoding="utf-8") as f:
-    f.write(html)
-
-print(f"Hotovo! Celkovy pocet produktov na webe: {len(produkty)}")
