@@ -35,7 +35,7 @@ FEEDS = [
     {
         "obchod": "Tchibo.sk",
         "url": "https://transport.productsup.io/874b47b9e243ab3f3895/channel/656355/dognet_catalogue_heureka.xml",
-        "iba_zlavy": True,
+        "iba_zlavy": False,
         "aff_base": "https://dognet.com"
     },
 ]
