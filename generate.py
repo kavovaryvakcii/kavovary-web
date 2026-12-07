@@ -10,31 +10,31 @@ os.makedirs("public", exist_ok=True)
 FEEDS = [
     {
         "obchod": "Coffeein.sk",
-        "url": "https://coffeein.sk/gm-products.xml",
-        "iba_zlavy": False,
-        "aff_base": "https://dognet.com"
-    },
-    {
-        "obchod": "MilenialCafe.sk",
-        "url": "https://www.milenialcafe.sk/google/export/products.xml",
+        "url": "https://coffeein.sk",
         "iba_zlavy": False,
         "aff_base": "https://dognet.com"
     },
     {
         "obchod": "Klarstein.sk",
-        "url": "https://feeds.mergado.com/klarstein-sk-sk-klarstein-dognet-1cf9ab7c340088de294a3ccf180f2b4f.xml",
+        "url": "https://mergado.com",
         "iba_zlavy": True,
         "aff_base": "https://dognet.com"
     },
     {
         "obchod": "4Home.sk",
-        "url": "https://www.4home.sk/export/google-products.xml",
+        "url": "https://4home.sk",
         "iba_zlavy": True,
         "aff_base": "https://dognet.com"
     },
     {
         "obchod": "Tchibo.sk",
-        "url": "https://transport.productsup.io/874b47b9e243ab3f3895/channel/656355/dognet_catalogue_heureka.xml",
+        "url": "https://productsup.io",
+        "iba_zlavy": False,
+        "aff_base": "https://dognet.com"
+    },
+    {
+        "obchod": "MilenialCafe.sk",
+        "url": "https://milenialcafe.sk",
         "iba_zlavy": False,
         "aff_base": "https://dognet.com"
     },
@@ -154,7 +154,6 @@ for feed in FEEDS:
             cena_nova = reg_p
             cena_stara = 0.0
 
-        # Klarstein Mergado feed uvádza zľavu v percentách v tagu DISCOUNT_PERCENTAGE_PERCENT
         disc_pct = parse_price(get_tag_val(item, ["discount_percentage_percent"]))
         if disc_pct > 0 and cena_stara == 0.0 and cena_nova > 0:
             cena_stara = round(cena_nova / (1 - disc_pct / 100), 2)
@@ -216,3 +215,7 @@ with open("sablona.html", "r", encoding="utf-8") as f:
     html = f.read()
 
 html = html.replace("__DNES__", datetime.now().strftime("%d.%m.%Y"))
+html = html.replace("__KARTY__", "\n".join(karty))
+
+with open("public/index.html", "w", encoding="utf-8") as f:
+    f.write(html)
