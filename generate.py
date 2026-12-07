@@ -32,12 +32,6 @@ FEEDS = [
         "iba_zlavy": False,
         "aff_base": "https://dognet.com"
     },
-    {
-        "obchod": "MilenialCafe.sk",
-        "url": "https://milenialcafe.sk",
-        "iba_zlavy": False,
-        "aff_base": "https://dognet.com"
-    },
 ]
 
 def parse_price(val):
@@ -69,33 +63,27 @@ def detect_machine_subtype(cat_lower, title_lower):
 def classify_product(title, category_text=""):
     cat = category_text.lower()
     tit = title.lower()
-
     if any(bad in cat for bad in ["bytový textil", "nábytok", "oblečenie", "clothing", "apparel", "audio", "záhrada", "upratovanie", "pre deti", "krása a zdravie", "dekorácie"]):
         return None, None, None
     if any(bad in tit for bad in ["sviečk", "svieck", "obliečk", "deka", "vankúš", "uterák", "kober", "tričko", "ponožk", "nohavic", "bunda", "šaty", "mlynček na mäso", "mlynček na strúhanku", "soľnička", "korenička", "menáž"]):
         return None, None, None
-
     if any(x in cat for x in ["zrnková káva", "zrnkova kava", "mletá káva", "mleta kava", "pražená káva", "kapsule", "degustačná sada", "espresso premium"]):
         if "kávovar" not in cat and "kavovar" not in cat:
             return "kava", "kava", "Výberová káva"
     if any(x in tit for x in ["zrnková káva", "zrnkova kava", "mletá káva", "100% arabica", "100 % arabica", "100% robusta", "degustačná sada", "kapsule cafissimo", "kávové kapsule", "espresso zmes"]):
         return "kava", "kava", "Výberová káva"
-
     is_kavovar_cat = any(x in cat for x in ["kávovary", "kavovary", "espressá", "espressa", "kaffeemaschinen", "espressomaschinen"])
     is_kavovar_tit = any(x in tit for x in ["kávovar", "kavovar", "espresso stroj", "cafissimo now", "cafissimo pure", "cafissimo mini", "cafissimo milk", "cafissimo easy"])
     is_not_machine = any(x in tit for x in ["kapsule", "odvápňovač", "odvapnovac", "čistiace", "cistiace", "čistiaci", "cistiaci", "tablety", "prášok", "prasok", "náhradná", "nahradna", "tesnenie", "držiak filtra", "filter", "filtre", "kanvica", "kanvička", "kanvicka", "tamper", "odklepávač", "odklepavac", "napeník", "napenik", "napeňovač", "napenovac", "kefka", "dripper", "french press", "šálka", "hrnček"])
-
     if (is_kavovar_cat or is_kavovar_tit) and not is_not_machine:
         if not tit.startswith(("mlynček", "mlyncek", "šálka", "salka", "hrnček", "hrncek", "napeňovač", "napenovac", "kanvica", "kanvička", "tamper")):
             sub_code, sub_label = detect_machine_subtype(cat, tit)
             return "kavovary", sub_code, sub_label
-
     if any(x in cat for x in ["šálky", "hrnčeky", "mlynčeky", "french press", "moka kanvičky", "príslušenstvo ku kávovarom", "darčekové sety a šálky"]):
         if "korenie" not in tit and "čajník" not in tit:
             return "prislusenstvo", "prislusenstvo", "Príslušenstvo"
     if any(x in tit for x in ["mlynček na kávu", "mlyncek na kavu", "napeňovač mlieka", "napenovac mlieka", "šálka na espresso", "šálka na cappuccino", "odvápňovač", "odvapnovac", "tamper", "čistiace tablety", "kanvička na mlieko"]):
         return "prislusenstvo", "prislusenstvo", "Príslušenstvo"
-
     return None, None, None
 
 def get_tag_val(item, names):
@@ -110,7 +98,6 @@ def get_tag_val(item, names):
     return ""
 
 produkty = []
-
 headers = {
     "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
     "Accept": "application/xml,text/xml,*/*;q=0.9",
@@ -219,3 +206,5 @@ html = html.replace("__KARTY__", "\n".join(karty))
 
 with open("public/index.html", "w", encoding="utf-8") as f:
     f.write(html)
+
+print(f"Hotovo! Celkovy pocet produktov na webe: {len(produkty)}")
