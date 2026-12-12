@@ -27,10 +27,10 @@ def parse_price(val):
         return 0.0
 
 def make_aff_link(product_url):
-    if "https://dognet.com" in product_url:
+    if "go.dognet.com" in product_url:
         return product_url
     encoded = urllib.parse.quote(product_url, safe="")
-    return f"https://dognet.com{CHID}&url={encoded}"
+    return f"https://go.dognet.com/?chid={CHID}&url={encoded}"
 
 def detect_machine_subtype(cat_lower, title_lower):
     text = cat_lower + " " + title_lower
