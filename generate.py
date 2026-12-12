@@ -1,37 +1,20 @@
 import os
 import re
 import urllib.parse
+import xml.etree.ElementTree as ET
 from datetime import datetime
-from bs4 import BeautifulSoup
-import requests
+from curl_cffi import requests
 
 os.makedirs("public", exist_ok=True)
 
+CHID = "pHNF5Pnw"
+
 FEEDS = [
-    {
-        "obchod": "Coffeein.sk",
-        "url": "https://coffeein.sk",
-        "iba_zlavy": False,
-        "aff_base": "https://dognet.com"
-    },
-    {
-        "obchod": "Klarstein.sk",
-        "url": "https://mergado.com",
-        "iba_zlavy": True,
-        "aff_base": "https://dognet.com"
-    },
-    {
-        "obchod": "4Home.sk",
-        "url": "https://4home.sk",
-        "iba_zlavy": True,
-        "aff_base": "https://dognet.com"
-    },
-    {
-        "obchod": "Tchibo.sk",
-        "url": "https://productsup.io",
-        "iba_zlavy": False,
-        "aff_base": "https://dognet.com"
-    },
+    {"obchod": "Coffeein.sk", "url": "https://coffeein.sk/gm-products.xml", "iba_zlavy": False},
+    {"obchod": "MilenialCafe.sk", "url": "https://www.milenialcafe.sk/heureka/export/products.xml", "iba_zlavy": False},
+    {"obchod": "Klarstein.sk", "url": "https://bbg-sk-edge.northeurope.cloudapp.azure.com/feeds/data/google/xml_google_klarstein_sk_SK.xml", "iba_zlavy": True},
+    {"obchod": "4Home.sk", "url": "https://www.4home.sk/export/google-products.xml", "iba_zlavy": True},
+    {"obchod": "Tchibo.sk", "url": "https://transport.productsup.io/874b47b9e243ab3f3895/channel/656354/dognet_general_gcm.xml", "iba_zlavy": True},
 ]
 
 def parse_price(val):
@@ -43,12 +26,11 @@ def parse_price(val):
     except ValueError:
         return 0.0
 
-def make_aff_link(product_url, aff_base):
-    clean_url = product_url.strip()
-    if "dognet." in clean_url:
-        return clean_url
-    encoded = urllib.parse.quote(clean_url, safe="")
-    return f"{aff_base}{encoded}"
+def make_aff_link(product_url):
+    if "https://dognet.com" in product_url:
+        return product_url
+    encoded = urllib.parse.quote(product_url, safe="")
+    return f"https://dognet.com{CHID}&url={encoded}"
 
 def detect_machine_subtype(cat_lower, title_lower):
     text = cat_lower + " " + title_lower
@@ -63,73 +45,82 @@ def detect_machine_subtype(cat_lower, title_lower):
 def classify_product(title, category_text=""):
     cat = category_text.lower()
     tit = title.lower()
+
+    # Vylúčime nesúvisiaci tovar z veľkých e-shopov
     if any(bad in cat for bad in ["bytový textil", "nábytok", "oblečenie", "clothing", "apparel", "audio", "záhrada", "upratovanie", "pre deti", "krása a zdravie", "dekorácie"]):
         return None, None, None
-    if any(bad in tit for bad in ["sviečk", "svieck", "obliečk", "deka", "vankúš", "uterák", "kober", "tričko", "ponožk", "nohavic", "bunda", "šaty", "mlynček na mäso", "mlynček na strúhanku", "soľnička", "korenička", "menáž"]):
+    if any(bad in tit for bad in ["sviečk", "svieck", "obliečk", "deka", "vankúš", "uterák", "kober", "tričko", "ponožk", "nohavic", "bunda", "šaty"]):
         return None, None, None
-    if any(x in cat for x in ["zrnková káva", "zrnkova kava", "mletá káva", "mleta kava", "pražená káva", "kapsule", "degustačná sada", "espresso premium"]):
+
+    # 1. KÁVA (zrnková, mletá, kapsuly, degustačné sady)
+    if any(x in cat for x in ["zrnková káva", "zrnkova kava", "mletá káva", "mleta kava", "pražená káva", "kapsule", "degustačná sada"]):
         if "kávovar" not in cat and "kavovar" not in cat:
             return "kava", "kava", "Výberová káva"
     if any(x in tit for x in ["zrnková káva", "zrnkova kava", "mletá káva", "100% arabica", "100 % arabica", "100% robusta", "degustačná sada", "kapsule cafissimo", "kávové kapsule", "espresso zmes"]):
         return "kava", "kava", "Výberová káva"
+
+    # 2. KÁVOVARY (musia byť PRED príslušenstvom, lebo kávovary majú v popise "mlynček" alebo "napeňovač mlieka")
     is_kavovar_cat = any(x in cat for x in ["kávovary", "kavovary", "espressá", "espressa", "kaffeemaschinen", "espressomaschinen"])
     is_kavovar_tit = any(x in tit for x in ["kávovar", "kavovar", "espresso stroj", "cafissimo now", "cafissimo pure", "cafissimo mini", "cafissimo milk", "cafissimo easy"])
-    is_not_machine = any(x in tit for x in ["kapsule", "odvápňovač", "odvapnovac", "čistiace", "cistiace", "čistiaci", "cistiaci", "tablety", "prášok", "prasok", "náhradná", "nahradna", "tesnenie", "držiak filtra", "filter", "filtre", "kanvica", "kanvička", "kanvicka", "tamper", "odklepávač", "odklepavac", "napeník", "napenik", "napeňovač", "napenovac", "kefka", "dripper", "french press", "šálka", "hrnček"])
+    is_not_machine = any(x in tit for x in ["kapsule", "odvápňovač", "odvapnovac", "čistiace", "tablety", "náhradná", "nahradna", "tesnenie", "držiak filtra", "filter do", "kanvica na", "kanvička na"])
+
     if (is_kavovar_cat or is_kavovar_tit) and not is_not_machine:
+        # Ešte poistka: ak je názov čisto len "Mlynček na kávu..." alebo "Šálka...", nie je to kávovar
         if not tit.startswith(("mlynček", "mlyncek", "šálka", "salka", "hrnček", "hrncek", "napeňovač", "napenovac", "kanvica", "kanvička", "tamper")):
             sub_code, sub_label = detect_machine_subtype(cat, tit)
             return "kavovary", sub_code, sub_label
-    if any(x in cat for x in ["šálky", "hrnčeky", "mlynčeky", "french press", "moka kanvičky", "príslušenstvo ku kávovarom", "darčekové sety a šálky"]):
+
+    # 3. PRÍSLUŠENSTVO (šálky, samostatné mlynčeky, napeňovače, kanvice, čistenie, odvápňovače)
+    if any(x in cat for x in ["šálky", "hrnčeky", "mlynčeky", "french press", "moka kanvičky", "príslušenstvo ku kávovarom"]):
         if "korenie" not in tit and "čajník" not in tit:
             return "prislusenstvo", "prislusenstvo", "Príslušenstvo"
     if any(x in tit for x in ["mlynček na kávu", "mlyncek na kavu", "napeňovač mlieka", "napenovac mlieka", "šálka na espresso", "šálka na cappuccino", "odvápňovač", "odvapnovac", "tamper", "čistiace tablety", "kanvička na mlieko"]):
         return "prislusenstvo", "prislusenstvo", "Príslušenstvo"
+
     return None, None, None
 
-def get_tag_val(item, names):
-    for name in names:
-        tag = item.find(lambda t: t.name and t.name.split(":")[-1].lower() == name.lower())
-        if tag:
-            txt = tag.get_text(strip=True)
-            if txt:
-                return txt
-            if tag.has_attr("href") and tag["href"].strip():
-                return tag["href"].strip()
+def clean_xml(text):
+    text = re.sub(r"&(?!amp;|lt;|gt;|quot;|apos;|#\d+;|#x[0-9a-fA-F]+;)", "&amp;", text)
+    text = re.sub(r"[\x00-\x08\x0b\x0c\x0e-\x1f]", "", text)
+    return text
+
+def get_child_text(item, names):
+    names_lower = {n.lower() for n in names}
+    for el in item.iter():
+        tag = el.tag.split("}")[-1].lower()
+        if tag in names_lower and el.text and el.text.strip():
+            return el.text.strip()
     return ""
 
 produkty = []
-headers = {
-    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
-    "Accept": "application/xml,text/xml,*/*;q=0.9",
-}
 
 for feed in FEEDS:
     print(f"Stahujem {feed['obchod']}...")
     try:
-        resp = requests.get(feed["url"], headers=headers, timeout=60)
+        resp = requests.get(feed["url"], impersonate="chrome", timeout=60)
         resp.raise_for_status()
-        text = resp.content.decode("utf-8", errors="replace")
-        soup = BeautifulSoup(text, "xml")
+        raw = clean_xml(resp.content.decode("utf-8", errors="replace"))
+        root = ET.fromstring(raw)
     except Exception as e:
         print(f"Chyba pri {feed['obchod']}: {e}")
         continue
 
-    items = soup.find_all(lambda t: t.name and t.name.split(":")[-1].lower() in ("shopitem", "item"))
+    items = [el for el in root.iter() if el.tag.split("}")[-1].lower() in ("shopitem", "item")]
     print(f"Najdenych poloziek vo feede {feed['obchod']}: {len(items)}")
     count_added = 0
 
     for item in items:
-        avail = get_tag_val(item, ["availability"]).lower()
+        avail = get_child_text(item, ["availability"]).lower()
         if "out" in avail:
             continue
 
-        nazov = get_tag_val(item, ["productname", "product", "title"])
-        url = get_tag_val(item, ["url", "link", "product_url", "deeplink", "mobile_link"])
-        img = get_tag_val(item, ["imgurl", "image_link"])
-        kat_text = get_tag_val(item, ["categorytext", "product_type", "google_product_category"])
+        nazov = get_child_text(item, ["productname", "product", "title"])
+        url = get_child_text(item, ["url", "link"])
+        img = get_child_text(item, ["imgurl", "image_link"])
+        kat_text = get_child_text(item, ["categorytext", "product_type", "google_product_category"])
 
-        sale_p = parse_price(get_tag_val(item, ["sale_price", "price_vat"]))
-        reg_p = parse_price(get_tag_val(item, ["price_before_discount", "old_price", "standard_price", "rrp", "price"]))
+        sale_p = parse_price(get_child_text(item, ["sale_price", "price_vat"]))
+        reg_p = parse_price(get_child_text(item, ["price_before_discount", "old_price", "standard_price", "rrp", "price"]))
 
         if sale_p > 0 and reg_p > sale_p:
             cena_nova = sale_p
@@ -140,10 +131,6 @@ for feed in FEEDS:
         else:
             cena_nova = reg_p
             cena_stara = 0.0
-
-        disc_pct = parse_price(get_tag_val(item, ["discount_percentage_percent"]))
-        if disc_pct > 0 and cena_stara == 0.0 and cena_nova > 0:
-            cena_stara = round(cena_nova / (1 - disc_pct / 100), 2)
 
         if not nazov or not url or cena_nova <= 4:
             continue
@@ -173,7 +160,7 @@ for feed in FEEDS:
             "zlava": zlava,
             "obrazok": img,
             "ikona": ikona,
-            "link": make_aff_link(url, feed["aff_base"]),
+            "link": make_aff_link(url),
             "obchod": feed["obchod"]
         })
         count_added += 1
