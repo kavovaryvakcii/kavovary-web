@@ -63,6 +63,8 @@ def classify_product(title, category_text=""):
         return None, None, None
 
     # 1. KÁVA
+    if "kapsul" in tit and has(tit, ["stojan", "držiak", "drziak", "zásobník", "zasobnik", "organizér", "organizer"]):
+        return "prislusenstvo", "prislusenstvo", "Príslušenstvo"
     if has(tit, ["zrnková káva", "zrnkova kava", "mletá káva", "mleta kava", "100% arabica", "100 % arabica", "100% robusta", "100 % robusta",
                  "degustačná sada", "kapsule cafissimo", "kávové kapsule", "espresso zmes", "cascara", "darčekové balenie s kávou"]):
         return "kava", "kava", "Výberová káva"
@@ -87,7 +89,7 @@ def classify_product(title, category_text=""):
     # 3. KÁVOVARY
     machine_title = has(tit, ["kávovar", "kavovar", "espresso stroj", "pákové", "pakove", "pákový", "pakovy", "portafilt", "plnoautomat", "prekvapká",
                               "cafissimo now", "cafissimo pure", "cafissimo mini", "cafissimo milk", "cafissimo easy",
-                              "french press", "aeropress", "chemex", "dripper", "hario v60", "moka"])
+                              "french press", "aeropress", "chemex", "dripper", "hario v60"]) or bool(re.search(r"\bmoka\b|\bmokka\b", tit))
     machine_cat = has(cat, ["kávovary", "kavovary", "espressá", "espressa", "kaffeemaschinen", "espressomaschinen", "moka kanvičky", "french press"])
     not_machine = has(tit, ["odvápňovač", "odvapnovac", "čistiace", "tablety", "náhradná", "nahradna", "tesnenie", "držiak filtra", "filter do"]) or ("kapsul" in tit and not has(tit, ["kávovar", "kavovar"]))
     if (machine_title or machine_cat) and not not_machine:
@@ -118,6 +120,7 @@ def get_child_text(item, names):
     return ""
 
 produkty = []
+statistika = {}  # (obchod, kategória z feedu) -> {"pocet", "ukazky", "zaradenia"}
 
 for feed in FEEDS:
     print(f"Stahujem {feed['obchod']}...")
@@ -143,6 +146,11 @@ for feed in FEEDS:
         url = get_child_text(item, ["url", "link"])
         img = get_child_text(item, ["imgurl", "image_link"])
         kat_text = get_child_text(item, ["categorytext", "product_type", "google_product_category"])
+        kat_cela = " | ".join(x for x in [
+            get_child_text(item, ["product_type"]),
+            get_child_text(item, ["google_product_category"]),
+            get_child_text(item, ["categorytext"]),
+        ] if x) or "(bez kategórie)"
 
         sale_p = parse_price(get_child_text(item, ["sale_price", "price_vat"]))
         reg_p = parse_price(get_child_text(item, ["price_before_discount", "old_price", "standard_price", "rrp", "price"]))
@@ -161,6 +169,14 @@ for feed in FEEDS:
             continue
 
         kategoria, podtyp, podtyp_nazov = classify_product(nazov, kat_text)
+
+        zaznam = statistika.setdefault((feed["obchod"], kat_cela), {"pocet": 0, "ukazky": [], "zaradenia": {}})
+        zaznam["pocet"] += 1
+        if len(zaznam["ukazky"]) < 3:
+            zaznam["ukazky"].append(nazov[:70])
+        kluc = kategoria or "nezaradene"
+        zaznam["zaradenia"][kluc] = zaznam["zaradenia"].get(kluc, 0) + 1
+
         if not kategoria:
             continue
 
@@ -173,8 +189,12 @@ for feed in FEEDS:
         if feed["iba_zlavy"] and zlava < 5:
             continue
 
+        if count_added >= 50:
+            continue
+
         ikona = "☕" if kategoria == "kavovary" else ("🫘" if kategoria == "kava" else "🛠️")
 
+        count_added += 1
         produkty.append({
             "nazov": nazov,
             "kategoria": kategoria,
@@ -188,9 +208,6 @@ for feed in FEEDS:
             "link": make_aff_link(url),
             "obchod": feed["obchod"]
         })
-        count_added += 1
-        if count_added >= 50:
-            break
 
     print(f"Pridanych z {feed['obchod']}: {count_added}")
 
@@ -218,5 +235,11 @@ html = html.replace("__KARTY__", "\n".join(karty))
 
 with open("public/index.html", "w", encoding="utf-8") as f:
     f.write(html)
+
+with open("public/kategorie.txt", "w", encoding="utf-8") as f:
+    f.write("Kategórie z feedov (obchod | kategória | počet produktov na sklade | kam ich teraz zaraďujeme | ukážky)\n\n")
+    for (obchod, kat), z in sorted(statistika.items(), key=lambda x: (x[0][0], -x[1]["pocet"])):
+        zar = ", ".join(f"{k}={v}" for k, v in sorted(z["zaradenia"].items()))
+        f.write(f"{obchod} | {kat} | {z['pocet']} | {zar} | " + " ; ".join(z["ukazky"]) + "\n")
 
 print(f"Hotovo! Celkovy pocet produktov na webe: {len(produkty)}")
