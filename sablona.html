@@ -4,49 +4,49 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Kávovary v akcii – Najlepšie zľavy na kávovary a zrnkovú kávu</title>
+    <meta name="description" content="Porovnanie ponúk kávovarov, kávy a príslušenstva zo slovenských e-shopov.">
+    <meta name="robots" content="noindex, nofollow">
     <style>
         :root { --bg: #fafaf9; --card-bg: #ffffff; --accent: #92400e; --accent-hover: #78350f; --text: #1c1917; --muted: #78716c; --border: #e7e5e4; --red: #dc2626; --green: #15803d; }
         * { box-sizing: border-box; margin: 0; padding: 0; }
         body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; background-color: var(--bg); color: var(--text); line-height: 1.5; padding-bottom: 5rem; }
         
-        /* Hlavička so stúpajúcou parou */
+        /* Úzka hlavička s parou po celej šírke */
         header {
             position: relative;
             overflow: hidden;
-            background: linear-gradient(rgba(28, 12, 3, 0.72), rgba(41, 15, 2, 0.85)), url('banner.jpg') center/cover no-repeat;
+            background: linear-gradient(rgba(28, 12, 3, 0.55), rgba(41, 15, 2, 0.72)), url('banner.jpg') center/cover no-repeat;
             background-color: #290f02;
             color: #ffffff;
-            padding: 1.75rem 1.5rem;
+            padding: 0.8rem 1.5rem;
             box-shadow: 0 4px 12px rgba(0,0,0,0.15);
         }
         .container { max-width: 1140px; margin: 0 auto; position: relative; z-index: 2; }
-        .header-flex { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
-        header h1 { font-size: 1.85rem; font-weight: 800; margin-bottom: 0.35rem; letter-spacing: -0.02em; }
-        header p.subtitle { color: #fde68a; font-size: 1rem; max-width: 650px; }
-        header p.updated { color: #fbbf24; font-size: 0.8rem; margin-top: 0.6rem; opacity: 0.9; }
+        .header-flex { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; }
+        header h1 { font-size: 1.35rem; font-weight: 800; letter-spacing: -0.02em; margin: 0; text-shadow: 0 1px 6px rgba(0,0,0,0.5); }
+        header p.updated { color: #fbbf24; font-size: 0.75rem; opacity: 0.95; margin: 0; text-shadow: 0 1px 4px rgba(0,0,0,0.6); }
 
-        /* Animácia stúpajúcej pary / vône */
-        .steam-box { position: relative; width: 90px; height: 90px; flex-shrink: 0; display: flex; align-items: flex-end; justify-content: center; }
-        .cup-icon { font-size: 2.6rem; line-height: 1; filter: drop-shadow(0 2px 6px rgba(0,0,0,0.4)); }
+        /* Para stúpajúca z čerstvo praženej kávy */
+        .steam-layer { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
         .steam {
             position: absolute;
-            bottom: 38px;
-            width: 8px;
-            height: 36px;
-            background: rgba(255, 255, 255, 0.45);
-            border-radius: 50%;
-            filter: blur(5px);
+            bottom: -16px;
+            left: var(--x);
+            width: 64px;
+            height: 64px;
+            background: radial-gradient(ellipse at center, rgba(255,255,255,0.95), rgba(255,255,255,0) 68%);
+            filter: blur(6px);
             opacity: 0;
-            animation: rise 3.6s infinite ease-in-out;
+            animation: rise var(--t) infinite ease-in-out;
+            animation-delay: var(--d);
         }
-        .steam:nth-child(1) { left: 28px; animation-delay: 0s; }
-        .steam:nth-child(2) { left: 42px; animation-delay: 1.2s; height: 44px; }
-        .steam:nth-child(3) { left: 55px; animation-delay: 2.4s; }
         @keyframes rise {
-            0% { transform: translateY(0) scaleX(1); opacity: 0; }
-            30% { opacity: 0.65; }
-            70% { opacity: 0.35; }
-            100% { transform: translateY(-42px) scaleX(1.8); opacity: 0; }
+            0%   { transform: translate(0, 0) scale(0.7); opacity: 0; }
+            25%  { opacity: 0.85; }
+            100% { transform: translate(var(--dx), -64px) scale(1.5, 1.8); opacity: 0; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .steam { animation: none; opacity: 0.25; bottom: 0; }
         }
 
         main { padding: 2rem 1.5rem; }
@@ -107,18 +107,25 @@
 </head>
 <body>
     <header>
+        <div class="steam-layer" aria-hidden="true">
+            <span class="steam" style="--x:2%;--t:5.2s;--d:-0.5s;--dx:14px"></span>
+            <span class="steam" style="--x:9%;--t:6.0s;--d:-3.1s;--dx:-12px"></span>
+            <span class="steam" style="--x:16%;--t:4.8s;--d:-1.7s;--dx:10px"></span>
+            <span class="steam" style="--x:23%;--t:5.6s;--d:-4.2s;--dx:-16px"></span>
+            <span class="steam" style="--x:30%;--t:6.4s;--d:-0.9s;--dx:12px"></span>
+            <span class="steam" style="--x:37%;--t:5.0s;--d:-2.6s;--dx:-10px"></span>
+            <span class="steam" style="--x:44%;--t:5.8s;--d:-4.8s;--dx:16px"></span>
+            <span class="steam" style="--x:51%;--t:4.6s;--d:-1.2s;--dx:-14px"></span>
+            <span class="steam" style="--x:58%;--t:6.2s;--d:-3.6s;--dx:11px"></span>
+            <span class="steam" style="--x:65%;--t:5.4s;--d:-0.2s;--dx:-12px"></span>
+            <span class="steam" style="--x:72%;--t:4.9s;--d:-2.2s;--dx:15px"></span>
+            <span class="steam" style="--x:79%;--t:6.1s;--d:-4.4s;--dx:-10px"></span>
+            <span class="steam" style="--x:86%;--t:5.3s;--d:-3.3s;--dx:13px"></span>
+            <span class="steam" style="--x:93%;--t:5.9s;--d:-1.5s;--dx:-14px"></span>
+        </div>
         <div class="container header-flex">
-            <div>
-                <h1>Kávovary v akcii</h1>
-                <p class="subtitle">Denne aktualizovaný prehľad reálnych zliav na kávovary a výberovú kávu zo slovenských e-shopov.</p>
-                <p class="updated">Posledná automatická aktualizácia cien: __DNES__</p>
-            </div>
-            <div class="steam-box" aria-hidden="true">
-                <span class="steam"></span>
-                <span class="steam"></span>
-                <span class="steam"></span>
-                <span class="cup-icon">☕</span>
-            </div>
+            <h1>Kávovary v akcii</h1>
+            <p class="updated">Aktualizované: __DNES__</p>
         </div>
     </header>
 
@@ -136,7 +143,7 @@
                     <option value="automaticky">Automatické kávovary</option>
                     <option value="pakovy">Pákové kávovary</option>
                     <option value="kapsulovy">Kapsulové kávovary</option>
-                    <option value="ostatne">Prekvapkávacie a moka</option>
+                    <option value="ostatne">Prekvapkávače a alternatívne</option>
                 </select>
                 <input type="text" id="searchInput" class="search-input" placeholder="Hľadať značku alebo názov...">
                 <select id="priceFilter" class="sort-select" aria-label="Cenový limit">
@@ -247,9 +254,9 @@
             t += '</tr><tr><th>Akciová cena</th>';
             selectedCards.forEach(c => t += '<td style="color:#92400e;font-weight:800;">' + c.querySelector('.price-new').textContent + '</td>');
             t += '</tr><tr><th>Pôvodná cena</th>';
-            selectedCards.forEach(c => t += '<td style="text-decoration:line-through;color:#78716c;">' + c.querySelector('.price-old').textContent + '</td>');
+            selectedCards.forEach(c => t += '<td style="text-decoration:line-through;color:#78716c;">' + (c.querySelector('.price-old') || {textContent: '–'}).textContent + '</td>');
             t += '</tr><tr><th>Zľava</th>';
-            selectedCards.forEach(c => t += '<td><strong>' + c.querySelector('.badge').textContent + '</strong></td>');
+            selectedCards.forEach(c => t += '<td><strong>' + (c.querySelector('.badge') || {textContent: '–'}).textContent + '</strong></td>');
             t += '</tr><tr><th>Odkaz</th>';
             selectedCards.forEach(c => t += '<td><a href="' + c.querySelector('.btn').href + '" target="_blank" class="btn">Do obchodu →</a></td>');
             t += '</tr></table>';

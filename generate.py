@@ -32,49 +32,74 @@ def make_aff_link(product_url):
     encoded = urllib.parse.quote(product_url, safe="")
     return f"https://go.dognet.com/?chid={CHID}&url={encoded}"
 
+def has(text, words):
+    return any(w in text for w in words)
+
+# Slová, pri ktorých produkt na web určite nepatrí
+HARD_BAD_CAT = ["bytový textil", "nábytok", "oblečenie", "clothing", "apparel", "audio", "záhrada", "upratovanie", "pre deti", "krása a zdravie", "dekorácie", "šport"]
+HARD_BAD_TITLE = [
+    "sviečk", "svieck", "obliečk", "deka", "vankúš", "uterák", "kober", "tričko", "ponožk", "nohavic", "bunda", "šaty",
+    "soľnič", "solnic", "korenič", "korenic", "koreni", "mäso", "maso", "strúhank", "struhank", "sodastream",
+    "kniha", "vianoč", "vianoc", "christmas", "perníč", "pernic", "snowy", "dóza", "doza", "mlýnek", "predplatné", "predplatne",
+]
+COFFEE_WORDS = ["káv", "kav", "espresso", "cappuccino", "latte", "ristretto", "barista", "coffee"]
+
 def detect_machine_subtype(cat_lower, title_lower):
     text = cat_lower + " " + title_lower
-    if any(k in text for k in ["kapsul", "cafissimo", "nespresso", "dolce gusto", "tassimo"]):
+    if has(text, ["kapsul", "cafissimo", "nespresso", "dolce gusto", "tassimo"]):
         return "kapsulovy", "Kapsulový kávovar"
-    if any(k in text for k in ["automatick", "plnoautomat"]):
+    if has(text, ["automatick", "plnoautomat"]):
         return "automaticky", "Automatický kávovar"
-    if any(k in text for k in ["pákov", "pakov"]):
+    if has(text, ["pákov", "pakov", "portafilt"]) or re.search(r"\b(1[5-9]|2\d)\s?bar", text):
         return "pakovy", "Pákový kávovar"
-    return "ostatne", "Kávovar / Prekvapkávač"
+    return "ostatne", "Prekvapkávač / alternatívne"
 
 def classify_product(title, category_text=""):
     cat = category_text.lower()
     tit = title.lower()
 
-    # Vylúčime nesúvisiaci tovar z veľkých e-shopov
-    if any(bad in cat for bad in ["bytový textil", "nábytok", "oblečenie", "clothing", "apparel", "audio", "záhrada", "upratovanie", "pre deti", "krása a zdravie", "dekorácie"]):
-        return None, None, None
-    if any(bad in tit for bad in ["sviečk", "svieck", "obliečk", "deka", "vankúš", "uterák", "kober", "tričko", "ponožk", "nohavic", "bunda", "šaty"]):
+    # 0. Nesúvisiaci tovar
+    if has(cat, HARD_BAD_CAT) or has(tit, HARD_BAD_TITLE):
         return None, None, None
 
-    # 1. KÁVA (zrnková, mletá, kapsuly, degustačné sady)
-    if any(x in cat for x in ["zrnková káva", "zrnkova kava", "mletá káva", "mleta kava", "pražená káva", "kapsule", "degustačná sada"]):
-        if "kávovar" not in cat and "kavovar" not in cat:
-            return "kava", "kava", "Výberová káva"
-    if any(x in tit for x in ["zrnková káva", "zrnkova kava", "mletá káva", "100% arabica", "100 % arabica", "100% robusta", "degustačná sada", "kapsule cafissimo", "kávové kapsule", "espresso zmes"]):
+    # 1. KÁVA
+    if has(tit, ["zrnková káva", "zrnkova kava", "mletá káva", "mleta kava", "100% arabica", "100 % arabica", "100% robusta", "100 % robusta",
+                 "degustačná sada", "kapsule cafissimo", "kávové kapsule", "espresso zmes", "cascara", "darčekové balenie s kávou"]):
+        return "kava", "kava", "Výberová káva"
+    if "kapsul" in tit and has(tit, ["cafissimo", "nespresso", "dolce gusto", "tassimo", "káv", "caffè", "caffe", "espresso", "crema"]) and not has(tit, ["kávovar", "kavovar"]):
+        return "kava", "kava", "Výberová káva"
+    if has(cat, ["zrnková káva", "zrnkova kava", "mletá káva", "mleta kava", "pražená káva", "kapsule"]) and "kávovar" not in cat and "kavovar" not in cat:
         return "kava", "kava", "Výberová káva"
 
-    # 2. KÁVOVARY (musia byť PRED príslušenstvom, lebo kávovary majú v popise "mlynček" alebo "napeňovač mlieka")
-    is_kavovar_cat = any(x in cat for x in ["kávovary", "kavovary", "espressá", "espressa", "kaffeemaschinen", "espressomaschinen"])
-    is_kavovar_tit = any(x in tit for x in ["kávovar", "kavovar", "espresso stroj", "cafissimo now", "cafissimo pure", "cafissimo mini", "cafissimo milk", "cafissimo easy"])
-    is_not_machine = any(x in tit for x in ["kapsule", "odvápňovač", "odvapnovac", "čistiace", "tablety", "náhradná", "nahradna", "tesnenie", "držiak filtra", "filter do", "kanvica na", "kanvička na"])
+    # 2. PRÍSLUŠENSTVO podľa názvu (musí byť pred kávovarmi, aby filtre a napeňovače nepadli medzi kávovary)
+    starts_accessory = tit.startswith(("filtre", "filter ", "filtr", "kefka", "tamper", "napeňovač", "napenovac", "napeník", "napenik",
+                                       "odvápňovač", "odvapnovac", "čistiaci", "cistiaci", "čistič", "cistic", "kanvička", "kanvica",
+                                       "šálka", "salka", "hrnček", "hrncek", "mlynček", "mlyncek"))
+    accessory_noun = has(tit, ["napeník", "napenik", "napeňovač mlieka", "odklepáv", "odklepav", "kefka", "čistiac", "cistiac", "odvápň", "odvapn",
+                               "náhradn", "nahradn", "tesnenie", "držiak filtra", "drziak filtra", "kanvička na mlieko", "tamper"])
+    if starts_accessory or accessory_noun:
+        # k príslušenstvu pustíme len to, čo súvisí s kávou
+        if has(tit, COFFEE_WORDS) or has(tit, ["napeník", "napenik", "napeňovač mlieka", "napenovac mlieka", "tamper", "kanvička na mlieko", "držiak filtra", "hario", "aeropress", "chemex", "v60"]):
+            machine_noun_in_title = has(tit, ["kávovar", "kavovar", "pákov", "pakov"]) and not starts_accessory and not has(tit, ["napeník", "napenik", "odklepáv", "odklepav"])
+            if not machine_noun_in_title:
+                return "prislusenstvo", "prislusenstvo", "Príslušenstvo"
 
-    if (is_kavovar_cat or is_kavovar_tit) and not is_not_machine:
-        # Ešte poistka: ak je názov čisto len "Mlynček na kávu..." alebo "Šálka...", nie je to kávovar
-        if not tit.startswith(("mlynček", "mlyncek", "šálka", "salka", "hrnček", "hrncek", "napeňovač", "napenovac", "kanvica", "kanvička", "tamper")):
-            sub_code, sub_label = detect_machine_subtype(cat, tit)
-            return "kavovary", sub_code, sub_label
+    # 3. KÁVOVARY
+    machine_title = has(tit, ["kávovar", "kavovar", "espresso stroj", "pákové", "pakove", "pákový", "pakovy", "portafilt", "plnoautomat", "prekvapká",
+                              "cafissimo now", "cafissimo pure", "cafissimo mini", "cafissimo milk", "cafissimo easy",
+                              "french press", "aeropress", "chemex", "dripper", "hario v60", "moka"])
+    machine_cat = has(cat, ["kávovary", "kavovary", "espressá", "espressa", "kaffeemaschinen", "espressomaschinen", "moka kanvičky", "french press"])
+    not_machine = has(tit, ["odvápňovač", "odvapnovac", "čistiace", "tablety", "náhradná", "nahradna", "tesnenie", "držiak filtra", "filter do"]) or ("kapsul" in tit and not has(tit, ["kávovar", "kavovar"]))
+    if (machine_title or machine_cat) and not not_machine:
+        sub_code, sub_label = detect_machine_subtype(cat, tit)
+        return "kavovary", sub_code, sub_label
 
-    # 3. PRÍSLUŠENSTVO (šálky, samostatné mlynčeky, napeňovače, kanvice, čistenie, odvápňovače)
-    if any(x in cat for x in ["šálky", "hrnčeky", "mlynčeky", "french press", "moka kanvičky", "príslušenstvo ku kávovarom"]):
-        if "korenie" not in tit and "čajník" not in tit:
-            return "prislusenstvo", "prislusenstvo", "Príslušenstvo"
-    if any(x in tit for x in ["mlynček na kávu", "mlyncek na kavu", "napeňovač mlieka", "napenovac mlieka", "šálka na espresso", "šálka na cappuccino", "odvápňovač", "odvapnovac", "tamper", "čistiace tablety", "kanvička na mlieko"]):
+    # 4. OSTATNÉ PRÍSLUŠENSTVO (len čo súvisí s kávou)
+    if has(tit, ["mlynček na kávu", "mlyncek na kavu", "mlynček na kávové", "čistič kávových", "čistiaci prášok pre kávovary", "odklepáv", "váha na kávu", "tamper"]):
+        return "prislusenstvo", "prislusenstvo", "Príslušenstvo"
+    if has(cat, ["šálky", "hrnčeky", "salky", "hrnceky", "mlynčeky"]) and has(tit, COFFEE_WORDS):
+        return "prislusenstvo", "prislusenstvo", "Príslušenstvo"
+    if "príslušenstvo ku kávovarom" in cat or "prislusenstvo ku kavovarom" in cat:
         return "prislusenstvo", "prislusenstvo", "Príslušenstvo"
 
     return None, None, None
@@ -174,7 +199,7 @@ produkty.sort(key=lambda x: x["zlava"], reverse=True)
 karty = []
 for p in produkty:
     media = f'<img src="{p["obrazok"]}" alt="{p["nazov"]}" class="card-img" loading="lazy">' if p["obrazok"] else f'<div class="placeholder-icon">{p["ikona"]}</div>'
-    badge_html = f'<span class="badge">-{p["zlava"]} %</span>' if p["zlava"] > 0 else '<span class="badge" style="background:#92400e;">AKCIA</span>'
+    badge_html = f'<span class="badge">-{p["zlava"]} %</span>' if p["zlava"] > 0 else ''
     old_price_html = f'<span class="price-old">{p["povodna_cena"]:.2f} €</span>' if p["povodna_cena"] > p["akciova_cena"] else ""
 
     karty.append(
