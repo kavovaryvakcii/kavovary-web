@@ -135,6 +135,7 @@
                 <button class="tab-btn active" data-cat="all">Všetko</button>
                 <button class="tab-btn" data-cat="kavovary">☕ Kávovary</button>
                 <button class="tab-btn" data-cat="kava">🫘 Káva</button>
+                <button class="tab-btn" data-cat="rucna">🫖 Ručná príprava</button>
                 <button class="tab-btn" data-cat="prislusenstvo">🛠️ Príslušenstvo</button>
             </div>
             <div class="search-sort">
@@ -143,8 +144,10 @@
                     <option value="automaticky">Automatické kávovary</option>
                     <option value="pakovy">Pákové kávovary</option>
                     <option value="kapsulovy">Kapsulové kávovary</option>
-                    <option value="ostatne">Prekvapkávače a alternatívne</option>
+                    <option value="prekvapkavany">Prekvapkávacie kávovary</option>
+                    <option value="ine">Ostatné kávovary</option>
                 </select>
+                <select id="brandFilter" class="sort-select" aria-label="Značka"><option value="all">Všetky značky</option></select>
                 <input type="text" id="searchInput" class="search-input" placeholder="Hľadať značku alebo názov...">
                 <select id="priceFilter" class="sort-select" aria-label="Cenový limit">
                     <option value="99999">Všetky ceny</option>
@@ -201,11 +204,41 @@
         const sortSelect = document.getElementById('sortSelect');
         const tabButtons = document.querySelectorAll('.tab-btn');
         const subTypeFilter = document.getElementById('subTypeFilter');
+        const brandFilter = document.getElementById('brandFilter');
         const resultsCount = document.getElementById('resultsCount');
         const emptyState = document.getElementById('emptyState');
 
         let activeCategory = 'all';
         let selectedCards = [];
+
+        const norm = t => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]/g, '');
+        cards.forEach(c => { c._search = norm(c.dataset.name); });
+
+        function rebuildBrands() {
+            const prev = brandFilter.value;
+            const counts = {}, names = {};
+            cards.forEach(c => {
+                if (activeCategory !== 'all' && c.dataset.category !== activeCategory) return;
+                const k = c.dataset.brand;
+                counts[k] = (counts[k] || 0) + 1;
+                names[k] = c.dataset.brandname;
+            });
+            const keys = Object.keys(counts).sort((a, b) => {
+                if (a === 'ine') return 1;
+                if (b === 'ine') return -1;
+                return counts[b] - counts[a] || names[a].localeCompare(names[b], 'sk');
+            });
+            brandFilter.textContent = '';
+            const all = document.createElement('option');
+            all.value = 'all'; all.textContent = 'Všetky značky';
+            brandFilter.appendChild(all);
+            keys.forEach(k => {
+                const o = document.createElement('option');
+                o.value = k; o.textContent = names[k] + ' (' + counts[k] + ')';
+                brandFilter.appendChild(o);
+            });
+            brandFilter.value = keys.includes(prev) ? prev : 'all';
+        }
 
         cards.forEach(card => {
             const newPrice = parseFloat(card.dataset.price);
@@ -267,7 +300,8 @@
         document.getElementById('closeModalBtn').onclick = () => document.getElementById('compareModal').classList.remove('open');
 
         function updateView() {
-            const q = searchInput.value.toLowerCase().trim();
+            const q = norm(searchInput.value);
+            const brand = brandFilter.value;
             const maxP = parseFloat(priceFilter.value);
             const sort = sortSelect.value;
             const subType = subTypeFilter.value;
@@ -277,9 +311,10 @@
             const vis = cards.filter(c => {
                 const matchCat = activeCategory === 'all' || c.dataset.category === activeCategory;
                 const matchSub = activeCategory !== 'kavovary' || subType === 'all' || c.dataset.subtype === subType;
-                const matchSearch = c.dataset.name.includes(q);
+                const matchSearch = c._search.includes(q);
+                const matchBrand = brand === 'all' || c.dataset.brand === brand;
                 const matchPrice = parseFloat(c.dataset.price) <= maxP;
-                return matchCat && matchSub && matchSearch && matchPrice;
+                return matchCat && matchSub && matchSearch && matchPrice && matchBrand;
             });
 
             vis.sort((a, b) => {
@@ -299,13 +334,16 @@
             btn.classList.add('active');
             activeCategory = btn.dataset.cat;
             subTypeFilter.value = 'all';
+            rebuildBrands();
             updateView();
         });
 
         subTypeFilter.onchange = updateView;
+        brandFilter.onchange = updateView;
         searchInput.oninput = updateView;
         priceFilter.onchange = updateView;
         sortSelect.onchange = updateView;
+        rebuildBrands();
         updateView();
     </script>
 </body>
