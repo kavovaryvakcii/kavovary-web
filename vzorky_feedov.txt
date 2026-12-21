@@ -1,0 +1,70 @@
+Prvé záznamy z nových feedov (na kontrolu štruktúry)
+
+===== Electronic-star.sk #1 =====
+<SHOPITEM>
+		<ITEM_ID>10000164</ITEM_ID>
+		<PRODUCTNAME>Klarstein Old Marshall, naťahovač na hodinky, naťahovač hodiniek, 10 hodiniek, hnedý</PRODUCTNAME>
+		<URL>https://www.electronic-star.sk/old-marshall-natahovac-na-hodinky-pohybliva-vitrina-10-hodiniek-hnedy-p-10000164.html</URL>
+		<EAN>4260130928537</EAN>
+		<DESCRIPTION>Automatické hodinky potrebujú pohyb – aj keď ich práve nenosíte. Klarstein Old Marshall sa postará o to, aby boli Vaše hodinky vždy natočené a pripravené na použitie, bez toho, aby ste každé ráno museli naťahovať ručne.Old Marshall nie je len naťahovač hodiniek – je to úložný systém, vitrína a starostlivosť v jednom. Dva rotujúce miesta udržiavajú Vaše automatické hodinky v chode prostredníctvom nepretržitého pohybu, pričom motor simuluje prirodzené pohyby zápästia. To zabraňuje vysychaniu hodinového strojčeka a usádzaniu oleja v prevodoch. Nastaviteľná rotácia od 650 do 2 650 TPD (otáčok za deň) sa dá presne prispôsobiť požiadavkám Vašich hodiniek. Smer otáčania je voliteľný: v smere hodinových ručičiek (CW), proti smeru hodinových ručičiek (CCW) alebo striedavo. Japonský motor pracuje s hlukom len 15–20 dB – tichší ako pokojná miestnosť, takže ho bez obáv umiestnite aj vedľa postele či na pracovný stôl.Kryt vo vysokoleštenom bordovom piano laku s dekoratívnym priehľadným okienkom robí z Old Marshalla skutočný ozdobný prvok v regáli. Odnímateľné podložky z umelej kože chránia puzdro hodiniek pred poškriabaním. Celkovo ponúka Old Marshall miesto pre 10 hodiniek – 2 rotujúce miesta (vždy 2 hodinky) a 6 pevných odkladacích miest pre celú Vašu zbierku.Či už v obývacej izbe, pracovni alebo pri šperkovnici – Old Marshall sa hodí do každého prostredia a je skvelým darčekom pre každého zberateľa hodiniek. Objednajte Klarstein Old Marshall ešte dnes a doprajte svojim hodinkám starostlivosť, ktorú si zaslúžia.</DESCRIPTION>
+		<IMGURL>https://res.cloudinary.com/chal-tec/image/upload/w_auto,f_auto,q_auto/bbg/10000164/Gallery/10000164_yy_0001_titel___Klarstein_Uhrenbeweger_Vitrine_10_Uhren_reedit</IMGURL>
+		<IMGURL_ALTERNATIVE>https://res.cloudinary.com/chal-tec/image/upload/w_auto,f_auto,q_auto/bbg/10000164/Gallery/10000164_yy_0002_detail___Klarstein_Uhrenbeweger_Vitrine_10_Uhren_reedit</IMGURL_ALTERNATIVE>
+		<PRICE_VAT>147.90</PRICE_VAT>
+		<VAT>23</VAT>
+		<MANUFACTURER>Klarstein</MANUFACTURER>
+		<CATEGORYTEXT>Domácnosť | Dom | Naťahovače na hodinky</CATEGORYTEXT>
+		<DELIVERY_DATE>1</DELIVERY_DATE>
+		<DELIVERY>
+			<DELIVERY_ID>SPS</DELIVERY_ID>
+			<DELIVERY_PRICE>2.99</DELIVERY_PRICE>
+			<DELIVERY_PRICE_COD>4.99</DELIVERY_PRICE_COD>
+		</DELIVERY>
+		<DELIVERY>
+			<DELIVERY_ID>GEIS</DELIVERY_ID>
+			<DELIVERY_PRICE>2.99</DELIVERY_PRICE>
+			<DELIVERY_PRICE_COD>4.99</DELIVERY_PRICE_COD>
+		</DELIVERY>
+		<ACCESSORY>1 x zariadenie|1 x sieťový zdroj</ACCESSORY>
+		<PRODUCTNO>Old Marshall</PRODUCTNO>
+		<ATTRIBUTES_LBX>
+			<PARAM>
+				<CODE>amount_watches</CODE>
+				<NAME>Počet hodiniek</NAME>
+				<VAL>10</VAL>
+				<TYPE>numeric</TYPE>
+			</PARAM>
+
+
+===== Electronic-star.sk #2 =====
+<SHOPITEM>
+		<ITEM_ID>10000167</ITEM_ID>
+		<PRODUCTNAME>Klarstein Otočný box na hodinky vitrína na 13 hodiniek Watch Winder</PRODUCTNAME>
+		<URL>https://www.electronic-star.sk/old-marshall-natahovac-na-hodinky-pohybliva-vitrina-13-hodiniek-cierny-p-10000167.html</URL>
+		<EAN>4260130928551</EAN>
+		<DESCRIPTION>Automatické hodinky potrebujú pohyb – aj keď ich práve nenosíte. Klarstein Old Marshall zabezpečí, že Vaše hodinky budú vždy natiahnuté a pripravené na použitie bez nutnosti manuálneho nastavovania každý deň.Old Marshall je viac než len naťahovač hodiniek: je to úložný systém, vitrína a starostlivosť v jednom. Tri otáčavé miesta udržiavajú Vaše automatické hodinky v chode nepretržitým pohybom – motor simuluje prirodzený pohyb zápästia. To zabraňuje vysychaniu strojčeka a usadzovaniu oleja v prevode. Nastaviteľná rotácia medzi 650 a 2 650 TPD (otáčok za deň) sa presne prispôsobí požiadavkám Vašich hodiniek. Možnosť výberu smeru otáčania: po smere hodinových ručičiek (CW), proti smeru hodinových ručičiek (CCW) alebo striedavo. Japonský motor pracuje s hlučnosťou iba 15–20 dB – tichšie než tiché miestnosti, takže žiadny problém vedľa postele alebo na pracovnom stole.Čierne lesklé puzdro s vysokým leskom Piano laku a dekoratívnym priehľadným okienkom robí z Old Marshallu ozdobu poličky. Odnímateľné držiaky z umelej kože chránia hodinky pred poškriabaním. Celkovo ponúka Old Marshall miesto pre 13 hodiniek – 3 otáčavé pozície (každá pre 2 hodinky) a 7 pevných odkladacích miest pre celú Vašu zbierku.Či už v obývačke, pracovni alebo šperkovnici: Old Marshall sa hodí do každého prostredia a je skvelým darčekom pre zberateľov hodiniek. Získajte Klarstein Old Marshall a doprajte svojim hodinkám starostlivosť, ktorú si zaslúžia.</DESCRIPTION>
+		<IMGURL>https://res.cloudinary.com/chal-tec/image/upload/w_auto,f_auto,q_auto/bbg/10000167/Gallery/10000167_yy_0001_titel___Klarstein_Uhrenbeweger_Schaukasten_13_Uhren</IMGURL>
+		<IMGURL_ALTERNATIVE>https://res.cloudinary.com/chal-tec/image/upload/w_auto,f_auto,q_auto/bbg/10000167/Gallery/10000167_yy_0002_titel___Klarstein_Uhrenbeweger_Schaukasten_13_Uhren</IMGURL_ALTERNATIVE>
+		<PRICE_VAT>186.90</PRICE_VAT>
+		<VAT>23</VAT>
+		<MANUFACTURER>Klarstein</MANUFACTURER>
+		<CATEGORYTEXT>Domácnosť | Dom | Naťahovače na hodinky</CATEGORYTEXT>
+		<DELIVERY_DATE>1</DELIVERY_DATE>
+		<DELIVERY>
+			<DELIVERY_ID>SPS</DELIVERY_ID>
+			<DELIVERY_PRICE>2.99</DELIVERY_PRICE>
+			<DELIVERY_PRICE_COD>4.99</DELIVERY_PRICE_COD>
+		</DELIVERY>
+		<DELIVERY>
+			<DELIVERY_ID>GEIS</DELIVERY_ID>
+			<DELIVERY_PRICE>2.99</DELIVERY_PRICE>
+			<DELIVERY_PRICE_COD>4.99</DELIVERY_PRICE_COD>
+		</DELIVERY>
+		<ACCESSORY>1 × zariadenie|1 x sieťový adaptér|&lt;strong&gt;Upozorňujeme, že k výrobku nie je priložený návod na obsluhu. &lt;a href="http://media.elektronik-star.de/bda/10000164.pdf" target="_blank"&gt;Návod na použitie v nemeckom jazyku si môžete &lt;/strong&gt;stiahnuť&lt;/a&gt; tu.</ACCESSORY>
+		<PRODUCTNO>Old Marshall</PRODUCTNO>
+		<ATTRIBUTES_L
+
+===== Allegro.sk #1 =====
+{"id":"17791587337","categoryId":"122317","name":"Mini Prenosná Herná Konzola 2700+ Hier Menu Tv Hračka Hra","description":"<p><b>Charakteristika:</b></p><p>✅</p><p>Veľký 7-palcový displej poskytuje pohodlie pri hraní.</p><p>✅</p><p>Vstavaná veľká škála 2700 hier. Vstavaná pamäť 16 GB, možnosť nahrávania vlastných hier, filmov a hudby. Podporuje formáty hier z konzol: PEGASUS, GBA, NES, SFC, Nintendo Entertainment System.</p><p>✅</p><p>Batéria s kapacitou 2500 mAh umožňuje až 5 hodín zábavy.</p><p>✅</p><p>Možnosť pripojenia k televízoru pomocou priloženého OUT TV kábla.</p><p>✅</p><p>Pohodlný úchop, ergonomický tvar, žiadny pocit ťažkosti v ruke po dlhú dobu.</p><p><b>Špecifikácia:</b></p><ul><li>💚 Model produktu: X12plus</li><li>💚 HD displej: 7 palcov</li><li>💚 Pamäť: 16 GB</li><li>💚 Vstavané hry: Viac ako 2700</li><li>💚 Spôsob sťahovania: Sťahovanie cez USB port</li><li>💚 Podporované typy hier: Podporuje FC, GB, GBA, GBC, MD, NES, SFC, PlayStation a Arcade hry</li><li>💚 Formáty videa: BMVB, FLV, AVI, MP4, 3GP (podporuje prehrávanie videa v rozlíšení 1080 x 720p)</li><li>💚 Hudobné formáty: MP3, WMA, WAV atď.</li><li>💚 Podpora ukladania pokroku: Áno</li><li>💚 Maximálne rozšírenie pamäte: Podporuje až 32 kariet GTF</li><li>💚 Podpora AV výstupu: Áno</li><li>💚 Podpora nastavení klávesnice: Predvolené klávesy, podporuje vlastné klávesy</li><li>💚 Kapacita batérie: 2500 mAh</li></ul><p><b>Obsah súpravy:</b></p><ul><li>📦 Prenosná herná konzola X12 Plus *1</li><li>📦 Štandardný AV kábel HD *1</li></ul>","imageLink":"https://a.allegroimg.com/original/113e42/8ed75b504abda75a462926b0da13","price":"58.76","itemLink":"https://allegro.sk/affiliate?redirect_url=https://allegro.sk/ponuka/mini-prenosna-herna-konzola-2700-hier-menu-tv-hracka-hra-17791587337?utm_feed%3Dcb2c7132-f6f2-4a96-a3ea-ab6e529d8881%26utm_medium%3Dafiliacja%26utm_source%3Dctr_b%26utm_campaign%3Dbb75210d-d33c-4438-9939-caf4aa4d55df","availability":"in stock","gtin":"00885658974275","attributes":{"attribute":[{"name":"Výrobca","values":[{"value":"Bedee"}]},{"name":"Kód výrobcu","values":[{"value":"6GM000555"}]},{"name":"Model","values":[{"value":"Konsola do gier"}]},{"name":"Obsahuje batérie","values":[{"value":"nie"}]},{"name":"Stav","values":[{"value":"nové"}]},{"name":"Stav balenia","values":[{"value":"originálne"}]},{"name":"EAN (GTIN)","values":[{"value":"885658974275"}]}]},"customLabel0":"0","customLabel2":"","tdFeedId":"","categoryNamePath":"Elektronika > Konzoly a hracie automaty > Elektronické herné konzoly"}
+
+===== Allegro.sk #2 =====
+{"id":"17632711927","categoryId":"10532","name":"3MK ScreenVibe iPhone 13 Pro Max 14Plus 6.7\" Tvrdené sklo s aplikátorom","description":"<h2>3MK ScreenVibe iPhone 13 Pro Max / 14Plus 6.7\" Tvrdené sklo s aplikátorom</h2><p>3MK</p><h1>Sada aplikácií ScreenVibe™</h1><p>Aplikujte s atmosférou</p><p>Jediný takto zohratý duet</p><p>ScreenVibe™ Application Set je jediný tak pozitívne vibrujúci montážny duet! Skladá sa z šikovného opakovane použiteľného aplikátora a z VIBY™ – najlepšieho ochranného skla v histórii 3mk Protection. Tieto dva prvky spája spoločný vibe. Jeden nemôže existovať bez druhého. Bez aplikátora nie je VIBY™. Bez VIBY™ neexistuje žiadny aplikátor. Sila súpravy spočíva v spolupráci.</p><p>Vibe, ktorý priťahuje</p><p>ScreenVibe™ Application Set priťahuje do predajných miest používateľov smartfónov, ktorí očakávajú rýchlu a 100 % presnú inštaláciu ochrany obrazovky, a nie dojem „sám by som to urobil lepšie“.</p><p>Súprava umožňuje namontovať sklo VIBY™ za menej ako 30 sekúnd. Bez bublín, zdvíhania, reklamácií a negatívnych názorov. Vždy s radosťou a pozitívnym vibom.</p><p>Montáž v 3 krokoch</p><p>Zabezpečenie obrazoviek pomocou ScreenVibe™ Application Set je čistým potešením. Stačí vložiť telefón zákazníka a VIBY™ do aplikátora, potom zatvoriť aplikátor a vytiahnuť ochrannú plombu na sklo. Po vysunutí smartfónu z aplikátora a odlepení ochrannej fólie môžete telefón odovzdať nadšenému zákazníkovi. Efekt je ideálny!</p><p>Po prvé</p><h1>VIBY™</h1><p>Prekvapuje pozitívne</p><p>Rekordná tvrdosť 9H – ochrana pre veľmi náročných zákazníkov</p><p>Najnovšie technológie – prémiová oleofóbna a antimikrobiálna vrstva</p><p>Úplná odozva – reakcia na dotyk ako pri nechránenom displeji</p><p>Neexistuje dokonalejšie sklo</p><p>S ScreenVibe™ Application Set sa pracuje iba na VIBY™ – tvrdenom skle s vysokou pevnosťou. Je to najlepšie a najtvrdšie sklo, aké kedy opustilo našu továreň! Zabezpečuje pocit bezpečia tak používateľom smartfónov, ako aj majiteľom predajných miest. Nič (okrem diamantu) nedokáže poškriabať displej z VIBY™.</p><p>Viacrozmerná ochrana</p><p>Klienti dnes očakávajú multifunkčné riešenia, preto sme VIBY™ obohatili o prémiovú oleofóbnu vrstvu a o špecializovanú antimikrobiálnu vrstvu s nanočasticami striebra. Vďaka tomu sklo účinne chráni displej pred mechanickým poškodením, zabezpečuje plnú odozvu obrazovky a dohliada na bezpečnosť používateľa 24 hodín/7.</p><p>Sklo na mieru času</p><p>VIBY™ je plne kompatibilný s najnovšími riešeniami používanými v smartfónoch, vrátane prémiovej triedy. Nenarušuje funkciu Face ID a Finger Print. Tenké a priehľadné sklo poskytuje okamžitú reakciu na každý dotyk. Pocity sú prakticky rovnaké ako pri dotyku pôvodného displeja.</p><p>Spolupracuje s každým puzdrom</p><p>VIBY™ je možné aplikovať na obrazovke smartfónu bez toho, aby ste sa pýtali zákazníkov, aké puzdro používajú alebo aké plánujú kúpiť. Je to sklo typu Case Friendly, čo znamená, že je kompatibilné nielen so všetkými puzdrami od 3mk Protec
