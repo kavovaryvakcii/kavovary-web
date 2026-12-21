@@ -33,6 +33,9 @@ MAPA = {
         ("Kuchyňa a jedáleň > Čaje a káva > French pressy, moka kanvičky a džezvy", "rucna", None),
         ("Kuchyňa a jedáleň > Čaje a káva > Mlynčeky na kávu", "prislusenstvo", None),
     ],
+    "Electronic-star.sk": [],
+    "DeLonghi.com": [],
+    "Allegro.sk": [],
     "Tchibo.sk": [
         ("Roasted Coffee", "kava", None),
         ("Food, Beverages & Tobacco > Beverages > Coffee", "kava", None),

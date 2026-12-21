@@ -1,5 +1,6 @@
 import os
 import re
+import json
 import time
 import html
 import unicodedata
@@ -15,6 +16,7 @@ os.makedirs("public", exist_ok=True)
 CHID = "pHNF5Pnw"
 
 # Každý obchod môže mať viac adries feedu. Skúšajú sa po poradí, kým jedna nefunguje.
+# "format": "xml" (predvolené) alebo "jsonl". "vzorky": True = do vzorky_feedov.txt sa uložia prvé 2 záznamy na kontrolu.
 FEEDS = [
     {"obchod": "Coffeein.sk", "urls": ["https://coffeein.sk/gm-products.xml"]},
     {"obchod": "MilenialCafe.sk", "urls": [
@@ -27,6 +29,17 @@ FEEDS = [
     ]},
     {"obchod": "4Home.sk", "urls": ["https://www.4home.sk/export/google-products.xml"]},
     {"obchod": "Tchibo.sk", "urls": ["https://transport.productsup.io/874b47b9e243ab3f3895/channel/656354/dognet_general_gcm.xml"]},
+    {"obchod": "Electronic-star.sk", "vzorky": True, "urls": [
+        "https://feeds.mergado.com/electronic-star-sk-sk-e-star-dognet-2f767fea44644f1e97cb3673e2f66b9f.xml",
+    ]},
+    {"obchod": "DeLonghi.com", "vzorky": True, "urls": [
+        # Adresa feedu bez tokenu (tá, na ktorú presmeruje tokenová adresa z Dognetu).
+        # Tokenovú adresu nedávame do kódu, lebo repozitár je verejný.
+        os.environ.get("DELONGHI_FEED_URL") or "https://productfeeds-downloads.tradedoubler.com/productUnlimitedExport-41791-3038439-2-0-3-0.xml",
+    ]},
+    {"obchod": "Allegro.sk", "vzorky": True, "format": "jsonl", "urls": [
+        "https://dl.product-service.dognet.sk/fp/allegro.sk-electronics.jsonl",
+    ]},
 ]
 
 POPISY = {
@@ -55,15 +68,30 @@ def parse_price(val):
         return 0.0
 
 
+def odstran_cudzi_tracking(product_url):
+    """Z odkazu Tradedoubler vytiahne cieľovú adresu obchodu, aby sme použili vlastný Dognet odkaz."""
+    try:
+        d = urllib.parse.urlparse(product_url)
+        if "tradedoubler" in d.netloc.lower():
+            qs = urllib.parse.parse_qs(d.query)
+            for k in ("url", "URL"):
+                if k in qs and qs[k]:
+                    return urllib.parse.unquote(qs[k][0])
+    except Exception:
+        pass
+    return product_url
+
+
 def make_aff_link(product_url):
     if "go.dognet.com" in product_url:
         return product_url
+    product_url = odstran_cudzi_tracking(product_url)
     encoded = urllib.parse.quote(product_url, safe="")
     return f"https://go.dognet.com/?chid={CHID}&url={encoded}"
 
 
 def norm_path(p):
-    return re.sub(r"\s*>\s*", " > ", (p or "").strip()).lower()
+    return re.sub(r"\s*[>|]\s*", " > ", (p or "").strip()).lower()
 
 
 def najdi_mapovanie(obchod, cesta):
@@ -142,15 +170,161 @@ def get_child_text(item, names):
     return ""
 
 
-def stiahni_feed(feed):
-    """Skúša adresy feedu po poradí, každú až 3x. Vráti koreň XML alebo None."""
+def text_of(el):
+    t = (el.text or "").strip()
+    if t:
+        return t
+    for sub in el.iter():
+        if sub is not el and sub.text and sub.text.strip():
+            return sub.text.strip()
+    return ""
+
+
+def najdi_text(item, names):
+    """Najprv hľadá medzi priamymi potomkami položky, potom hlbšie."""
+    nm = {n.lower() for n in names}
+    for ch in list(item):
+        if ch.tag.split("}")[-1].lower() in nm:
+            t = text_of(ch)
+            if t:
+                return t
+    for el in item.iter():
+        if el is item:
+            continue
+        if el.tag.split("}")[-1].lower() in nm:
+            t = text_of(el)
+            if t:
+                return t
+    return ""
+
+
+def najdi_prvok(item, names):
+    nm = {n.lower() for n in names}
+    for el in item.iter():
+        if el is not item and el.tag.split("}")[-1].lower() in nm and text_of(el):
+            return el
+    return None
+
+
+def mena_z_textu(t):
+    u = (t or "").upper()
+    if "CZK" in u or "KČ" in u or "KC" == u.strip():
+        return "CZK"
+    if "EUR" in u or "€" in u:
+        return "EUR"
+    if "PLN" in u or "ZŁ" in u:
+        return "PLN"
+    if "HUF" in u:
+        return "HUF"
+    return ""
+
+
+def zaznamy_xml(feed, root, vzorky):
+    items = [el for el in root.iter() if el.tag.split("}")[-1].lower() in ("shopitem", "item")]
+    if not items:
+        items = [el for el in root.iter() if el.tag.split("}")[-1].lower() == "product"]
+    print(f"Najdenych poloziek vo feede {feed['obchod']}: {len(items)}")
+    for item in items:
+        if feed.get("vzorky") and len(vzorky) < 2:
+            vzorky.append(ET.tostring(item, encoding="unicode")[:3000])
+        avail = najdi_text(item, ["availability"]).lower()
+        instock = najdi_text(item, ["instock", "in_stock"]).lower()
+        if "out" in avail or instock in ("false", "0", "no", "nie"):
+            continue
+
+        cena_text = najdi_text(item, ["sale_price", "price_vat", "price"])
+        pe = najdi_prvok(item, ["price", "price_vat", "sale_price"])
+        mena = (najdi_text(item, ["currency", "currency_code", "currencycode"])
+                or (pe.attrib.get("currency", "") if pe is not None else "")
+                or mena_z_textu(cena_text)).upper()
+
+        yield {
+            "nazov": najdi_text(item, ["productname", "product", "title", "name"]),
+            "url": najdi_text(item, ["url", "link", "producturl", "product_url"]),
+            "img": najdi_text(item, ["imgurl", "image_link", "imageurl", "image_url", "productimage", "image"]),
+            "znacka": najdi_text(item, ["brand", "manufacturer"]),
+            "kat": (najdi_text(item, ["product_type"]) or najdi_text(item, ["categorytext"])
+                    or najdi_text(item, ["categories"]) or najdi_text(item, ["google_product_category"])),
+            "sale": parse_price(najdi_text(item, ["sale_price", "price_vat"])),
+            "reg": parse_price(najdi_text(item, ["price_before_discount", "old_price", "standard_price", "rrp",
+                                                  "previousprice", "oldprice", "price"])),
+            "mena": mena,
+        }
+
+
+def ploche(d, pre=""):
+    out = {}
+    for k, v in d.items():
+        key = (pre + str(k)).lower()
+        if isinstance(v, dict):
+            out.update(ploche(v, key + "."))
+        elif isinstance(v, list):
+            if v and isinstance(v[0], dict):
+                out.update(ploche(v[0], key + "."))
+            elif v:
+                out[key] = " > ".join(str(x) for x in v) if key.endswith(("categor", "categories", "category_path")) else v[0]
+        else:
+            out[key] = v
+    return out
+
+
+def vyber(flat, kandidati):
+    for kand in kandidati:
+        for k, v in flat.items():
+            if (k == kand or k.endswith("." + kand)) and v not in (None, "", []):
+                return str(v)
+    return ""
+
+
+def zaznamy_jsonl(feed, resp, vzorky):
+    pocet = 0
+    for raw in resp.iter_lines():
+        if not raw:
+            continue
+        try:
+            line = raw.decode("utf-8", errors="replace") if isinstance(raw, bytes) else raw
+            d = json.loads(line)
+        except Exception:
+            continue
+        pocet += 1
+        if feed.get("vzorky") and len(vzorky) < 2:
+            vzorky.append(line[:3000])
+        flat = ploche(d) if isinstance(d, dict) else {}
+        cena_text = vyber(flat, ["sale_price", "price", "price_vat", "amount"])
+        avail = vyber(flat, ["availability", "in_stock", "instock", "available"]).lower()
+        if avail in ("out of stock", "out_of_stock", "outofstock", "false", "0", "no"):
+            continue
+        mena = (vyber(flat, ["currency", "currency_code"]) or mena_z_textu(cena_text)).upper()
+        yield {
+            "nazov": vyber(flat, ["title", "name", "productname", "product_name"]),
+            "url": vyber(flat, ["link", "url", "product_url", "producturl", "offer_url"]),
+            "img": vyber(flat, ["image_link", "image", "imgurl", "image_url", "imageurl", "images.url"]),
+            "znacka": vyber(flat, ["brand", "manufacturer", "producer"]),
+            "kat": vyber(flat, ["product_type", "category_path", "categorytext", "categories", "category", "google_product_category"]),
+            "sale": parse_price(vyber(flat, ["sale_price", "price_vat"])),
+            "reg": parse_price(vyber(flat, ["price_before_discount", "old_price", "regular_price", "price", "amount"])),
+            "mena": mena,
+        }
+    print(f"Prečítaných riadkov JSONL vo feede {feed['obchod']}: {pocet}")
+
+
+def zaznamy_feedu(feed, vzorky):
+    """Skúša adresy feedu po poradí (XML až 3x každú). Vracia generátor záznamov, alebo None."""
     for url in feed["urls"]:
+        if feed.get("format") == "jsonl":
+            try:
+                resp = requests.get(url, impersonate="chrome", timeout=900, stream=True)
+                resp.raise_for_status()
+                return zaznamy_jsonl(feed, resp, vzorky)
+            except Exception as e:
+                print(f"Chyba pri {feed['obchod']} ({url}): {e}")
+                continue
         for pokus in range(1, 4):
             try:
-                resp = requests.get(url, impersonate="chrome", timeout=90)
+                resp = requests.get(url, impersonate="chrome", timeout=120)
                 resp.raise_for_status()
                 raw = clean_xml(resp.content.decode("utf-8", errors="replace"))
-                return ET.fromstring(raw)
+                return zaznamy_xml(feed, ET.fromstring(raw), vzorky)
             except Exception as e:
                 print(f"Chyba pri {feed['obchod']} ({url}), pokus {pokus}: {e}")
                 time.sleep(3 * pokus)
@@ -160,86 +334,83 @@ def stiahni_feed(feed):
 produkty = []
 statistika = {}  # (obchod, kategória z feedu) -> údaje do kategorie.txt
 zlyhane_feedy = []
+vzorky_feedov = {}
 
 for feed in FEEDS:
     print(f"Stahujem {feed['obchod']}...")
-    root = stiahni_feed(feed)
-    if root is None:
+    vzorky = vzorky_feedov.setdefault(feed["obchod"], [])
+    zaznamy = zaznamy_feedu(feed, vzorky)
+    if zaznamy is None:
         zlyhane_feedy.append(feed["obchod"])
         continue
 
-    items = [el for el in root.iter() if el.tag.split("}")[-1].lower() in ("shopitem", "item")]
-    print(f"Najdenych poloziek vo feede {feed['obchod']}: {len(items)}")
     count_added = 0
+    try:
+        for z in zaznamy:
+            nazov, url, img, znacka = z["nazov"], z["url"], z["img"], z["znacka"]
+            kat_cesta = z["kat"]
+            sale_p, reg_p = z["sale"], z["reg"]
 
-    for item in items:
-        avail = get_child_text(item, ["availability"]).lower()
-        if "out" in avail:
-            continue
+            if sale_p > 0 and reg_p > sale_p:
+                cena_nova = sale_p
+                cena_stara = reg_p
+            elif sale_p > 0:
+                cena_nova = sale_p
+                cena_stara = 0.0
+            else:
+                cena_nova = reg_p
+                cena_stara = 0.0
 
-        nazov = get_child_text(item, ["productname", "product", "title"])
-        url = get_child_text(item, ["url", "link"])
-        img = get_child_text(item, ["imgurl", "image_link"])
-        znacka = get_child_text(item, ["brand", "manufacturer"])
-        kat_cesta = (get_child_text(item, ["product_type"])
-                     or get_child_text(item, ["categorytext"])
-                     or get_child_text(item, ["google_product_category"]))
+            if not nazov or not url or cena_nova <= 4:
+                continue
 
-        sale_p = parse_price(get_child_text(item, ["sale_price", "price_vat"]))
-        reg_p = parse_price(get_child_text(item, ["price_before_discount", "old_price", "standard_price", "rrp", "price"]))
+            popis_kat = kat_cesta or "(bez kategórie)"
+            if z["mena"] and z["mena"] != "EUR":
+                popis_kat += f" [mena {z['mena']}, nezobrazuje sa]"
+                kategoria, podtyp = None, None
+            else:
+                kategoria, podtyp = zaradit(feed["obchod"], kat_cesta, nazov)
 
-        if sale_p > 0 and reg_p > sale_p:
-            cena_nova = sale_p
-            cena_stara = reg_p
-        elif sale_p > 0:
-            cena_nova = sale_p
-            cena_stara = 0.0
-        else:
-            cena_nova = reg_p
-            cena_stara = 0.0
+            zaznam = statistika.setdefault((feed["obchod"], popis_kat),
+                                           {"pocet": 0, "ukazky": [], "zobrazene": 0, "zaradenie": ""})
+            zaznam["pocet"] += 1
+            if len(zaznam["ukazky"]) < 4:
+                zaznam["ukazky"].append(nazov[:70])
+            if kategoria:
+                zaznam["zobrazene"] += 1
+                zaznam["zaradenie"] = kategoria
 
-        if not nazov or not url or cena_nova <= 4:
-            continue
+            if not kategoria:
+                continue
 
-        kategoria, podtyp = zaradit(feed["obchod"], kat_cesta, nazov)
+            if cena_stara > cena_nova:
+                zlava = round(((cena_stara - cena_nova) / cena_stara) * 100)
+            else:
+                zlava = 0
+                cena_stara = cena_nova
 
-        zaznam = statistika.setdefault((feed["obchod"], kat_cesta or "(bez kategórie)"),
-                                       {"pocet": 0, "ukazky": [], "zobrazene": 0, "zaradenie": ""})
-        zaznam["pocet"] += 1
-        if len(zaznam["ukazky"]) < 4:
-            zaznam["ukazky"].append(nazov[:70])
-        if kategoria:
-            zaznam["zobrazene"] += 1
-            zaznam["zaradenie"] = kategoria
+            if count_added >= 2000:
+                continue
+            count_added += 1
 
-        if not kategoria:
-            continue
-
-        if cena_stara > cena_nova:
-            zlava = round(((cena_stara - cena_nova) / cena_stara) * 100)
-        else:
-            zlava = 0
-            cena_stara = cena_nova
-
-        if count_added >= 2000:
-            continue
-        count_added += 1
-
-        podtyp_nazov = PODTYPY.get(podtyp) if kategoria == "kavovary" else POPISY[kategoria]
-        produkty.append({
-            "nazov": nazov,
-            "kategoria": kategoria,
-            "podtyp": podtyp,
-            "podtyp_nazov": podtyp_nazov,
-            "povodna_cena": cena_stara,
-            "akciova_cena": cena_nova,
-            "zlava": zlava,
-            "obrazok": img,
-            "ikona": IKONY[kategoria],
-            "link": make_aff_link(url),
-            "obchod": feed["obchod"],
-            "znacka": znacka.strip() if znacka else "",
-        })
+            podtyp_nazov = PODTYPY.get(podtyp) if kategoria == "kavovary" else POPISY[kategoria]
+            produkty.append({
+                "nazov": nazov,
+                "kategoria": kategoria,
+                "podtyp": podtyp,
+                "podtyp_nazov": podtyp_nazov,
+                "povodna_cena": cena_stara,
+                "akciova_cena": cena_nova,
+                "zlava": zlava,
+                "obrazok": img,
+                "ikona": IKONY[kategoria],
+                "link": make_aff_link(url),
+                "obchod": feed["obchod"],
+                "znacka": znacka.strip() if znacka else "",
+            })
+    except Exception as e:
+        print(f"Chyba pri spracovaní feedu {feed['obchod']}: {e}")
+        zlyhane_feedy.append(feed["obchod"] + " (čiastočne)")
 
     print(f"Pridanych z {feed['obchod']}: {count_added}")
 
@@ -296,14 +467,25 @@ with open("public/kategorie.txt", "w", encoding="utf-8") as f:
         f.write("POZOR, tieto feedy sa nepodarilo stiahnuť: " + ", ".join(zlyhane_feedy) + "\n")
     f.write("\n=== SKRYTÉ KATEGÓRIE (nie sú v mapovanie.py, na webe sa nezobrazujú) ===\n")
     f.write("obchod | kategória | počet na sklade | ukážky\n")
+    vypisane = {}
     for (obchod, kat), z in sorted(statistika.items(), key=lambda x: (x[0][0], -x[1]["pocet"])):
         if z["zobrazene"] == 0:
-            f.write(f"{obchod} | {kat} | {z['pocet']} | " + " ; ".join(z["ukazky"]) + "\n")
+            vypisane[obchod] = vypisane.get(obchod, 0) + 1
+            if vypisane[obchod] <= 400:
+                f.write(f"{obchod} | {kat} | {z['pocet']} | " + " ; ".join(z["ukazky"]) + "\n")
+            elif vypisane[obchod] == 401:
+                f.write(f"{obchod} | ... ďalšie kategórie vynechané (najviac 400 na obchod) | | \n")
     f.write("\n=== ZOBRAZENÉ KATEGÓRIE ===\n")
     f.write("obchod | kategória | počet na sklade | zobrazených | záložka | ukážky\n")
     for (obchod, kat), z in sorted(statistika.items(), key=lambda x: (x[0][0], -x[1]["pocet"])):
         if z["zobrazene"] > 0:
             f.write(f"{obchod} | {kat} | {z['pocet']} | {z['zobrazene']} | {z['zaradenie']} | " + " ; ".join(z["ukazky"]) + "\n")
+
+with open("public/vzorky_feedov.txt", "w", encoding="utf-8") as f:
+    f.write("Prvé záznamy z nových feedov (na kontrolu štruktúry)\n")
+    for obchod, v in vzorky_feedov.items():
+        for i, ukazka in enumerate(v):
+            f.write(f"\n===== {obchod} #{i + 1} =====\n{ukazka}\n")
 
 print(f"Hotovo! Celkovy pocet produktov na webe: {len(produkty)}")
 if zlyhane_feedy:
