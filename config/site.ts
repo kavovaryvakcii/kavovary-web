@@ -4,7 +4,9 @@
  * Adresa Google Apps Scriptu (webová aplikácia nad Google Tabuľkou majiteľa) – návod docs/GOOGLE-TABULKA.md.
  * Prázdna = web funguje bez štatistiky. Na skúšku sa dá prepísať premennou prostredia STATS_URL.
  */
-export const STATS_URL: string = globalThis.process?.env?.STATS_URL ?? '';
+export const STATS_URL: string =
+  globalThis.process?.env?.STATS_URL ??
+  'https://script.google.com/macros/s/AKfycbw4ZsUiwm0C-Pudu4jjNkGaTK04UHXRs1vaSJ8on1WnZpmuKhfwT5PhriCLrtVtyusCmw/exec';
 
 /** Štatistika sa počíta za posledných N dní. */
 export const STATS_DAYS = 30;

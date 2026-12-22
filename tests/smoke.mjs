@@ -182,8 +182,9 @@ if (statsUrl) {
   await btn.click({ modifiers: ['ControlOrMeta'] }); // druhý klik sa nepočíta
   await page.waitForTimeout(500);
   check(beacons.length === 1 && beacons[0].id === pid && beacons[0].type === 'click', `prechod odoslaný raz (${beacons.length}×, ${pid})`);
-  check(typeof beacons[0]?.price === 'number' && beacons[0]?.page === '/', 'prechod obsahuje cenu a stránku');
-  const stats = JSON.parse(readFileSync(new URL('../src/data/stats.live.json', import.meta.url)));
+  check(typeof beacons[0]?.price === 'number' && beacons[0]?.page?.endsWith('/'), 'prechod obsahuje cenu a stránku');
+  const statsFile = new URL('../src/data/stats.live.json', import.meta.url);
+  const stats = existsSync(statsFile) ? JSON.parse(readFileSync(statsFile)) : { clicks: {} };
   const hot = Object.entries(stats.clicks).find(([, n]) => n >= 3);
   if (hot) {
     const p = products.find((x) => x.id === hot[0]);

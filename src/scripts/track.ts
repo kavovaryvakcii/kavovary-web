@@ -17,7 +17,8 @@ export function initTracking(): void {
       name: d.pname,
       price: Number(d.price),
       discount: Number(d.discount),
-      page: location.pathname,
+      // s doménou – skúšobné kliky z UAT sa v tabuľke dajú odlíšiť od ostrej prevádzky
+      page: location.hostname + location.pathname,
     });
     navigator.sendBeacon(endpoint, new Blob([body], { type: 'text/plain' }));
   };

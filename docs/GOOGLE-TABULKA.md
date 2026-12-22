@@ -97,6 +97,8 @@ Celé nastavenie trvá asi 10 minút. Postupujte krok za krokom.
   - predaje a provízie podľa obchodu.
 - **Predaje:** sem môžete vkladať predaje z Dognetu (pozri nižšie).
 
+Riadky so stránkou `uat.kavovaryvakcii.sk/…` sú skúšobné kliky z testovacej verzie. Pred spustením ostrého webu ich zmažte, aby sa nezapočítali.
+
 Podozrivé riadky (napr. zjavný spam) môžete pokojne zmazať. Pri ďalšej obnove webu sa čísla prepočítajú.
 
 ## Skutočné predaje pri produkte (sub-ID v Dognete)
