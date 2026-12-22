@@ -27,3 +27,11 @@ export function formatDateTime(date: Date): string {
   const get = (type: string) => parts.find((p) => p.type === type)?.value ?? '';
   return `${get('day')}.${get('month')}.${get('year')} ${get('hour')}:${get('minute')}`;
 }
+
+/** Odznak zľavy a úspory v jednom: „−25 % · −40 €“ (úspora od 10 € bez centov); bez zľavy null. */
+export function discountBadge(p: { price: number; oldPrice: number; discount: number }): string | null {
+  if (p.discount <= 0) return null;
+  const saved = p.oldPrice > p.price ? p.oldPrice - p.price : 0;
+  const savedText = saved >= 10 ? `${Math.round(saved)} €` : `${saved.toFixed(2).replace('.', ',')} €`;
+  return `−${p.discount} %${saved > 0 ? ` · −${savedText}` : ''}`;
+}

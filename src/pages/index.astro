@@ -17,6 +17,7 @@ const items = catalog.listing(catalog.products);
         <Controls />
     </Header>
     <main class="container">
+        <p class="brand-page-link" id="brandPageLink" hidden><a href="/znacky/"></a></p>
         <div class="grid" id="productsGrid">
             {items.map((i) => <ProductCard product={i.product} moreVariants={i.moreVariants} shopCount={i.shopCount} />)}
         </div>
@@ -26,6 +27,8 @@ const items = catalog.listing(catalog.products);
     <Compare />
     <script>
         import { initFilters } from '../scripts/filters';
+        import { initCompare } from '../scripts/compare';
         initFilters();
+        initCompare();
     </script>
 </Base>

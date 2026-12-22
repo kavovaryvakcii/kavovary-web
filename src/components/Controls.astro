@@ -31,7 +31,7 @@ const subOptions = !showTabs ? [] : TABS.flatMap((t) => [
         <select id="subTypeFilter" class="ctl" aria-label="Podkategória" style="display:none;">
             {subOptions.map((o) => <option value={o.key} data-tab={o.tab}>{o.label}</option>)}
         </select>
-        <select id="brandFilter" class="ctl" aria-label="Značka"><option value="all">Všetky značky</option></select>
+        <button type="button" class="ctl brand-toggle" id="brandToggle" aria-expanded="false" aria-controls="brandPanel">Všetky značky ▾</button>
         <select id="priceFilter" class="ctl" aria-label="Cenový limit">
             <option value="99999">Všetky ceny</option>
             <option value="30">Do 30 €</option>
@@ -44,6 +44,14 @@ const subOptions = !showTabs ? [] : TABS.flatMap((t) => [
             <option value="price-asc">Cena: od najlacnejšej</option>
             <option value="price-desc">Cena: od najdrahšej</option>
         </select>
+    </div>
+    <div class="brand-panel" id="brandPanel" role="dialog" aria-label="Výber značiek" hidden>
+        <input type="search" id="brandSearch" class="brand-search" placeholder="Hľadať značku…" aria-label="Hľadať značku" hidden>
+        <div class="brand-list" id="brandList" role="group" aria-label="Značky"></div>
+        <div class="brand-actions">
+            <button type="button" class="brand-clear" id="brandClear">Zrušiť výber</button>
+            <button type="button" class="brand-done" id="brandDone">Hotovo</button>
+        </div>
     </div>
     <div class="controls-row controls-bar">
         {showTabs ? (

@@ -8,7 +8,9 @@ import { CATEGORY_ICONS, type Product } from '../../lib/products';
 import { ended, redirects } from '../../lib/archive';
 import { activityOf, formatAvg, ratingOf, starsText, trackAttrs } from '../../lib/stats';
 import Ratings from '../../components/Ratings.astro';
-import { formatDateTime, formatPrice } from '../../lib/format';
+import { discountBadge, formatDateTime, formatPrice } from '../../lib/format';
+import Compare from '../../components/Compare.astro';
+import type { CompareItem } from '../../lib/compare-store';
 import { getSub, getTab } from '../../../config/taxonomy';
 
 type Props = { kind: 'active'; p: Product } | { kind: 'ended'; p: Product; lastSeen: Date } | { kind: 'redirect'; to: string };
@@ -42,6 +44,21 @@ const params = Object.entries(p.params ?? {});
 const image = p.images[0];
 const saved = p.oldPrice > p.price ? p.oldPrice - p.price : 0;
 const brandLink = hasBrandPage ? `/znacky/${p.brandKey}/` : null;
+// Údaje pre porovnávač (tlačidlo „+ Porovnať“ na detaile)
+const compareItem: CompareItem | null = isEnded
+  ? null
+  : {
+      id: p.id,
+      name: p.name,
+      shop: p.shop,
+      price: formatPrice(p.price),
+      old: p.oldPrice > p.price ? formatPrice(p.oldPrice) : '',
+      badge: discountBadge(p) ?? '',
+      img: image ?? '',
+      href: productUrl(p),
+      aff: p.affUrl,
+      track: Object.fromEntries(Object.entries(trackAttrs(p)).map(([k, v]) => [k.replace(/^data-/, ''), String(v)])),
+    };
 const description = `${p.name} za ${formatPrice(p.price)}${p.discount > 0 ? ` (zľava ${p.discount} %)` : ''} v obchode ${p.shop}.`;
 ---
 <Base title={`${p.name} – ${formatPrice(p.price)} | kavovaryvakcii.sk`} description={description} index={!isEnded && isIndexable(p)}>
@@ -82,6 +99,7 @@ const description = `${p.name} za ${formatPrice(p.price)}${p.discount > 0 ? ` (z
                 {!isEnded && saved > 0 ? <div class="save-tag">✓ Ušetríte {saved.toFixed(2).replace('.', ',')} €</div> : null}
                 {activity ? <div class="activity" data-pagefind-ignore>{activity.kind === 'sales' ? '🛒' : '🔥'} {activity.long}</div> : null}
                 {isEnded ? null : <a href={p.affUrl} target="_blank" rel="nofollow sponsored" class="btn detail-btn" data-pagefind-ignore {...trackAttrs(p)}>Do obchodu {p.shop} →</a>}
+                {compareItem ? <button type="button" class="compare-check detail-compare" id="detailCompare" data-cmp={JSON.stringify(compareItem)} data-pagefind-ignore>+ Porovnať</button> : null}
                 <span hidden data-pagefind-filter="kategória">{tab.name}</span>
                 {image ? <span hidden data-pagefind-meta={`image:${image}`}></span> : null}
                 <span hidden data-pagefind-meta={`cena:${formatPrice(p.price)}`}></span>
@@ -144,8 +162,11 @@ const description = `${p.name} za ${formatPrice(p.price)}${p.discount > 0 ? ` (z
             </section>
         ) : null}
     </main>
+    <Compare />
     <script>
         import { initRatingForm } from '../../scripts/rating';
+        import { initCompare } from '../../scripts/compare';
         initRatingForm();
+        initCompare();
     </script>
 </Base>
