@@ -146,7 +146,9 @@ export function initFilters(): void {
     });
     addRow('Odkaz', (td, c) => {
       const a = document.createElement('a');
-      a.href = c.querySelector<HTMLAnchorElement>('.btn')?.href ?? '#';
+      const src = c.querySelector<HTMLAnchorElement>('.btn');
+      a.href = src?.href ?? '#';
+      Object.assign(a.dataset, src?.dataset ?? {});
       a.target = '_blank';
       a.rel = 'nofollow sponsored';
       a.className = 'btn';

@@ -1,0 +1,120 @@
+# Google Tabuľka so štatistikou (prechody do obchodov, predaje)
+
+Web je statický a nemá vlastný server. Kliknutia na „Do obchodu“ preto ukladá malý program, **Google Apps Script**, do vašej **Google Tabuľky**. Je to zadarmo a stačí naň bežný Google účet.
+
+- **Čo sa ukladá:** čas, ID produktu, obchod, názov produktu, cena, zľava a stránka, z ktorej návštevník klikol.
+- **Čo sa neukladá:** IP adresa, cookies, e-mail ani nič iné o návštevníkovi. Web si v prehliadači návštevníka nič neukladá.
+- **Ako sa to prejaví na webe:** pri každej obnove webu (každé 3 hodiny) si web stiahne súhrn. Pri produkte s aspoň 3 prechodmi za 30 dní ukáže „🔥 N× do obchodu“.
+
+Celé nastavenie trvá asi 10 minút. Postupujte krok za krokom.
+
+---
+
+## Krok 1: Vytvorte tabuľku
+
+1. Na počítači otvorte prehliadač (Chrome, Edge…) a choďte na **https://sheets.google.com**.
+2. Ak nie ste prihlásený, prihláste sa Google účtom, pod ktorým má štatistika byť (napr. účet firmy).
+3. Kliknite na veľké biele políčko s farebným **+** (nápis „Prázdna tabuľka“ alebo „Blank spreadsheet“). Otvorí sa nová prázdna tabuľka.
+4. Vľavo hore kliknite na názov „Tabuľka bez názvu“ a prepíšte ho na **kavovaryvakcii – štatistika**. Potvrďte klávesom Enter.
+
+## Krok 2: Otvorte editor skriptu
+
+1. V hornom menu tabuľky kliknite na **Rozšírenia** (anglicky „Extensions“).
+2. V rozbalenom menu kliknite na **Apps Script**.
+3. Otvorí sa nová karta prehliadača s editorom. Vľavo je zoznam súborov s jedným súborom **Kód.gs** (alebo „Code.gs“). V strede je text `function myFunction() { }`.
+
+## Krok 3: Vložte prvý súbor (Code.gs)
+
+1. V novej karte otvorte túto adresu:
+   **https://github.com/kavovaryvakcii/kavovary-web/blob/uat/tools/apps-script/Code.gs**
+2. Vpravo nad textom súboru je ikona **dvoch prekrývajúcich sa obdĺžnikov** (po prejdení myšou sa ukáže „Copy raw file“). Kliknite na ňu. Celý súbor sa skopíruje.
+3. Prepnite sa späť na kartu s editorom Apps Script.
+4. Kliknite do textu v strede. Stlačte **Ctrl + A** (na Macu Cmd + A), čím označíte všetko, a potom **Delete**. Editor je prázdny.
+5. Stlačte **Ctrl + V** (na Macu Cmd + V), čím vložíte skopírovaný text.
+6. Uložte stlačením **Ctrl + S** alebo kliknutím na ikonu diskety nad textom.
+
+## Krok 4: Pridajte druhý súbor (Logic.gs)
+
+1. Vľavo vedľa nápisu **Súbory** kliknite na **+**.
+2. Vyberte **Skript**.
+3. Vznikne nový súbor a hneď môžete písať jeho názov. Napíšte **Logic** (bez „.gs“, doplní sa sám) a stlačte Enter.
+4. V novej karte otvorte:
+   **https://github.com/kavovaryvakcii/kavovary-web/blob/uat/tools/apps-script/Logic.gs**
+   a znova kliknite na ikonu „Copy raw file“.
+5. Vráťte sa do editora. V súbore **Logic.gs** označte všetko (**Ctrl + A**), zmažte (**Delete**), vložte (**Ctrl + V**) a uložte (**Ctrl + S**).
+
+## Krok 5: Pripravte hárky (jednorazovo)
+
+1. Hore nad textom je lišta s tlačidlami **Spustiť** a **Ladiť**. Vedľa nich je rozbaľovací zoznam funkcií. Kliknite naň a vyberte **setup**.
+   - Ak zoznam ponúka len `clickRow` a podobné, kliknite vľavo na súbor **Code.gs** (alebo **Kód.gs**) a skúste znova.
+2. Kliknite na **Spustiť**.
+3. Prvýkrát sa objaví okno **„Vyžaduje sa autorizácia“**. Kliknite na **Skontrolovať povolenia**.
+4. Vyberte svoj Google účet.
+5. Objaví sa upozornenie **„Google neoveril túto aplikáciu“**. Je to v poriadku: aplikácia je váš vlastný skript, nikto iný ho nevydal. Vľavo dole kliknite na **Rozšírené**, potom na **Prejsť na projekt Projekt bez názvu (nebezpečné)**.
+6. Kliknite na **Povoliť**. Skript tým dostane prístup iba k tejto tabuľke.
+7. Dole sa otvorí „Denník vykonávania“. Keď sa v ňom objaví **Vykonávanie bolo dokončené**, je hotovo.
+8. Prepnite sa na kartu s tabuľkou. Dole pribudli hárky **Prehľad**, **Prechody** a **Predaje**.
+
+## Krok 6: Zverejnite skript ako webovú aplikáciu
+
+1. V editore Apps Script kliknite vpravo hore na modré tlačidlo **Nasadiť** a potom na **Nové nasadenie**.
+2. V okne vľavo hore kliknite na **ozubené koliesko** (pri „Vybrať typ“) a vyberte **Webová aplikácia**.
+3. Vyplňte:
+   - **Popis:** `web`
+   - **Spustiť ako:** **Ja** (váš e-mail)
+   - **Kto má prístup:** **Ktokoľvek** (anglicky „Anyone“). Musí to byť „Ktokoľvek“, nie „Ktokoľvek s účtom Google“, inak web nebude môcť zapisovať.
+4. Kliknite na **Nasadiť**.
+5. Objaví sa **URL webovej aplikácie**. Je to dlhá adresa, ktorá začína `https://script.google.com/macros/s/` a končí `/exec`. Kliknite na **Kopírovať**.
+6. Kliknite na **Hotovo**.
+
+## Krok 7: Vyskúšajte a pošlite mi adresu
+
+1. Do novej karty prehliadača vložte skopírovanú adresu a stlačte Enter. Má sa zobraziť: **Skript beží. Štatistika: pridajte ?action=stats**
+2. Na koniec adresy pripíšte `?action=stats` a stlačte Enter. Zobrazí sa text, ktorý začína `{"generatedAt":`.
+3. Adresu (bez `?action=stats`) mi pošlite do chatu. Vložím ju do `config/site.ts`.
+   - Adresa nie je tajná: bude viditeľná v kóde webu, rovnako ako napríklad odkaz Dognet. Dá sa cez ňu iba zapisovať prechody a čítať súhrnné počty, nie čítať ani meniť tabuľku.
+
+---
+
+## Čo uvidíte v tabuľke
+
+- **Prechody:** každé kliknutie na „Do obchodu“ je jeden riadok.
+  - V rámci jednej návštevy stránky sa ten istý produkt počíta raz.
+  - Ak niekto opakovane prechádza z inej stránky, počíta sa znova. Číslo preto znamená prechody, nie unikátnych ľudí.
+- **Prehľad:** tabuľky sa prepočítavajú samé:
+  - prechody za 30 dní podľa obchodu (aj s priemernou cenou);
+  - prechody po dňoch;
+  - 100 najžiadanejších produktov;
+  - predaje a provízie podľa obchodu.
+- **Predaje:** sem môžete vkladať predaje z Dognetu (pozri nižšie).
+
+Podozrivé riadky (napr. zjavný spam) môžete pokojne zmazať. Pri ďalšej obnove webu sa čísla prepočítajú.
+
+## Skutočné predaje pri produkte (sub-ID v Dognete)
+
+Dognet ukazuje predaje len podľa obchodov. Ak však podporuje **sub-ID**, web môže do každého odkazu pridať ID produktu. Dognet ho potom zobrazí aj pri predaji.
+
+1. Prihláste sa do Dognetu.
+2. Nájdite generátor odkazov alebo „Deeplink“ (býva v časti **Nástroje** alebo pri kampani).
+3. Pozrite sa, či má generátor pole **Sub ID**, **SubID**, **data1** alebo **data2**. Vyplňte doň skúšobne napr. `test123` a vygenerujte odkaz.
+4. Vygenerovaný odkaz mi pošlite. Z neho zistím presný názov parametra a zapnem ho (`DOGNET_SUBID_PARAM` v `config/site.ts`).
+5. Potom pri exporte predajov z Dognetu (prehľad konverzií alebo predajov) skontrolujte, či je tam stĺpec so sub-ID (bude v ňom 12-znakový kód, napr. `8eccf38c40d3`).
+6. Riadky predajov vložte do hárka **Predaje**:
+   - stĺpec A: dátum;
+   - stĺpec B: sub-ID;
+   - stĺpec C: obchod;
+   - stĺpec D: suma;
+   - stĺpec E: provízia.
+
+Keď má produkt za 30 dní aspoň 3 predaje, web namiesto prechodov ukáže „🛒 Cez nás kúpili N ľudia“.
+
+## Keď budem skript neskôr meniť
+
+Keď vám pošlem novú verziu `Code.gs` alebo `Logic.gs`:
+
+1. Vložte ju rovnako ako v kroku 3 alebo 4 a uložte.
+2. Kliknite na **Nasadiť** a potom na **Spravovať nasadenia**.
+3. Kliknite na **ceruzku** (Upraviť).
+4. V poli **Verzia** vyberte **Nová verzia** a kliknite na **Nasadiť**.
+
+Adresa ostáva rovnaká, takže na webe netreba nič meniť.
