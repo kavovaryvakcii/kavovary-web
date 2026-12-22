@@ -25,6 +25,9 @@ const steam = [
     </div>
     <div class="container header-flex">
         {isHome ? <h1>Kávovary v akcii</h1> : <a href="/" class="site-title">Kávovary v akcii</a>}
-        <p class="updated">Aktualizované: {updated}</p>
+        <div class="header-right">
+            <a href="/hladat/" class="header-search">🔍 Hľadať</a>
+            <p class="updated">Aktualizované: {updated}</p>
+        </div>
     </div>
 </header>

@@ -1,0 +1,18 @@
+---
+import Base from '../layouts/Base.astro';
+import Header from '../components/Header.astro';
+import SiteLinks from '../components/SiteLinks.astro';
+---
+<Base title="Stránka neexistuje | kavovaryvakcii.sk" description="Stránka neexistuje alebo akcia už skončila." index={false}>
+    <Header />
+    <main class="container not-found">
+        <h1 class="page-title">Stránka neexistuje alebo akcia už skončila</h1>
+        <p class="page-intro">Skúste produkt vyhľadať alebo si vyberte kategóriu.</p>
+        <form action="/hladat/" method="get" class="not-found-search" role="search">
+            <input type="search" name="q" class="search-input" placeholder="Hľadať produkt, značku alebo obchod…" aria-label="Hľadať">
+            <button type="submit" class="btn btn-small">Hľadať</button>
+        </form>
+        <p><a href="/">← Späť na všetky akcie</a></p>
+        <SiteLinks />
+    </main>
+</Base>

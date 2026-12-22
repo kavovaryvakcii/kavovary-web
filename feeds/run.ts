@@ -3,6 +3,7 @@
 // Výstupy:
 //   src/data/products.live.json, src/data/meta.json  – dáta pre build webu
 //   public/data/products.json, public/data/meta.json – nasadia sa s webom, ďalší beh ich použije ako zálohu
+//   src/data/archive.live.json, public/data/archive.json – archív skončených akcií (feeds/archive.ts)
 //   public/reports/kategorie.txt, public/reports/feedy.txt – reporty pre majiteľa
 //
 // Premenné prostredia:
@@ -19,6 +20,7 @@ import { getSub, getTab, SUBCATEGORIES, TABS } from '../config/taxonomy.ts';
 import { fetchFeed } from './fetch.ts';
 import { parseFeed, type FeedRecord } from './parse.ts';
 import { loadPrevious, previousForShop } from './previous.ts';
+import { archiveStats, ARCHIVE_DAYS, loadArchive, updateArchive } from './archive.ts';
 import { formatDateTime } from '../src/lib/format.ts';
 import type { FeedMeta, Product, ShopMeta } from '../src/lib/products.ts';
 
@@ -34,7 +36,8 @@ async function main() {
   const now = new Date();
   const siteUrl = process.env.SITE_URL || 'https://uat.kavovaryvakcii.sk';
   const cacheDir = process.env.FEEDS_CACHE_DIR;
-  const prev = await loadPrevious(siteUrl);
+  const [prev, prevArchive] = await Promise.all([loadPrevious(siteUrl), loadArchive(siteUrl)]);
+  if (!prevArchive) annotate('warning', 'Archív', 'Archív skončených akcií sa nepodarilo načítať – začína sa odznova.');
 
   const stats = new Map<string, CategoryStat>();
   const raw: RawProduct[] = [];
@@ -114,6 +117,9 @@ async function main() {
     if (cfg.compareWith && a && b) sisters.push(compareSister(cfg.shop, a, cfg.compareWith, b));
   }
 
+  const archive = updateArchive(prevArchive, products, now);
+  const arch = archiveStats(archive, products);
+
   const meta: FeedMeta = { generatedAt: now.toISOString(), total: products.length, shops: shopsMeta };
   const time = formatDateTime(now);
 
@@ -125,7 +131,13 @@ async function main() {
     );
     if (s.error) feedReport.push(`  chyba: ${s.error.replace(/\n/g, '\n  ')}`);
   }
-  feedReport.push('', `Spolu na webe: ${products.length}`, '', '=== PODKATEGÓRIE ===');
+  feedReport.push(
+    '',
+    `Spolu na webe: ${products.length}`,
+    `Archív: ${arch.ended} skončených akcií (stránka ostáva ${ARCHIVE_DAYS} dní), ${arch.redirects} presmerovaní zo starých adries`,
+    '',
+    '=== PODKATEGÓRIE ===',
+  );
   for (const t of TABS) {
     feedReport.push(`${t.name}: ${products.filter((p) => p.category === t.key).length}`);
     for (const n of SUBCATEGORIES.filter((x) => x.tab === t.key)) {
@@ -158,6 +170,9 @@ async function main() {
   writeFileSync('src/data/meta.json', JSON.stringify(meta, null, 1));
   writeFileSync('public/data/products.json', json);
   writeFileSync('public/data/meta.json', JSON.stringify(meta, null, 1));
+  const archiveJson = JSON.stringify(archive);
+  writeFileSync('src/data/archive.live.json', archiveJson);
+  writeFileSync('public/data/archive.json', archiveJson);
   writeFileSync('public/reports/kategorie.txt', categoryReport(stats.values(), time, failed));
   writeFileSync('public/reports/feedy.txt', feedReport.join('\n') + '\n');
   writeFileSync(

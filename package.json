@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "dev": "astro dev",
-    "build": "astro build",
+    "build": "astro build && pagefind --site dist",
     "preview": "astro preview",
     "check": "astro check",
     "test": "vitest run",
@@ -19,6 +19,7 @@
     "@astrojs/check": "^0.9.12",
     "@types/node": "^22.20.8",
     "@types/sax": "^1.2.7",
+    "pagefind": "^1.6.0",
     "typescript": "^6.0.3",
     "vitest": "^5.1.2"
   }

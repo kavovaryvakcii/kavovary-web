@@ -376,7 +376,7 @@ Všetko sa vyvíja a overuje na UAT; produkcia sa mení až vo fáze 10.
 4. **Taxonómia a mapovanie** ✔: `config/taxonomy.ts`, prevod MAPA na podkategórie, záložné mapovanie Google kategórií, výnimky podľa ID, aliasy a predvolené značky, výber podkategórie pri každej záložke, `reports/vzorky.txt`, návod `docs/NOVY-FEED.md`. Na tých istých feedoch rovnakých 551 produktov a záložiek ako vo fáze 3.
 5. **Podstránky** (4 PR):
    - 5A ✔ kategórie, podkategórie, podkategória + značka, značky, obchody, detail produktu, „Kde kúpiť“ (zatiaľ 0 zhôd medzi obchodmi), varianty, rozcestník;
-   - 5B archív zmiznutých produktov, Pagefind, 404;
+   - 5B ✔ archív skončených akcií (30 dní „Akcia skončila“, bez tlačidla do obchodu, noindex; presmerovanie starých adries), hľadanie v celom webe (Pagefind, /hladat/), vlastná 404;
    - 5C štatistika prechodov do obchodov (Google Tabuľka + Apps Script, zadarmo), sub-ID v Dognet odkaze, číslo „N ľudí prešlo do obchodu“ od 3, interný prehľad – požiadavka majiteľa (vzor FAVI.sk);
    - 5D hodnotenie spokojnosti (hviezdičky + text do 500 znakov, text po schválení majiteľom, poznámka „nie sú overené nákupom“ podľa Omnibus, bez JSON-LD AggregateRating) – požiadavka majiteľa.
 6. **Rozloženie a vôňa**: kompaktná karta, ovládanie v hlavičke, lepkavý pruh, varianty vône na výber.

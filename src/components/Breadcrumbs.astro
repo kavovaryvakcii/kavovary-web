@@ -4,7 +4,7 @@ interface Props {
 }
 const { items } = Astro.props;
 ---
-<nav class="breadcrumbs" aria-label="Omrvinky">
+<nav class="breadcrumbs" aria-label="Omrvinky" data-pagefind-ignore="all">
     <a href="/">Úvod</a>
     {items.map((i) => (
         <>

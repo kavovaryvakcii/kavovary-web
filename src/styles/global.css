@@ -153,3 +153,21 @@ header a.site-title { font-size: 1.35rem; font-weight: 800; letter-spacing: -0.0
   .detail-img { min-height: 200px; }
   .offers-table th:nth-child(3), .offers-table td:nth-child(3) { display: none; }
 }
+
+/* ---- Archív, hľadanie, 404 (fáza 5B) ---- */
+.header-right { display: flex; align-items: baseline; gap: 1rem; }
+.header-search { color: #ffffff; font-size: 0.85rem; font-weight: 600; text-decoration: none; background: rgba(255,255,255,0.15); padding: 0.3rem 0.75rem; border-radius: 999px; }
+.header-search:hover { background: rgba(255,255,255,0.28); }
+.ended-bar { background: #fef3c7; border: 1px solid #f59e0b; color: #78350f; border-radius: 12px; padding: 0.9rem 1.1rem; margin-bottom: 1rem; }
+.product-detail.ended .detail-img img { filter: grayscale(0.7); opacity: 0.75; }
+.ended-label { font-size: 0.8rem; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }
+.search-page { --pagefind-ui-primary: var(--accent); --pagefind-ui-text: var(--text); --pagefind-ui-border: var(--border); --pagefind-ui-tag: #fef3c7; --pagefind-ui-border-radius: 10px; --pagefind-ui-font: inherit; --pagefind-ui-image-box-ratio: 1; margin-bottom: 1rem; }
+.search-page .pagefind-ui__result-thumb { background: #ffffff; }
+.search-dev-note { color: var(--muted); }
+.not-found-search { display: flex; gap: 0.5rem; max-width: 520px; margin: 1rem 0; }
+.not-found-search .search-input { flex: 1; }
+.not-found-search .btn-small { width: auto; border: none; cursor: pointer; }
+@media (max-width: 720px) {
+  .header-right { flex-direction: column; align-items: flex-end; gap: 0.25rem; }
+}
+.not-found a:not(.btn) { color: var(--accent); }

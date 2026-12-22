@@ -3,6 +3,7 @@ dist/
 .astro/
 public/pagefind/
 src/data/products.live.json
+src/data/archive.live.json
 src/data/meta.json
 public/data/
 public/reports/

@@ -4,56 +4,81 @@ import Header from '../../components/Header.astro';
 import Breadcrumbs from '../../components/Breadcrumbs.astro';
 import ProductCard from '../../components/ProductCard.astro';
 import { catalog, isIndexable, productSlug, productUrl, shopSlug } from '../../lib/catalog';
-import { formatPrice } from '../../lib/format';
 import { CATEGORY_ICONS, type Product } from '../../lib/products';
+import { ended, redirects } from '../../lib/archive';
+import { formatDateTime, formatPrice } from '../../lib/format';
 import { getSub, getTab } from '../../../config/taxonomy';
 
+type Props = { kind: 'active'; p: Product } | { kind: 'ended'; p: Product; lastSeen: Date } | { kind: 'redirect'; to: string };
+
+// Aktívne produkty, skončené akcie (archív 30 dní) a presmerovania zo starých adries.
 export function getStaticPaths() {
-  return catalog.products.map((p) => ({ params: { slug: productSlug(p) }, props: { p } }));
+  return [
+    ...catalog.products.map((p) => ({ params: { slug: productSlug(p) }, props: { kind: 'active', p } as Props })),
+    ...ended.map((e) => ({ params: { slug: e.slug }, props: { kind: 'ended', p: e.product, lastSeen: e.lastSeen } as Props })),
+    ...redirects.map((r) => ({ params: { slug: r.from }, props: { kind: 'redirect', to: `/produkt/${r.to}/` } as Props })),
+  ];
 }
 
-const { p } = Astro.props as { p: Product };
+const props = Astro.props as Props;
+// Statický build z presmerovania vyrobí stránku s meta refresh, canonical a noindex.
+if (props.kind === 'redirect') return Astro.redirect(props.to, 301);
+const p = props.p;
+const isEnded = props.kind === 'ended';
 const tab = getTab(p.category)!;
-const sub = getSub(p.subcategory)!;
-const offers = catalog.offers(p);
-const variants = catalog.variants(p);
+const sub = getSub(p.subcategory)?.tab === p.category ? getSub(p.subcategory)! : getSub(tab.otherKey)!;
+// Pri skončenej akcii nemusí podkategória, značka ani obchod už mať stránku.
+const hasSubPage = catalog.bySub(sub.key).length > 0;
+const hasShopPage = catalog.shops().some((s) => s.name === p.shop);
+const hasBrandPage = p.brandKey !== 'ine' && catalog.brands().some((b) => b.key === p.brandKey);
+const offers = isEnded ? [] : catalog.offers(p);
+const variants = isEnded ? [] : catalog.variants(p);
 const related = catalog.related(p);
 const params = Object.entries(p.params ?? {});
 const image = p.images[0];
 const saved = p.oldPrice > p.price ? p.oldPrice - p.price : 0;
-const brandLink = p.brandKey !== 'ine' ? `/znacky/${p.brandKey}/` : null;
+const brandLink = hasBrandPage ? `/znacky/${p.brandKey}/` : null;
 const description = `${p.name} za ${formatPrice(p.price)}${p.discount > 0 ? ` (zľava ${p.discount} %)` : ''} v obchode ${p.shop}.`;
 ---
-<Base title={`${p.name} – ${formatPrice(p.price)} | kavovaryvakcii.sk`} description={description} index={isIndexable(p)}>
+<Base title={`${p.name} – ${formatPrice(p.price)} | kavovaryvakcii.sk`} description={description} index={!isEnded && isIndexable(p)}>
     <Header />
-    <main class="container">
+    <main class="container" data-pagefind-body={isEnded ? undefined : ''}>
         <Breadcrumbs
             items={[
               { label: tab.name, href: `/${tab.slug}/` },
-              { label: sub.label, href: `/${tab.slug}/${sub.slug}/` },
+              { label: sub.label, href: hasSubPage ? `/${tab.slug}/${sub.slug}/` : undefined },
               { label: p.name },
             ]}
         />
-        <article class="product-detail">
+        {props.kind === 'ended' ? (
+            <div class="ended-bar" role="status">
+                <strong>Akcia skončila.</strong> Produkt sme v ponuke obchodu naposledy videli {formatDateTime(props.lastSeen)}. Nižšie nájdete podobné aktuálne akcie.
+            </div>
+        ) : null}
+        <article class:list={['product-detail', { ended: isEnded }]}>
             <div class="detail-img">
-                {p.discount > 0 ? <span class="badge">-{p.discount} %</span> : null}
+                {!isEnded && p.discount > 0 ? <span class="badge">-{p.discount} %</span> : null}
                 {image ? <img src={image} alt={p.name}> : <div class="placeholder-icon">{CATEGORY_ICONS[p.category]}</div>}
             </div>
             <div class="detail-main">
-                <div class="shop-name">
-                    <a href={`/obchody/${shopSlug(p.shop)}/`}>{p.shop}</a>{' • '}{brandLink ? <a href={brandLink}>{p.brandName}</a> : <span>{p.brandName}</span>}
+                <div class="shop-name" data-pagefind-ignore>
+                    {hasShopPage ? <a href={`/obchody/${shopSlug(p.shop)}/`} data-pagefind-filter="obchod">{p.shop}</a> : <span>{p.shop}</span>}{' • '}{brandLink ? <a href={brandLink}>{p.brandName}</a> : <span>{p.brandName}</span>}
                 </div>
-                <h1 class="detail-title">{p.name}</h1>
-                <div class="price-box">
+                <h1 class="detail-title" data-pagefind-meta="title">{p.name}</h1>
+                {isEnded ? <div class="ended-label">Posledná známa cena</div> : null}
+                <div class="price-box" data-pagefind-ignore>
                     <span class="price-new">{formatPrice(p.price)}</span>
                     {p.oldPrice > p.price ? <span class="price-old">{formatPrice(p.oldPrice)}</span> : null}
                 </div>
-                {saved > 0 ? <div class="save-tag">✓ Ušetríte {saved.toFixed(2).replace('.', ',')} €</div> : null}
-                <a href={p.affUrl} target="_blank" rel="nofollow sponsored" class="btn detail-btn">Do obchodu {p.shop} →</a>
+                {!isEnded && saved > 0 ? <div class="save-tag">✓ Ušetríte {saved.toFixed(2).replace('.', ',')} €</div> : null}
+                {isEnded ? null : <a href={p.affUrl} target="_blank" rel="nofollow sponsored" class="btn detail-btn" data-pagefind-ignore>Do obchodu {p.shop} →</a>}
+                <span hidden data-pagefind-filter="kategória">{tab.name}</span>
+                {image ? <span hidden data-pagefind-meta={`image:${image}`}></span> : null}
+                <span hidden data-pagefind-meta={`cena:${formatPrice(p.price)}`}></span>
 
                 {variants.length ? (
                     <section class="detail-section">
-                        <h2>Ďalšie varianty</h2>
+                        <h2 data-pagefind-ignore>Ďalšie varianty</h2>
                         <ul class="variant-list">
                             {variants.map((v) => (
                                 <li><a href={productUrl(v)}>{v.name}</a> <strong>{formatPrice(v.price)}</strong>{v.discount > 0 ? <span class="variant-discount">-{v.discount} %</span> : null}</li>
@@ -65,7 +90,7 @@ const description = `${p.name} za ${formatPrice(p.price)}${p.discount > 0 ? ` (z
         </article>
 
         {offers.length > 1 ? (
-            <section class="detail-section">
+            <section class="detail-section" data-pagefind-ignore="all">
                 <h2>Kde kúpiť</h2>
                 <table class="offers-table">
                     <thead><tr><th>Obchod</th><th>Cena</th><th>Pôvodná cena</th><th></th></tr></thead>
@@ -85,7 +110,7 @@ const description = `${p.name} za ${formatPrice(p.price)}${p.discount > 0 ? ` (z
 
         {params.length ? (
             <section class="detail-section">
-                <h2>Parametre</h2>
+                <h2 data-pagefind-ignore>Parametre</h2>
                 <table class="params-table">
                     <tbody>{params.map(([k, v]) => <tr><th>{k}</th><td>{v}</td></tr>)}</tbody>
                 </table>
@@ -94,15 +119,15 @@ const description = `${p.name} za ${formatPrice(p.price)}${p.discount > 0 ? ` (z
 
         {p.description ? (
             <section class="detail-section">
-                <h2>Popis</h2>
+                <h2 data-pagefind-ignore>Popis</h2>
                 <p class="detail-description">{p.description}</p>
-                <p class="detail-source">Popis a parametre pochádzajú z obchodu {p.shop}.</p>
+                <p class="detail-source" data-pagefind-ignore>Popis a parametre pochádzajú z obchodu {p.shop}.</p>
             </section>
         ) : null}
 
         {related.length ? (
-            <section class="detail-section">
-                <h2>Ďalšie akcie: {sub.label}</h2>
+            <section class="detail-section" data-pagefind-ignore="all">
+                <h2>{isEnded ? 'Aktuálne akcie' : 'Ďalšie akcie'}: {sub.label}</h2>
                 <div class="grid">{related.map((r) => <ProductCard product={r} />)}</div>
             </section>
         ) : null}
