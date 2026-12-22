@@ -10,6 +10,8 @@ export interface FeedRecord {
   img: string;
   brand: string;
   category: string;
+  /** google_product_category (text alebo číselné ID) */
+  googleCategory: string;
   sale: number;
   reg: number;
   currency: string;
@@ -109,6 +111,7 @@ export function toRecord(item: Node): FeedRecord {
       findText(item, ['categorytext']) ||
       findText(item, ['categories']) ||
       findText(item, ['google_product_category']),
+    googleCategory: findText(item, ['google_product_category']),
     sale: parsePrice(findText(item, ['sale_price', 'price_vat'])),
     reg: parsePrice(
       findText(item, ['price_before_discount', 'old_price', 'standard_price', 'rrp', 'previousprice', 'oldprice', 'price']),

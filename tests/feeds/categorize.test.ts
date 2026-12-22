@@ -1,34 +1,53 @@
 import { describe, expect, it } from 'vitest';
-import { categorize, findMapping, normPath } from '../../feeds/categorize.ts';
+import { categorize, findOverride, matchRules, normPath } from '../../feeds/categorize.ts';
+
+const c = (shop: string, path: string, name = 'X', extra = {}) => categorize({ shop, path, name, ...extra });
 
 describe('categorize', () => {
   it('normPath zjednotí oddeľovače > a |', () => {
     expect(normPath(' Káva|Zrnková  >  Arabica ')).toBe('káva > zrnková > arabica');
   });
   it('najdlhšie pravidlo vyhrá', () => {
-    expect(findMapping('Coffeein.sk', 'Kávovary > Moka')).toEqual({ tab: 'rucna', subtype: null });
-    expect(findMapping('Coffeein.sk', 'Kávovary > Hario > V60')).toEqual({ tab: 'prislusenstvo', subtype: null });
+    expect(c('Tchibo.sk', 'Roasted Coffee > Espresso')).toMatchObject({ tab: 'kava', sub: 'zrnkova-a-mleta' });
+    expect(c('Tchibo.sk', 'Roasted Coffee > Coffee Capsules > Cafissimo Capsules')).toMatchObject({ tab: 'kava', sub: 'kapsuly' });
+    expect(c('Coffeein.sk', 'Kávovary > Hario > V60')).toMatchObject({ tab: 'prislusenstvo', sub: 'baristicke-pomocky' });
+    expect(c('Coffeein.sk', 'Kávovary > Moka')).toMatchObject({ tab: 'rucna', sub: 'rucna-ostatne' });
   });
   it('prefix musí sedieť po celých úrovniach', () => {
-    expect(findMapping('Coffeein.sk', 'Kávovary extra')).toBeNull();
+    expect(c('Coffeein.sk', 'Kávovary extra')).toBeNull();
+    expect(matchRules([['A > B', 'x']], 'A > BC')).toBeNull();
   });
   it('"*" zaradí všetko z obchodu', () => {
-    expect(categorize('MilenialCafe.sk', '', 'Čokoľvek')).toEqual({ tab: 'kava', subtype: 'kava' });
+    expect(c('MilenialCafe.sk', '', 'Čokoľvek')).toMatchObject({ tab: 'kava', sub: 'zrnkova-a-mleta' });
+    expect(c('MilenialCafe.sk', 'Degustačná sada')).toMatchObject({ sub: 'degustacne-sady' });
   });
-  it('typ kávovaru z pravidla', () => {
-    expect(categorize('Tchibo.sk', 'Machines & Brewers > Capsule Machines', 'X')).toEqual({ tab: 'kavovary', subtype: 'kapsulovy' });
-  });
-  it('"auto" už nehádá zo slov v názve – ide do Ostatné', () => {
+  it('všeobecná kategória kávovarov → Ostatné kávovary, nič sa nehádá z názvu', () => {
     expect(
-      categorize('4Home.sk', 'Kuchyňa a jedáleň > Kuchynské spotrebiče > Kávovary a espressa > Kávovary', 'Automatický kávovar Philips'),
-    ).toEqual({ tab: 'kavovary', subtype: 'ine' });
+      c('4Home.sk', 'Kuchyňa a jedáleň > Kuchynské spotrebiče > Kávovary a espressa > Kávovary', 'Automatický kávovar Philips'),
+    ).toMatchObject({ tab: 'kavovary', sub: 'ine' });
   });
-  it('výnimky: skrytie aj preradenie', () => {
-    expect(categorize('Coffeein.sk', 'Baristické pomôcky', 'Kniha o káve')).toBeNull();
-    expect(categorize('Coffeein.sk', 'Iné', 'Káva 200g Lásky')).toEqual({ tab: 'kava', subtype: 'kava' });
+  it('výnimky podľa ID aj podľa začiatku názvu', () => {
+    expect(c('Coffeein.sk', 'Baristické pomôcky', 'Kniha o káve')).toBeNull();
+    expect(c('Coffeein.sk', '', 'Hocijaký názov', { itemId: '835' })).toMatchObject({ sub: 'zrnkova-a-mleta', via: 'override' });
+    expect(c('Tchibo.sk', 'Roasted Coffee', 'X', { itemId: '835' })).toMatchObject({ sub: 'zrnkova-a-mleta', via: 'shop' });
+    expect(findOverride('Coffeein.sk', '', 'Iný')).toBeNull();
+  });
+  it('uplatnená výnimka sa nahlási', () => {
+    const used: number[] = [];
+    c('Coffeein.sk', '', 'X', { itemId: '809' });
+    categorize({ shop: 'Coffeein.sk', path: '', name: 'X', itemId: '809' }, (i) => used.push(i));
+    expect(used).toHaveLength(1);
+  });
+  it('Google kategória len pri zapnutom googleFallback', () => {
+    const g = { googleCategory: '736' };
+    expect(c('Novy.sk', 'Spotrebiče', 'X', g)).toBeNull();
+    expect(c('Novy.sk', 'Spotrebiče', 'X', { ...g, googleFallback: true })).toMatchObject({ tab: 'kavovary', sub: 'ine', via: 'google' });
+    expect(
+      c('Novy.sk', '', 'X', { googleCategory: 'Food, Beverages & Tobacco > Beverages > Coffee', googleFallback: true }),
+    ).toMatchObject({ sub: 'zrnkova-a-mleta' });
   });
   it('nezmapovaná kategória sa nezobrazí', () => {
-    expect(categorize('Klarstein.sk', 'Audio > HiFi', 'Reproduktor')).toBeNull();
-    expect(categorize('Neznámy.sk', 'Káva', 'Káva')).toBeNull();
+    expect(c('Klarstein.sk', 'Audio > HiFi')).toBeNull();
+    expect(c('Neznámy.sk', 'Káva')).toBeNull();
   });
 });

@@ -94,9 +94,9 @@ Všetky slugy bez diakritiky, malými písmenami, s lomkou na konci.
 | `/` | top zľavy zo všetkých kategórií, rozcestník kategórií a značiek | áno |
 | `/kavovary/` | všetky kávovary | áno |
 | `/kavovary/automaticke/`, `/pakove/`, `/kapsulove/`, `/prekvapkavacie/`, `/ostatne/` | typy kávovarov | áno, ak ≥ 3 produkty |
-| `/kava/` + `/kava/zrnkova/`, `/mleta/`, `/kapsuly/`, `/instantna/`, `/degustacne-sady/` | káva | áno, ak ≥ 3 |
-| `/rucna-priprava/` + `/french-press/`, `/moka-kanvicky/`, `/drippery-a-filtre/`, `/cold-brew/` | ručná príprava | áno, ak ≥ 3 |
-| `/prislusenstvo/` + `/mlynceky/`, `/napenovace-mlieka/`, `/baristicke-pomocky/`, `/cistenie-a-odvapnenie/`, `/salky-a-hrnceky/`, `/skladovanie-kavy/` | príslušenstvo | áno, ak ≥ 3 |
+| `/kava/` + `/kava/zrnkova-a-mleta/`, `/kapsuly/`, `/instantna/`, `/degustacne-sady/` | káva (zrnková a mletá spolu – feedy ich spoľahlivo nerozlišujú, rozhodnutie majiteľa 22. 12.) | áno, ak ≥ 3 |
+| `/rucna-priprava/` + `/french-press/`, `/moka-kanvicky/`, `/drippery-a-filtre/`, `/cold-brew/`, `/ostatne/` | ručná príprava | áno, ak ≥ 3 |
+| `/prislusenstvo/` + `/mlynceky/`, `/napenovace-mlieka/`, `/baristicke-pomocky/`, `/cistenie-a-odvapnenie/`, `/salky-a-hrnceky/`, `/skladovanie-kavy/`, `/ostatne/` | príslušenstvo | áno, ak ≥ 3 |
 | `/znacky/` | zoznam značiek (abecedne) s počtami | áno |
 | `/znacky/[znacka]/` | všetky akcie značky, sekcie podľa kategórie | áno, ak ≥ 3 produkty |
 | `/kavovary/[typ]/[znacka]/` | kombinácia typ + značka (napr. `/kavovary/pakove/klarstein/`) | len ak ≥ 5 produktov, inak sa negeneruje |
@@ -159,6 +159,7 @@ type Product = {
 - Zlyhaný feed: použijú sa produkty daného obchodu z archívu (max. 48 h staré), aby výpadok jedného feedu nevymazal stránky.
 
 ### 4.3 Kategórie z feedu (bez zoznamov slov)
+**Stav po fáze 4:** taxonómia `config/taxonomy.ts`, pravidlá `config/category-map.ts`, výnimky `config/overrides.ts` (podľa ID; „Kniha “ a Lamart ostali podľa názvu), aliasy značiek `config/brand-aliases.ts`, predvolené značky obchodov v `feeds/config.ts`. Výber podkategórie je na úvodnej stránke pri každej záložke. Google kategórie sú záložné a zapínajú sa pri obchode (`googleFallback`); pre dnešné obchody sú vypnuté. Rozdelenie po podkategóriách je v `/reports/feedy.txt`.
 - Zdroj kategórie podľa priority: `product_type` → `CATEGORYTEXT` → `categories` → `google_product_category`. Oddeľovače `>`, `|`, `/` sa normalizujú na ` > `.
 - `config/category-map.ts`: pre každý obchod pravidlá `cesta-prefix → uzol taxonómie`, vyhráva najdlhší prefix (port `najdi_mapovanie`). Príklady:
   - Tchibo `Machines & Brewers > Capsule Machines` → `kavovary/kapsulove`
@@ -186,6 +187,7 @@ type Product = {
 - Build sa nenasadí, ak celkový počet produktov klesne pod 50 % predchádzajúceho behu – ostane predošlá verzia.
 
 ### 4.6 Pridávanie nových feedov
+Návod pre majiteľa krok za krokom: `docs/NOVY-FEED.md`.
 1. Záznam v `feeds/config.ts` so `status: 'test'` (URL, prípadne formát, affiliate sieť, predvolená značka).
 2. Beh v UAT: feed sa stiahne a spracuje, ale produkty sa na webe nezobrazia; do reportov sa zapíšu vzorky, zoznam kategórií s počtami a kontrola prekryvu s inými obchodmi.
 3. Doplniť pravidlá do `config/category-map.ts` (alebo len ID Google kategórií), prípadne nové uzly taxonómie a aliasy značiek.
@@ -367,7 +369,7 @@ Všetko sa vyvíja a overuje na UAT; produkcia sa mení až vo fáze 10.
 1. **Infraštruktúra UAT a e-mail**: vetva `uat`, repozitár `kavovary-web-uat`, token `UAT_DEPLOY_TOKEN`, DNS `uat.kavovaryvakcii.sk` a schránka/presmerovanie info@ s SPF/DKIM/DMARC (urobí majiteľ podľa návodu, bod 14.4), workflowy `pr-check.yml` a `uat.yml` (kým nie je Astro projekt, UAT nasadzuje zástupnú stránku `tools/uat-placeholder.html`), návod `docs/UAT-NAVOD.md`, PR s `uat.yml` do `main` kvôli plánovaným behom.
 2. **Kostra**: Astro projekt, layout, karta a hlavička z `sablona.html` (vzhľad 1:1), úvod z testovacích dát. Testovacie dáta `src/data/products.json` sú vytiahnuté z dnešného `index.html` na `gh-pages` skriptom `tools/extract-fixture.mjs` (do fázy 3). Abecedné radenie značiek (požiadavka 1) je hotové už tu.
 3. **Feedy** ✔: verný port `generate.py` do `feeds/`, porovnanie s `generate.py` na tých istých feedoch (zhoda 551/551), záloha zlyhaného obchodu (48 h) a poistka 50 %, reporty `feedy.txt` a `kategorie.txt`. Vyradené Allegro, DeLonghi a Electronic-star.sk (bod 4.4). Typy kávovarov abecedne (bod 5). UAT sa aktualizuje každé 3 h po zlúčení `uat.yml` do `main`.
-4. **Taxonómia a mapovanie**: `taxonomy.ts`, prevod MAPA na podkategórie, mapovanie Google kategórií, zrušenie zoznamov slov, report nenamapovaných ciest, `reports/feedy.txt`, postup pre nové feedy.
+4. **Taxonómia a mapovanie** ✔: `config/taxonomy.ts`, prevod MAPA na podkategórie, záložné mapovanie Google kategórií, výnimky podľa ID, aliasy a predvolené značky, výber podkategórie pri každej záložke, `reports/vzorky.txt`, návod `docs/NOVY-FEED.md`. Na tých istých feedoch rovnakých 551 produktov a záložiek ako vo fáze 3.
 5. **Podstránky**: kategórie, typy, značky, obchody, detail produktu, „Kde kúpiť“, archív zmiznutých produktov, Pagefind.
 6. **Rozloženie a vôňa**: kompaktná karta, ovládanie v hlavičke, lepkavý pruh, varianty vône na výber.
 7. **Filter**: abecedný filter značiek s počtami, URL stav, porovnávač cez podstránky.

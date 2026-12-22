@@ -31,6 +31,15 @@ export function initFilters(): void {
   const tabButtons = document.querySelectorAll<HTMLButtonElement>('.tab-btn');
 
   let activeCategory = 'all';
+  // Všetky možnosti podkategórií (pre všetky záložky); vo výbere sú len tie z aktívnej záložky.
+  const allSubOptions = Array.from(subTypeFilter.options).map((o) => o.cloneNode(true) as HTMLOptionElement);
+
+  function rebuildSubcategories(): void {
+    subTypeFilter.textContent = '';
+    for (const o of allSubOptions) if (o.dataset.tab === activeCategory) subTypeFilter.append(o.cloneNode(true));
+    subTypeFilter.value = 'all';
+    subTypeFilter.style.display = activeCategory !== 'all' && subTypeFilter.options.length > 1 ? 'inline-block' : 'none';
+  }
   let selectedCards: HTMLElement[] = [];
   const searchIndex = new Map(cards.map((c) => [c, norm(c.dataset.name ?? '')]));
 
@@ -39,6 +48,7 @@ export function initFilters(): void {
     const counts = new Map<string, BrandCount>();
     for (const c of cards) {
       if (activeCategory !== 'all' && c.dataset.category !== activeCategory) continue;
+      if (activeCategory !== 'all' && subTypeFilter.value !== 'all' && c.dataset.subtype !== subTypeFilter.value) continue;
       const key = c.dataset.brand ?? 'ine';
       const entry = counts.get(key) ?? { key, name: c.dataset.brandname ?? key, count: 0 };
       entry.count += 1;
@@ -157,11 +167,9 @@ export function initFilters(): void {
     const sort = sortSelect.value;
     const subType = subTypeFilter.value;
 
-    subTypeFilter.style.display = activeCategory === 'kavovary' ? 'inline-block' : 'none';
-
     const vis = cards.filter((c) => {
       const matchCat = activeCategory === 'all' || c.dataset.category === activeCategory;
-      const matchSub = activeCategory !== 'kavovary' || subType === 'all' || c.dataset.subtype === subType;
+      const matchSub = activeCategory === 'all' || subType === 'all' || c.dataset.subtype === subType;
       const matchSearch = (searchIndex.get(c) ?? '').includes(q);
       const matchBrand = brand === 'all' || c.dataset.brand === brand;
       const matchPrice = parseFloat(c.dataset.price ?? '0') <= maxP;
@@ -189,17 +197,21 @@ export function initFilters(): void {
       tabButtons.forEach((b) => b.classList.remove('active'));
       btn.classList.add('active');
       activeCategory = btn.dataset.cat ?? 'all';
-      subTypeFilter.value = 'all';
+      rebuildSubcategories();
       rebuildBrands();
       updateView();
     };
   });
 
-  subTypeFilter.onchange = updateView;
+  subTypeFilter.onchange = () => {
+    rebuildBrands();
+    updateView();
+  };
   brandFilter.onchange = updateView;
   searchInput.oninput = updateView;
   priceFilter.onchange = updateView;
   sortSelect.onchange = updateView;
+  rebuildSubcategories();
   rebuildBrands();
   updateView();
 }

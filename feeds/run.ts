@@ -14,6 +14,8 @@ import { join } from 'node:path';
 import { buildShop, categoryReport, unifyBrands, type CategoryStat, type RawProduct } from './build.ts';
 import { compareSister, sisterVerdict, type SisterComparison } from './compare-sister.ts';
 import { SHOPS } from './config.ts';
+import { OVERRIDES } from '../config/overrides.ts';
+import { getSub, getTab, SUBCATEGORIES, TABS } from '../config/taxonomy.ts';
 import { fetchFeed } from './fetch.ts';
 import { parseFeed, type FeedRecord } from './parse.ts';
 import { loadPrevious, previousForShop } from './previous.ts';
@@ -40,6 +42,8 @@ async function main() {
   const shopsMeta: ShopMeta[] = [];
   const recordsByShop = new Map<string, FeedRecord[]>();
   const failed: string[] = [];
+  const usedOverrides = new Set<number>();
+  const samples: string[] = [];
 
   for (const cfg of SHOPS) {
     console.log(`Sťahujem ${cfg.shop}…`);
@@ -64,7 +68,10 @@ async function main() {
       recordsByShop.set(cfg.shop, parsed.inStock);
       sm.items = parsed.items;
       console.log(`  položiek vo feede: ${parsed.items}, na sklade: ${parsed.inStock.length}`);
-      const { products, skippedOverLimit } = buildShop(cfg.shop, parsed.inStock, stats);
+      if (cfg.status === 'test') {
+        for (const r of parsed.records.slice(0, 2)) samples.push(`===== ${cfg.shop} =====\n${JSON.stringify(r, null, 1)}`);
+      }
+      const { products, skippedOverLimit } = buildShop(cfg, parsed.inStock, stats, usedOverrides);
       if (skippedOverLimit) annotate('warning', cfg.shop, `Nad limit vynechaných produktov: ${skippedOverLimit}`);
       sm.ok = true;
       sm.source = 'fresh';
@@ -77,7 +84,14 @@ async function main() {
       console.log(`  CHYBA: ${sm.error}`);
       const back = cfg.status === 'live' ? previousForShop(prev, cfg.shop, now) : null;
       if (back) {
-        reused.push(...back.products);
+        // Produkty z predošlej verzie môžu mať podkategóriu, ktorá už neexistuje → „Ostatné“ v záložke.
+        reused.push(
+          ...back.products.map((p) => {
+            if (getSub(p.subcategory)?.tab === p.category) return p;
+            const other = getSub(getTab(p.category)!.otherKey)!;
+            return { ...p, subcategory: other.key, subcategoryName: other.cardName };
+          }),
+        );
         sm.source = 'previous';
         sm.fetchedAt = back.fetchedAt;
         sm.products = back.products.length;
@@ -111,7 +125,18 @@ async function main() {
     );
     if (s.error) feedReport.push(`  chyba: ${s.error.replace(/\n/g, '\n  ')}`);
   }
-  feedReport.push('', `Spolu na webe: ${products.length}`);
+  feedReport.push('', `Spolu na webe: ${products.length}`, '', '=== PODKATEGÓRIE ===');
+  for (const t of TABS) {
+    feedReport.push(`${t.name}: ${products.filter((p) => p.category === t.key).length}`);
+    for (const n of SUBCATEGORIES.filter((x) => x.tab === t.key)) {
+      feedReport.push(`  ${n.label}: ${products.filter((p) => p.subcategory === n.key).length}`);
+    }
+  }
+  const unused = OVERRIDES.filter((o, i) => !usedOverrides.has(i) && SHOPS.some((c) => c.shop === o.shop || o.shop === '*'));
+  if (unused.length) {
+    feedReport.push('', '=== NEUPLATNENÉ VÝNIMKY (produkt vo feede nie je – výnimku možno zmazať z config/overrides.ts) ===');
+    for (const o of unused) feedReport.push(`${o.shop} | ${o.id ? `ID ${o.id}` : o.name ?? `začiatok „${o.namePrefix}“`} | ${o.note ?? ''}`);
+  }
   for (const c of sisters) {
     feedReport.push(
       '',
@@ -135,6 +160,11 @@ async function main() {
   writeFileSync('public/data/meta.json', JSON.stringify(meta, null, 1));
   writeFileSync('public/reports/kategorie.txt', categoryReport(stats.values(), time, failed));
   writeFileSync('public/reports/feedy.txt', feedReport.join('\n') + '\n');
+  writeFileSync(
+    'public/reports/vzorky.txt',
+    'Prvé 2 položky z feedov so status test (na kontrolu, či sa polia čítajú správne)\n\n' +
+      (samples.length ? samples.join('\n\n') : '(žiadny obchod v teste)') + '\n',
+  );
 
   console.log('\n' + feedReport.join('\n'));
   annotate(

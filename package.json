@@ -8,7 +8,7 @@
     "preview": "astro preview",
     "check": "astro check",
     "test": "vitest run",
-    "fixture": "node tools/extract-fixture.mjs",
+    "fixture": "node tools/make-fixture.mjs",
     "feeds": "node --experimental-strip-types --disable-warning=ExperimentalWarning feeds/run.ts"
   },
   "dependencies": {
