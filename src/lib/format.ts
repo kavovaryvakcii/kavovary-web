@@ -28,10 +28,16 @@ export function formatDateTime(date: Date): string {
   return `${get('day')}.${get('month')}.${get('year')} ${get('hour')}:${get('minute')}`;
 }
 
-/** Odznak zľavy a úspory v jednom: „−25 % · −40 €“ (úspora od 10 € bez centov); bez zľavy null. */
+/** Úspora v € pre odznak: „40 €“ (od 10 € bez centov), „5,00 €“; bez úspory null. */
+export function savedText(p: { price: number; oldPrice: number }): string | null {
+  const saved = p.oldPrice > p.price ? p.oldPrice - p.price : 0;
+  if (saved <= 0) return null;
+  return saved >= 10 ? `${Math.round(saved)} €` : `${saved.toFixed(2).replace('.', ',')} €`;
+}
+
+/** Odznak zľavy a úspory v jednom riadku: „−25 % · −40 €“ (detail, porovnávač); bez zľavy null. */
 export function discountBadge(p: { price: number; oldPrice: number; discount: number }): string | null {
   if (p.discount <= 0) return null;
-  const saved = p.oldPrice > p.price ? p.oldPrice - p.price : 0;
-  const savedText = saved >= 10 ? `${Math.round(saved)} €` : `${saved.toFixed(2).replace('.', ',')} €`;
-  return `−${p.discount} %${saved > 0 ? ` · −${savedText}` : ''}`;
+  const saved = savedText(p);
+  return `−${p.discount} %${saved ? ` · −${saved}` : ''}`;
 }

@@ -31,7 +31,7 @@ function itemFromCard(card: HTMLElement): CompareItem | null {
     shop: text('.shop-name').split('•')[0].trim(),
     price: text('.price-new'),
     old: text('.price-old'),
-    badge: text('.badge'),
+    badge: [text('.badge'), text('.badge-saved')].filter(Boolean).join(' · '),
     img: img?.getAttribute('src') ?? '',
     href: detail?.getAttribute('href') ?? '',
     aff: shopLink.href,
