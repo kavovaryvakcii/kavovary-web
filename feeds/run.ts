@@ -40,7 +40,7 @@ async function main() {
   const siteUrl = process.env.SITE_URL || 'https://uat.kavovaryvakcii.sk';
   const cacheDir = process.env.FEEDS_CACHE_DIR;
   const [prev, prevArchive, clickStats] = await Promise.all([loadPrevious(siteUrl), loadArchive(siteUrl), loadStats(STATS_URL, siteUrl)]);
-  if (STATS_URL && clickStats.source !== 'live') annotate('warning', 'Štatistika', `Google Tabuľka neodpovedala, použitá ${clickStats.source === 'previous' ? 'predošlá štatistika' : 'žiadna štatistika'}.`);
+  if (STATS_URL && clickStats.source !== 'live') annotate('warning', 'Štatistika', `Google Tabuľka neodpovedala (${clickStats.error ?? '?'}), použitá ${clickStats.source === 'previous' ? 'predošlá štatistika' : 'žiadna štatistika'}.`);
   if (!prevArchive) annotate('warning', 'Archív', 'Archív skončených akcií sa nepodarilo načítať – začína sa odznova.');
 
   const stats = new Map<string, CategoryStat>();
