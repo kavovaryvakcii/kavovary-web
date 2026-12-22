@@ -242,7 +242,13 @@ footer p + p { margin-top: 0.5rem; font-size: 0.75rem; color: #78716c; }
   .search-input { flex: 1 1 100%; }
   main { padding: 0.75rem 0.75rem 1.25rem; }
 }
-.aroma-demo-item { margin: 1.5rem 0; }
-.aroma-demo-item h2 { font-size: 1.1rem; }
-.aroma-demo-item p { color: var(--muted); margin-bottom: 0.5rem; }
-.aroma-demo-header { height: 150px; border-radius: 14px; }
+
+/* ---- Počítač: vzdušnejšia karta (pripomienka majiteľa po fáze 6; mobil bez zmeny) ---- */
+@media (min-width: 721px) {
+  .grid { gap: 20px; }
+  .card-img-wrap { height: 170px; border-bottom: 1px solid var(--border); }
+  .card-body { padding: 0.85rem 1rem 1rem; }
+  .product-title { font-weight: 600; }
+  .card .price-new { font-size: 1.2rem; }
+  .btn-shop { font-size: 0.85rem; padding: 0.5rem 0.75rem; }
+}

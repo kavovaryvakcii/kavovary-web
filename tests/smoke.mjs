@@ -247,7 +247,7 @@ check(errors.length === 0, `podstránky bez chýb JavaScriptu ${errors.join('; '
     const r = c.getBoundingClientRect();
     return r.height > 0 && r.top >= 0 && r.bottom <= innerHeight;
   }).length);
-  for (const [name, vp, minCards, maxHeader] of [['desktop', { width: 1366, height: 768 }, 8, 160], ['mobil', { width: 390, height: 844 }, 2, 200]]) {
+  for (const [name, vp, minCards, maxHeader] of [['desktop', { width: 1366, height: 768 }, 4, 160], ['mobil', { width: 390, height: 844 }, 2, 200]]) {
     const pg = await browser.newPage({ viewport: vp });
     await pg.goto(url, { waitUntil: 'domcontentloaded' });
     await pg.waitForTimeout(300);
@@ -289,7 +289,7 @@ check(errors.length === 0, `podstránky bez chýb JavaScriptu ${errors.join('; '
   check(curves >= 5, `vôňa v hlavičke (${curves} kriviek), para odstránená`);
   check((await page.locator('.steam').count()) === 0, 'para (.steam) už nie je');
   const demo = await page.goto(base + '/ukazka-vona/');
-  check(demo?.status() === 200 && (await page.locator('.aroma-demo-header').count()) === 3, '/ukazka-vona/ ukazuje 3 varianty');
+  check(demo?.status() === 404, '/ukazka-vona/ už neexistuje (vybraná vôňa A)');
   const detail = await page.goto(base + detailHref, { waitUntil: 'domcontentloaded' });
   check(detail?.ok() && (await page.locator('header.site-header .controls').count()) === 0, 'detail má hlavičku bez ovládania');
 }
