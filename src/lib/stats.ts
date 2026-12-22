@@ -1,5 +1,5 @@
 // Prechody do obchodov a predaje pri produkte (dáta z npm run feeds → src/data/stats.live.json).
-import type { Stats } from '../../feeds/stats.ts';
+import type { RatingSummary, Stats } from '../../feeds/stats.ts';
 import { MIN_SHOWN } from '../../config/site';
 import type { Product } from './products';
 
@@ -44,6 +44,27 @@ export function activityOf(p: Pick<Product, 'id'>, s: Stats | undefined = stats)
   }
   return null;
 }
+
+/** Kľúč pre hodnotenia: EAN (rovnaký produkt v rôznych obchodoch má spoločné hodnotenia), inak ID ponuky. */
+export function ratingKey(p: Pick<Product, 'id' | 'ean'>): string {
+  const ean = p.ean?.replace(/\D/g, '').replace(/^0+/, '');
+  return ean && ean.length >= 8 && ean.length <= 14 ? `ean:${ean}` : p.id;
+}
+
+export interface Rating extends RatingSummary {
+  /** Priemer zaokrúhlený na 1 desatinné miesto */
+  avg: number;
+}
+
+export function ratingOf(p: Pick<Product, 'id' | 'ean'>, s: Stats | undefined = stats): Rating | null {
+  const r = s?.ratings?.[ratingKey(p)];
+  return r && r.count > 0 ? { ...r, avg: Math.round((r.sum / r.count) * 10) / 10 } : null;
+}
+
+/** Hviezdičky ako text (zaokrúhlené na celé): ★★★★☆ */
+export const starsText = (avg: number) => '★'.repeat(Math.round(avg)) + '☆'.repeat(5 - Math.round(avg));
+
+export const formatAvg = (avg: number) => avg.toFixed(1).replace('.', ',');
 
 /** Atribúty odkazu do obchodu, podľa ktorých skript odošle prechod (src/scripts/track.ts). */
 export function trackAttrs(p: Product): Record<string, string | number> {

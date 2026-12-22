@@ -101,6 +101,24 @@ Riadky so stránkou `uat.kavovaryvakcii.sk/…` sú skúšobné kliky z testovac
 
 Podozrivé riadky (napr. zjavný spam) môžete pokojne zmazať. Pri ďalšej obnove webu sa čísla prepočítajú.
 
+## Hodnotenia návštevníkov (hárok „Hodnotenia“)
+
+Na detaile každého produktu je formulár: 1 až 5 hviezdičiek a nepovinný komentár do 500 znakov. Každé odoslanie je jeden riadok v hárku **Hodnotenia**.
+
+- **Hviezdičky** sa na webe započítajú hneď pri najbližšej obnove (do 3 hodín).
+- **Komentár** sa zobrazí až po vašom schválení:
+  1. Otvorte hárok **Hodnotenia**.
+  2. Prečítajte text v stĺpci **E (Text)**.
+  3. Ak je v poriadku, zaškrtnite políčko v stĺpci **F (Schválené)**.
+  4. Komentár sa na webe objaví pri najbližšej obnove.
+- **Nevhodné hodnotenie** (urážky, reklama, nezmysly) zmažte: pravým tlačidlom kliknite na číslo riadku vľavo a vyberte **Odstrániť riadok**. Pri ďalšej obnove zmizne aj z priemeru.
+- Hore v hárku **Prehľad** vidíte, koľko komentárov čaká na schválenie.
+- **Pri spame:** ak by roboty posielali veľa falošných hviezdičiek, napíšte mi. Zapnem, aby sa aj hviezdičky započítali až po schválení (`STARS_NEED_APPROVAL` v `Code.gs`).
+
+Hodnotenie patrí produktu podľa kódu EAN. Rovnaký produkt v rôznych obchodoch má preto spoločné hodnotenia. Produkty bez EAN majú hodnotenia samostatne.
+
+Na webe je pri hodnoteniach povinná poznámka, že pochádzajú od návštevníkov a nie sú overené nákupom.
+
 ## Skutočné predaje pri produkte (sub-ID v Dognete)
 
 Dognet ukazuje predaje len podľa obchodov. Ak však podporuje **sub-ID**, web môže do každého odkazu pridať ID produktu. Dognet ho potom zobrazí aj pri predaji.

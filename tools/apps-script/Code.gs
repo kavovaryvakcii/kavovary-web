@@ -5,7 +5,10 @@
 var SHEETS = {
   clicks: { name: 'Prechody', header: ['Čas', 'ID produktu', 'Obchod', 'Produkt', 'Cena €', 'Zľava %', 'Stránka'] },
   sales: { name: 'Predaje', header: ['Dátum', 'ID produktu (sub-ID)', 'Obchod', 'Suma €', 'Provízia €', 'Poznámka'] },
+  ratings: { name: 'Hodnotenia', header: ['Čas', 'ID produktu', 'Kľúč produktu', 'Hviezdičky', 'Text', 'Schválené', 'Produkt', 'Stránka'] },
 };
+/** true = aj hviezdičky sa započítajú až po zaškrtnutí „Schválené“ (pri spame). Text sa vždy zobrazí až po schválení. */
+var STARS_NEED_APPROVAL = false;
 var STATS_DAYS = 30;
 
 /** Spustí sa ručne (aj po každej novej verzii): hárky s hlavičkami, prehľad a hodinový spúšťač. */
@@ -19,6 +22,13 @@ function setup() {
   });
   ss.getSheetByName('Prechody').getRange('A:A').setNumberFormat('dd.MM.yyyy HH:mm');
   ss.getSheetByName('Predaje').getRange('A:A').setNumberFormat('dd.MM.yyyy');
+  var h = ss.getSheetByName('Hodnotenia');
+  h.getRange('A:A').setNumberFormat('dd.MM.yyyy HH:mm');
+  h.getRange('E:E').setWrap(true);
+  h.setColumnWidth(5, 400);
+  // Stĺpec „Schválené“: zaškrtávacie políčko pri každom existujúcom riadku (nové dostanú políčko pri zápise).
+  // Prázdne riadky políčko nedostanú – inak by sa nové hodnotenia zapisovali až za ne.
+  if (h.getLastRow() > 1) h.getRange(2, 6, h.getLastRow() - 1, 1).insertCheckboxes();
 
   updateOverview();
 
@@ -48,6 +58,11 @@ function updateOverview() {
   });
   var p = ss.getSheetByName('Prehľad') || ss.insertSheet('Prehľad', 0);
   p.clear();
+  var ratingRows = values(SHEETS.ratings.name, 6);
+  var pending = pendingReviews(ratingRows);
+  p.getRange(2, 1).setValue(
+    'Hodnotenia: ' + ratingRows.length + ' spolu, ' + pending + ' s textom čaká na schválenie (hárok Hodnotenia, stĺpec Schválené)',
+  ).setFontWeight(pending ? 'bold' : 'normal');
   p.getRange(1, 1).setValue('Aktualizované: ' + Utilities.formatDate(now, tz, 'dd.MM.yyyy HH:mm') + ' (obnovuje sa každú hodinu, ručne: menu Štatistika → Obnoviť prehľad)');
   var block = function (col, title, header, rows, empty) {
     p.getRange(3, col).setValue(title).setFontWeight('bold');
@@ -66,8 +81,15 @@ function updateOverview() {
 function doPost(e) {
   try {
     var data = JSON.parse((e && e.postData && e.postData.contents) || '{}');
-    var row = clickRow(data, new Date());
+    var now = new Date();
+    var row = clickRow(data, now);
     if (row) SpreadsheetApp.getActive().getSheetByName(SHEETS.clicks.name).appendRow(row);
+    var rating = ratingRow(data, now);
+    if (rating) {
+      var h = SpreadsheetApp.getActive().getSheetByName(SHEETS.ratings.name);
+      h.appendRow(rating);
+      h.getRange(h.getLastRow(), 6).insertCheckboxes();
+    }
   } catch (err) {
     // neplatná správa – ignoruje sa
   }
@@ -81,10 +103,12 @@ function doGet(e) {
   }
   var ss = SpreadsheetApp.getActive();
   var now = new Date();
-  var out = { generatedAt: now.toISOString(), days: STATS_DAYS, clicks: {}, sales: {} };
+  var out = { generatedAt: now.toISOString(), days: STATS_DAYS, clicks: {}, sales: {}, ratings: {} };
   var c = ss.getSheetByName(SHEETS.clicks.name);
   if (c && c.getLastRow() > 1) out.clicks = countById(c.getRange(2, 1, c.getLastRow() - 1, 2).getValues(), 0, 1, now, STATS_DAYS);
   var s = ss.getSheetByName(SHEETS.sales.name);
   if (s && s.getLastRow() > 1) out.sales = countById(s.getRange(2, 1, s.getLastRow() - 1, 2).getValues(), 0, 1, now, STATS_DAYS);
+  var r = ss.getSheetByName(SHEETS.ratings.name);
+  if (r && r.getLastRow() > 1) out.ratings = ratingsSummary(r.getRange(2, 1, r.getLastRow() - 1, 6).getValues(), STARS_NEED_APPROVAL);
   return ContentService.createTextOutput(JSON.stringify(out)).setMimeType(ContentService.MimeType.JSON);
 }

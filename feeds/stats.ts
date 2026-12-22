@@ -8,9 +8,17 @@ export interface Stats {
   clicks: Record<string, number>;
   /** ID produktu → počet predajov (sub-ID z Dognetu) za `days` dní */
   sales: Record<string, number>;
+  /** Kľúč produktu (ean:… alebo ID) → hodnotenia; texty len schválené */
+  ratings: Record<string, RatingSummary>;
 }
 
-export const EMPTY_STATS: Stats = { generatedAt: '', days: 30, clicks: {}, sales: {} };
+export interface RatingSummary {
+  count: number;
+  sum: number;
+  reviews: { stars: number; text: string; date: string }[];
+}
+
+export const EMPTY_STATS: Stats = { generatedAt: '', days: 30, clicks: {}, sales: {}, ratings: {} };
 
 /** Overí tvar odpovede; neplatné hodnoty vynechá. */
 export function parseStats(x: unknown): Stats | null {
@@ -23,12 +31,30 @@ export function parseStats(x: unknown): Stats | null {
     }
     return out;
   };
+  const ratings = (v: unknown): Record<string, RatingSummary> => {
+    const out: Record<string, RatingSummary> = {};
+    if (!v || typeof v !== 'object') return out;
+    for (const [k, r] of Object.entries(v as Record<string, Partial<RatingSummary>>)) {
+      if (!/^(ean:\d{8,14}|[0-9a-f]{12})$/.test(k) || !r) continue;
+      const count = Number(r.count), sum = Number(r.sum);
+      if (!Number.isInteger(count) || count < 1 || !(sum >= count && sum <= 5 * count)) continue;
+      const reviews = Array.isArray(r.reviews)
+        ? r.reviews
+            .filter((x) => x && Number.isInteger(x.stars) && x.stars >= 1 && x.stars <= 5 && typeof x.text === 'string' && x.text.trim())
+            .map((x) => ({ stars: x.stars, text: x.text.trim().slice(0, 500), date: typeof x.date === 'string' ? x.date.slice(0, 10) : '' }))
+            .slice(0, 20)
+        : [];
+      out[k] = { count, sum, reviews };
+    }
+    return out;
+  };
   if (typeof o.clicks !== 'object' || o.clicks === null) return null;
   return {
     generatedAt: typeof o.generatedAt === 'string' ? o.generatedAt : '',
     days: typeof o.days === 'number' ? o.days : 30,
     clicks: counts(o.clicks),
     sales: counts(o.sales),
+    ratings: ratings(o.ratings),
   };
 }
 

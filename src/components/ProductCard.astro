@@ -3,7 +3,7 @@ import type { Product } from '../lib/products';
 import { CATEGORY_ICONS } from '../lib/products';
 import { formatPrice } from '../lib/format';
 import { productUrl } from '../lib/catalog';
-import { activityOf, trackAttrs } from '../lib/stats';
+import { activityOf, formatAvg, ratingOf, starsText, trackAttrs } from '../lib/stats';
 
 interface Props {
   product: Product;
@@ -18,6 +18,7 @@ const searchText = `${p.name} ${p.brandName}`.toLowerCase();
 const image = p.images[0];
 const href = productUrl(p);
 const activity = activityOf(p);
+const rating = ratingOf(p);
 ---
 <article
     class="card"
@@ -41,6 +42,11 @@ const activity = activityOf(p);
     <div class="card-body">
         <div class="shop-name">{p.shop} • {p.subcategoryName}</div>
         <h2 class="product-title"><a href={href}>{p.name}</a></h2>
+        {rating ? (
+            <div class="card-rating" title={`Priemer ${formatAvg(rating.avg)} z 5 (${rating.count}× hodnotené návštevníkmi)`}>
+                <span class="stars" aria-hidden="true">{starsText(rating.avg)}</span> {formatAvg(rating.avg)} <span class="rating-count">({rating.count})</span>
+            </div>
+        ) : null}
         {moreVariants > 0 || shopCount > 1 || activity ? (
             <div class="card-tags">
                 {moreVariants > 0 ? <span class="card-tag">+{moreVariants} {moreVariants === 1 ? 'variant' : moreVariants < 5 ? 'varianty' : 'variantov'}</span> : null}

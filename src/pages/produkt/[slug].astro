@@ -6,7 +6,8 @@ import ProductCard from '../../components/ProductCard.astro';
 import { catalog, isIndexable, productSlug, productUrl, shopSlug } from '../../lib/catalog';
 import { CATEGORY_ICONS, type Product } from '../../lib/products';
 import { ended, redirects } from '../../lib/archive';
-import { activityOf, trackAttrs } from '../../lib/stats';
+import { activityOf, formatAvg, ratingOf, starsText, trackAttrs } from '../../lib/stats';
+import Ratings from '../../components/Ratings.astro';
 import { formatDateTime, formatPrice } from '../../lib/format';
 import { getSub, getTab } from '../../../config/taxonomy';
 
@@ -36,6 +37,7 @@ const offers = isEnded ? [] : catalog.offers(p);
 const variants = isEnded ? [] : catalog.variants(p);
 const related = catalog.related(p);
 const activity = isEnded ? null : activityOf(p);
+const rating = ratingOf(p);
 const params = Object.entries(p.params ?? {});
 const image = p.images[0];
 const saved = p.oldPrice > p.price ? p.oldPrice - p.price : 0;
@@ -67,6 +69,11 @@ const description = `${p.name} za ${formatPrice(p.price)}${p.discount > 0 ? ` (z
                     {hasShopPage ? <a href={`/obchody/${shopSlug(p.shop)}/`} data-pagefind-filter="obchod">{p.shop}</a> : <span>{p.shop}</span>}{' • '}{brandLink ? <a href={brandLink}>{p.brandName}</a> : <span>{p.brandName}</span>}
                 </div>
                 <h1 class="detail-title" data-pagefind-meta="title">{p.name}</h1>
+                {rating ? (
+                    <a href="#hodnotenia" class="detail-rating" data-pagefind-ignore>
+                        <span class="stars" aria-hidden="true">{starsText(rating.avg)}</span> {formatAvg(rating.avg)} ({rating.count})
+                    </a>
+                ) : null}
                 {isEnded ? <div class="ended-label">Posledná známa cena</div> : null}
                 <div class="price-box" data-pagefind-ignore>
                     <span class="price-new">{formatPrice(p.price)}</span>
@@ -128,6 +135,8 @@ const description = `${p.name} za ${formatPrice(p.price)}${p.discount > 0 ? ` (z
             </section>
         ) : null}
 
+        <Ratings product={p} ended={isEnded} />
+
         {related.length ? (
             <section class="detail-section" data-pagefind-ignore="all">
                 <h2>{isEnded ? 'Aktuálne akcie' : 'Ďalšie akcie'}: {sub.label}</h2>
@@ -135,4 +144,8 @@ const description = `${p.name} za ${formatPrice(p.price)}${p.discount > 0 ? ` (z
             </section>
         ) : null}
     </main>
+    <script>
+        import { initRatingForm } from '../../scripts/rating';
+        initRatingForm();
+    </script>
 </Base>

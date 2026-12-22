@@ -212,7 +212,7 @@ Návod pre majiteľa krok za krokom: `docs/NOVY-FEED.md`.
 
 - **Produkcia**: odstrániť `<meta name="robots" content="noindex, nofollow">` (dnes v `sablona.html`). **UAT**: `noindex, nofollow` na každej stránke a `robots.txt` `Disallow: /` – riadi to premenná prostredia pri builde.
 - Komponent `Seo.astro`: unikátny `<title>` (≤ 60 znakov, napr. „Pákové kávovary v akcii – zľavy až 45 % | Kávovary v akcii“), `meta description` s počtom akcií a najvyššou zľavou, `canonical` (vždy na produkčnú doménu), `og:*`, `twitter:card`, `lang="sk"`.
-- **JSON-LD**: `WebSite` (so `SearchAction`) + `Organization` na úvode; `BreadcrumbList` všade; `ItemList` na výpisoch; na detaile `Product` s `Offer`/`AggregateOffer`. Žiadne vymyslené hodnotenia.
+- **JSON-LD**: `WebSite` (so `SearchAction`) + `Organization` na úvode; `BreadcrumbList` všade; `ItemList` na výpisoch; na detaile `Product` s `Offer`/`AggregateOffer`. Žiadne vymyslené hodnotenia; hodnotenia návštevníkov (5D) sa do JSON-LD (`AggregateRating`) nedávajú – nie sú overené nákupom a Google by ich mohol považovať za zavádzajúce. Stránka Podmienky používania (fáza 9) vysvetlí, ako hodnotenia vznikajú a ako sa schvaľujú; poznámku pri hodnoteniach na ňu potom prepojiť.
 - **Úvodné texty kategórií**: v `config/taxonomy.ts` ručne napísaný text (80–150 slov) ku každej kategórii a typu; na mobile aj desktope zobrazené skrátene (2 riadky + „Viac“), aby nezaberali miesto nad produktmi – plný text je v HTML pre vyhľadávače.
 - **Interné prelinkovanie**: menu s kategóriami, drobčeková navigácia, odkazy kategória ↔ typ ↔ značka ↔ obchod.
 - **Výkon**: statické HTML, JS len pre filter/porovnávač/hľadanie, obrázky z feedov s `loading="lazy"`, `width`/`height`, `decoding="async"`, prvé obrázky `fetchpriority="high"`. Banner cez `astro:assets` (WebP/AVIF).
@@ -378,7 +378,7 @@ Všetko sa vyvíja a overuje na UAT; produkcia sa mení až vo fáze 10.
    - 5A ✔ kategórie, podkategórie, podkategória + značka, značky, obchody, detail produktu, „Kde kúpiť“ (zatiaľ 0 zhôd medzi obchodmi), varianty, rozcestník;
    - 5B ✔ archív skončených akcií (30 dní „Akcia skončila“, bez tlačidla do obchodu, noindex; presmerovanie starých adries), hľadanie v celom webe (Pagefind, /hladat/), vlastná 404;
    - 5C ✔ (čaká na adresu Google Apps Scriptu od majiteľa, docs/GOOGLE-TABULKA.md) štatistika prechodov do obchodov (Google Tabuľka + Apps Script, zadarmo), sub-ID v Dognet odkaze, číslo „🔥 N× do obchodu“ od 3 (prechody, nie unikátni ľudia: web si v prehliadači nič neukladá, preto netreba súhlas s cookies; produkt sa počíta raz za zobrazenie stránky), interný prehľad – požiadavka majiteľa (vzor FAVI.sk);
-   - 5D hodnotenie spokojnosti (hviezdičky + text do 500 znakov, text po schválení majiteľom, poznámka „nie sú overené nákupom“ podľa Omnibus, bez JSON-LD AggregateRating) – požiadavka majiteľa.
+   - 5D ✔ (po vložení novej verzie skriptu majiteľom) hodnotenie spokojnosti (hviezdičky + text do 500 znakov, text po schválení majiteľom, poznámka „nie sú overené nákupom“ podľa Omnibus, bez JSON-LD AggregateRating) – požiadavka majiteľa.
 6. **Rozloženie a vôňa**: kompaktná karta, ovládanie v hlavičke, lepkavý pruh, varianty vône na výber.
 7. **Filter**: abecedný filter značiek s počtami, URL stav, porovnávač cez podstránky.
 8. **SEO, sitemap, robots** (podľa prostredia), JSON-LD, texty kategórií.
