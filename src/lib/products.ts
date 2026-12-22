@@ -1,4 +1,8 @@
-import data from '../data/products.json';
+import fixture from '../data/products.json';
+
+// Živé dáta z feedov (npm run feeds) majú prednosť; inak testovacie dáta z dnešného webu.
+const live = import.meta.glob<{ default: Product[] }>('../data/products.live.json', { eager: true });
+const liveMeta = import.meta.glob<{ default: FeedMeta }>('../data/meta.json', { eager: true });
 
 export interface Product {
   id: string;
@@ -15,9 +19,41 @@ export interface Product {
   oldPrice: number;
   discount: number;
   currency: 'EUR';
+  /** Údaje z feedu (len pri živých dátach) */
+  url?: string;
+  itemId?: string;
+  ean?: string;
+  mpn?: string;
+  groupId?: string;
+  feedCategory?: string;
+  description?: string;
+  params?: Record<string, string>;
 }
 
-export const products = data as Product[];
+export interface ShopMeta {
+  shop: string;
+  status: 'live' | 'test';
+  ok: boolean;
+  /** Čas posledného úspešného stiahnutia (ISO) */
+  fetchedAt: string | null;
+  /** fresh = stiahnuté teraz, previous = použité dáta z predošlého behu, failed = bez dát */
+  source: 'fresh' | 'previous' | 'failed';
+  items: number;
+  products: number;
+  error?: string;
+}
+
+export interface FeedMeta {
+  generatedAt: string;
+  total: number;
+  shops: ShopMeta[];
+}
+
+const liveData = Object.values(live)[0]?.default;
+export const products: Product[] = liveData ?? (fixture as Product[]);
+export const meta: FeedMeta | null = liveData ? (Object.values(liveMeta)[0]?.default ?? null) : null;
+/** Čas poslednej aktualizácie dát (pri testovacích dátach čas buildu). */
+export const updatedAt: Date = meta ? new Date(meta.generatedAt) : new Date();
 
 export const CATEGORY_ICONS: Record<Product['category'], string> = {
   kavovary: '☕',

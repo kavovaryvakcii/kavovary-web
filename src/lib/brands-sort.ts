@@ -1,3 +1,5 @@
+import { sortOptions } from './sort-options';
+
 /** Kľúč značky pre produkty bez značky (dnes „Iné“). */
 export const OTHER_BRAND_KEY = 'ine';
 
@@ -9,9 +11,5 @@ export interface BrandCount {
 
 /** Značky abecedne podľa názvu (slovenské radenie, bez ohľadu na veľkosť písmen), „Iné“ vždy na konci. */
 export function sortBrands(brands: BrandCount[]): BrandCount[] {
-  return [...brands].sort((a, b) => {
-    if (a.key === OTHER_BRAND_KEY) return 1;
-    if (b.key === OTHER_BRAND_KEY) return -1;
-    return a.name.localeCompare(b.name, 'sk', { sensitivity: 'base' });
-  });
+  return sortOptions(brands, (b) => b.name, (b) => b.key === OTHER_BRAND_KEY);
 }

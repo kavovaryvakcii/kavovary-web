@@ -2,14 +2,15 @@
 // Použitie: npm run build && npx astro preview --port 4321 &
 //           node tests/smoke.mjs http://localhost:4321/ [priečinok-na-screenshoty]
 import { createRequire } from 'node:module';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 
 // Playwright nie je závislosťou projektu (v CI ani na UAT ho netreba); berie sa globálne nainštalovaný.
 const { chromium } = createRequire(import.meta.url)('playwright');
 
 const url = process.argv[2] ?? 'http://localhost:4321/';
 const shotsDir = process.argv[3];
-const products = JSON.parse(readFileSync(new URL('../src/data/products.json', import.meta.url)));
+const live = new URL('../src/data/products.live.json', import.meta.url);
+const products = JSON.parse(readFileSync(existsSync(live) ? live : new URL('../src/data/products.json', import.meta.url)));
 
 let failed = 0;
 const check = (ok, msg) => {
@@ -61,6 +62,12 @@ await page.fill('#searchInput', '');
 // Typ kávovaru
 await page.click('.tab-btn[data-cat="kavovary"]');
 check(await page.locator('#subTypeFilter').isVisible(), 'pri Kávovaroch je viditeľný výber typu');
+const subtypes = await page.locator('#subTypeFilter option').allTextContents();
+check(
+  JSON.stringify(subtypes) ===
+    JSON.stringify(['Všetky typy kávovarov', 'Automatické kávovary', 'Kapsulové kávovary', 'Pákové kávovary', 'Prekvapkávacie kávovary', 'Ostatné kávovary']),
+  `typy kávovarov abecedne: ${subtypes.join(', ')}`,
+);
 await page.selectOption('#subTypeFilter', 'pakovy');
 const pakove = products.filter((p) => p.category === 'kavovary' && p.subcategory === 'pakovy').length;
 check((await visible()) === pakove, `pákové kávovary: ${pakove}`);

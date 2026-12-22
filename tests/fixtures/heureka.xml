@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<SHOP>
+  <SHOPITEM>
+    <ITEM_ID>51_200</ITEM_ID>
+    <PRODUCTNAME>Kolumbia zrnková káva 200g</PRODUCTNAME>
+    <DESCRIPTION><![CDATA[<p>Káva &nbsp;z <b>Kolumbie</b></p>]]></DESCRIPTION>
+    <URL>https://www.milenialcafe.sk/kolumbia</URL>
+    <IMGURL>https://www.milenialcafe.sk/kolumbia.jpg</IMGURL>
+    <PRICE_VAT>9,90</PRICE_VAT>
+    <MANUFACTURER>Milenial Café</MANUFACTURER>
+    <EAN>8588000000001</EAN>
+    <CATEGORYTEXT>Káva | Zrnková káva</CATEGORYTEXT>
+    <PARAM><PARAM_NAME>Hmotnosť</PARAM_NAME><VAL>200 g</VAL></PARAM>
+  </SHOPITEM>
+  <SHOPITEM>
+    <ITEM_ID>52</ITEM_ID>
+    <PRODUCTNAME>Vypredaná káva & spol.</PRODUCTNAME>
+    <URL>https://www.milenialcafe.sk/vypredana</URL>
+    <PRICE_VAT>12.50 EUR</PRICE_VAT>
+    <IN_STOCK>false</IN_STOCK>
+  </SHOPITEM>
+</SHOP>

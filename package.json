@@ -8,14 +8,17 @@
     "preview": "astro preview",
     "check": "astro check",
     "test": "vitest run",
-    "fixture": "node tools/extract-fixture.mjs"
+    "fixture": "node tools/extract-fixture.mjs",
+    "feeds": "node --experimental-strip-types --disable-warning=ExperimentalWarning feeds/run.ts"
   },
   "dependencies": {
-    "astro": "^7.5.3"
+    "astro": "^7.5.3",
+    "sax": "^2.0.0"
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
     "@types/node": "^22.20.8",
+    "@types/sax": "^1.2.7",
     "typescript": "^6.0.3",
     "vitest": "^5.1.2"
   }

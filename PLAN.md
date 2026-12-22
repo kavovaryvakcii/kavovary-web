@@ -131,7 +131,9 @@ Hľadanie: **Pagefind** indexuje pri builde všetky detaily produktov → pole �
 
 ## 4. Spracovanie feedov (Node/TS)
 
-Spúšťa sa `npm run feeds` pred `astro build`. Výstup: `src/data/products.json`, `src/data/meta.json` (čas, zlyhané feedy), `public/reports/kategorie.txt`, `public/reports/feedy.txt`, `public/reports/vzorky.txt` (`Disallow: /reports/` v robots.txt).
+Spúšťa sa `npm run feeds` pred `astro build`. Výstup: `src/data/products.live.json`, `src/data/meta.json` (čas, stav obchodov), `public/data/products.json` + `meta.json` (nasadia sa s webom a ďalší beh z nich berie zálohu), `public/reports/kategorie.txt`, `public/reports/feedy.txt` (`Disallow: /reports/` v robots.txt). Bez `products.live.json` (lokálny vývoj) web použije testovacie dáta `src/data/products.json`.
+
+**Stav po fáze 3:** verný port `generate.py` v `feeds/` (`config`, `fetch`, `parse`, `normalize`, `categorize`, `mapping`, `build`, `previous`, `compare-sister`, `run`). Na tých istých stiahnutých feedoch dal rovnakých 551 produktov ako `generate.py` – zhodné všetky polia aj poradie, zhodný aj `kategorie.txt`. Body 4.3 (taxonómia, Google kategórie, výnimky podľa ID), 4.4 (prepojenie EAN, varianty) a 5 (aliasy, predvolené značky) sú fáza 4.
 
 ### 4.1 Jednotný záznam
 ```ts
@@ -147,9 +149,10 @@ type Product = {
 };
 ```
 
-### 4.2 Parsovanie (adaptéry podľa formátu)
-- Každý formát feedu má adaptér v `feeds/adapters/`, ktorý vracia jednotný záznam. Nový obchod s existujúcim formátom = len záznam v `feeds/config.ts`. Adaptér sa vyberie automaticky podľa koreňového elementu (`SHOP/SHOPITEM`, `rss/channel/item`, `products/product`), dá sa vynútiť v konfigurácii.
-- Streamovacie spracovanie (`sax`) – veľké feedy (4Home, Tchibo, budúce) sa nečítajú celé do pamäte.
+### 4.2 Parsovanie
+- Jeden parser `feeds/parse.ts` pre všetky XML formáty (`SHOP/SHOPITEM`, `rss/channel/item`, `products/product`) – feedy majú rovnaké polia, líšia sa len názvami prvkov, čo riešia zoznamy aliasov ako v `generate.py`. Nový obchod s XML feedom = len záznam v `feeds/config.ts`. Iný formát (CSV, JSON) by dostal vlastný parser vracajúci ten istý `FeedRecord`.
+- Parser `sax`; strom sa skladá len pre jednotlivé položky (80 MB feed Tchiba sa spracuje za ~2 s).
+- Sťahovanie: Node `fetch`, pri odmietnutí záložne `tools/fetch_impersonate.py` (`curl_cffi`, ako prehliadač Chrome – ako dnes `generate.py`). Každá adresa najviac 3 pokusy.
 - Prenesie sa logika z `generate.py`: `clean_xml` (nevalidné `&`, riadiace znaky), hľadanie polí podľa zoznamov aliasov (`najdi_text`), mena (`mena_z_textu`), dostupnosť (`availability`/`instock`), ceny (`sale_price` vs. `price`, `price_vat`, `old_price`…) a pravidlo „cena ≤ 4 € sa zahodí“.
 - Affiliate odkaz: port `make_aff_link` + `odstran_cudzi_tracking` (Dognet `chid=pHNF5Pnw`, odstránenie Tradedoubler obalu). V konfigurácii obchodu sa dá nastaviť iná affiliate sieť (šablóna odkazu), ak nový feed príde mimo Dognetu.
 - **Vyradené**: Allegro.sk (JSONL) a DeLonghi.com (CZ). JSONL parser a secret `DELONGHI_FEED_URL` sa neprenášajú; tajné URL feedov sa naďalej dávajú do GitHub Secrets a v `config.ts` sa odkazujú menom premennej.
@@ -171,14 +174,15 @@ type Product = {
 ### 4.4 Duplicity a Electronic-star.sk
 - Rovnaký EAN v rôznych obchodoch → samostatné ponuky, prepojené v tabuľke „Kde kúpiť“.
 - `item_group_id` → zlúčenie variantov.
-- **Rozhodnutie o Electronic-star.sk** (vo fáze 2, z behu v GitHub Actions – z vývojového prostredia sú feedy nedostupné): skript `dedupe.ts` porovná kávové produkty Electronic-star.sk a Klarstein.sk podľa EAN a vypíše do `reports/feedy.txt`: počet spoločných EAN, počet s rovnakou cenou, počet s rozdielnou cenou/zľavou, produkty len v jednom z obchodov.
+- **Electronic-star.sk – VYRADENÝ (fáza 3, 22. 12. 2026):** z 2 596 produktov na sklade má 2 591 aj Klarstein.sk a 2 566 z nich (99 %) za rovnakú cenu aj zľavu; v kávových kategóriách nemal žiadne vlastné produkty.
+- Pôvodný postup rozhodnutia (platí pre každý ďalší obchod, ktorý môže byť kópiou iného – v `config.ts` sa mu nastaví `compareWith`): `feeds/compare-sister.ts` porovná kávové produkty Electronic-star.sk a Klarstein.sk podľa EAN a vypíše do `reports/feedy.txt`: počet spoločných EAN, počet s rovnakou cenou, počet s rozdielnou cenou/zľavou, produkty len v jednom z obchodov.
   - Ak ≥ 90 % spoločných produktov má rovnakú cenu aj zľavu → Electronic-star.sk sa z `feeds/config.ts` **vyradí**.
   - Inak ostáva a jeho ponuky sa zobrazia ako ďalší obchod v tabuľke „Kde kúpiť“.
   - Kontrola beží pri každom behu ďalej; ak sa neskôr ceny zjednotia, report to oznámi.
 - Všeobecne: pri každom novom feede report upozorní, ak sa > 80 % jeho EAN prekrýva s iným obchodom pri rovnakých cenách (sesterský obchod).
 
 ### 4.5 Limity a ochrany
-- Limit produktov na obchod v konfigurácii (predvolene 3000).
+- Limit produktov na obchod v konfigurácii (2000, ako v `generate.py`).
 - Build sa nenasadí, ak celkový počet produktov klesne pod 50 % predchádzajúceho behu – ostane predošlá verzia.
 
 ### 4.6 Pridávanie nových feedov
@@ -193,6 +197,7 @@ type Product = {
 
 - **Normalizácia** (`feeds/brands.ts`): kľúč = ASCII, malé písmená, len `[a-z0-9]` (port `kluc_znacky`). `config/brand-aliases.ts` doplní zlúčenia a zobrazovaný názov (`delonghi` → „De'Longhi“, `coffeein` → „COFFEEIN“).
 - **Chýbajúca značka**: (1) `brand`/`manufacturer` z feedu; (2) predvolená značka obchodu pre vlastné produkty (`MilenialCafe.sk` → Milenial Cafe, `Coffeein.sk` v kategórii káva → COFFEEIN), v `feeds/config.ts`; (3) inak „Ostatné“. Značka sa nehádá z názvu.
+- **Pravidlo pre všetky výberové zoznamy** (značky, typy kávovarov, podkategórie; požiadavka majiteľa): **abecedne**, „Všetky …“ vždy na začiatku, „Ostatné/Iné“ vždy na konci. Spoločná funkcia `sortOptions` v `src/lib/sort-options.ts`. Typy kávovarov (`src/lib/subtypes.ts`) sú takto zoradené od fázy 3: Všetky typy, Automatické, Kapsulové, Pákové, Prekvapkávacie, Ostatné.
 - **Filter na výpisoch**: zoznam značiek zoradený **abecedne** (`localeCompare(…, 'sk')`, bez ohľadu na veľké písmená a diakritiku; dnes `rebuildBrands()` v `sablona.html` radí podľa počtu), „Ostatné“ vždy na konci, pri každej značke počet produktov v aktuálnom výbere (prepočítava sa podľa ostatných filtrov). Viacnásobný výber (checkboxy), pri > 10 značkách vyhľadávacie pole v zozname. Stav filtra v URL (`?znacka=tchibo,bialetti&cena=150&zoradit=zlava`) – zdieľateľné, canonical na čistú stránku kategórie.
 - **Indexovateľné značky**: `/znacky/[znacka]/` a `/kavovary/[typ]/[znacka]/`; pri vybranej značke vo filtri odkaz „Všetky akcie Tchibo →“.
 - Ostatné filtre z `sablona.html` ostávajú: hľadanie (bez diakritiky; globálne cez Pagefind), cenový limit, zoradenie, porovnávač max. 3 produktov (výber v `sessionStorage`, prežije prechod medzi podstránkami).
@@ -361,7 +366,7 @@ Všetko sa vyvíja a overuje na UAT; produkcia sa mení až vo fáze 10.
 
 1. **Infraštruktúra UAT a e-mail**: vetva `uat`, repozitár `kavovary-web-uat`, token `UAT_DEPLOY_TOKEN`, DNS `uat.kavovaryvakcii.sk` a schránka/presmerovanie info@ s SPF/DKIM/DMARC (urobí majiteľ podľa návodu, bod 14.4), workflowy `pr-check.yml` a `uat.yml` (kým nie je Astro projekt, UAT nasadzuje zástupnú stránku `tools/uat-placeholder.html`), návod `docs/UAT-NAVOD.md`, PR s `uat.yml` do `main` kvôli plánovaným behom.
 2. **Kostra**: Astro projekt, layout, karta a hlavička z `sablona.html` (vzhľad 1:1), úvod z testovacích dát. Testovacie dáta `src/data/products.json` sú vytiahnuté z dnešného `index.html` na `gh-pages` skriptom `tools/extract-fixture.mjs` (do fázy 3). Abecedné radenie značiek (požiadavka 1) je hotové už tu.
-3. **Feedy**: adaptéry, normalizácia, porovnanie výstupu s `generate.py` na tých istých feedoch (počty podľa obchodu a kategórie; rozdiely len v opravených miestach). Vyradenie Allegro a DeLonghi. **Report Electronic-star vs. Klarstein → rozhodnutie podľa bodu 4.4.**
+3. **Feedy** ✔: verný port `generate.py` do `feeds/`, porovnanie s `generate.py` na tých istých feedoch (zhoda 551/551), záloha zlyhaného obchodu (48 h) a poistka 50 %, reporty `feedy.txt` a `kategorie.txt`. Vyradené Allegro, DeLonghi a Electronic-star.sk (bod 4.4). Typy kávovarov abecedne (bod 5). UAT sa aktualizuje každé 3 h po zlúčení `uat.yml` do `main`.
 4. **Taxonómia a mapovanie**: `taxonomy.ts`, prevod MAPA na podkategórie, mapovanie Google kategórií, zrušenie zoznamov slov, report nenamapovaných ciest, `reports/feedy.txt`, postup pre nové feedy.
 5. **Podstránky**: kategórie, typy, značky, obchody, detail produktu, „Kde kúpiť“, archív zmiznutých produktov, Pagefind.
 6. **Rozloženie a vôňa**: kompaktná karta, ovládanie v hlavičke, lepkavý pruh, varianty vône na výber.
