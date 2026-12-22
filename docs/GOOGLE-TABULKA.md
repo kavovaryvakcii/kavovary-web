@@ -69,10 +69,19 @@ Celé nastavenie trvá asi 10 minút. Postupujte krok za krokom.
 
 ## Krok 7: Vyskúšajte a pošlite mi adresu
 
-1. Do novej karty prehliadača vložte skopírovanú adresu a stlačte Enter. Má sa zobraziť: **Skript beží. Štatistika: pridajte ?action=stats**
-2. Na koniec adresy pripíšte `?action=stats` a stlačte Enter. Zobrazí sa text, ktorý začína `{"generatedAt":`.
-3. Adresu (bez `?action=stats`) mi pošlite do chatu. Vložím ju do `config/site.ts`.
+1. Do novej karty prehliadača vložte skopírovanú adresu, ktorá končí `/exec`, a stlačte Enter. Má sa zobraziť: **Skript beží. Štatistika: pridajte ?action=stats**
+   - **Pozor:** adresa v hornom paneli sa po načítaní sama zmení na dlhú adresu `https://script.googleusercontent.com/macros/echo?user_content_key=…`. Je to normálne: Google tak doručuje odpoveď. Túto zmenenú adresu **nepoužívajte**, je dočasná.
+2. Kliknite do horného panela s adresou, označte všetko (**Ctrl + A**) a znova vložte **pôvodnú** adresu končiacu `/exec` (**Ctrl + V**, je stále v schránke).
+3. Hneď za `/exec` pripíšte `?action=stats`, takže adresa končí `/exec?action=stats`, a stlačte Enter. Zobrazí sa text, ktorý začína `{"generatedAt":` (napr. `{"generatedAt":"2026-12-22T…","days":30,"clicks":{},"sales":{}}`).
+4. Pôvodnú adresu končiacu **`/exec`** (bez `?action=stats`, nie tú s `googleusercontent`) mi pošlite do chatu. Vložím ju do `config/site.ts`.
    - Adresa nie je tajná: bude viditeľná v kóde webu, rovnako ako napríklad odkaz Dognet. Dá sa cez ňu iba zapisovať prechody a čítať súhrnné počty, nie čítať ani meniť tabuľku.
+
+### Keď niečo nejde
+
+- **„Sorry, the file you have requested does not exist“:** text `?action=stats` ste pripísali k dočasnej adrese `googleusercontent`. Vložte znova adresu končiacu `/exec` (bod 2).
+- **Adresa `/exec` sa stratila zo schránky:** v editore Apps Script kliknite na **Nasadiť** a potom na **Spravovať nasadenia**. Vyberte nasadenie „web“ a pri **URL webovej aplikácie** kliknite na **Kopírovať**.
+- **Zobrazí sa prihlásenie do Google alebo „Vyžaduje sa prístup“:** v nasadení je nastavené „Ktokoľvek s účtom Google“. Otvorte **Nasadiť** → **Spravovať nasadenia**, kliknite na **ceruzku**, zmeňte **Kto má prístup** na **Ktokoľvek**, v poli **Verzia** vyberte **Nová verzia** a kliknite na **Nasadiť**.
+- **„Skript beží“ sa vôbec nezobrazí, ale ukáže sa chyba skriptu:** urobte snímku obrazovky a pošlite mi ju.
 
 ---
 
