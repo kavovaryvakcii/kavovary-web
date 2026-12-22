@@ -67,3 +67,34 @@ describe('sub-ID v odkaze Dognet', () => {
     expect(makeAffLink(url, undefined, { param: 'data1', value: id })).toMatch(/^https:\/\/go\.dognet\.com\/\?chid=pHNF5Pnw&data1=abcdef012345&url=/);
   });
 });
+
+describe('Apps Script: prehľad (bez vzorcov)', () => {
+  const ov = (logic as unknown as { overview: Function }).overview;
+  const d = (days: number) => new Date(now.getTime() - days * 86_400_000);
+  it('súčty a priemery podľa obchodu, dní a produktov za 30 dní', () => {
+    const clicks = [
+      [d(1), id, 'Tchibo.sk', 'Káva A', 10, 20, '/'],
+      [d(1), id, 'Tchibo.sk', 'Káva A', 12, 30, '/'],
+      [d(2), 'ffffff000000', 'Coffeein.sk', 'Káva B', '', '', '/'],
+      [d(40), id, 'Tchibo.sk', 'Káva A', 99, 99, '/'],
+      ['', '', '', '', '', '', ''],
+    ];
+    const sales = [[d(3), id, 'Tchibo.sk', '25,50', 1.5, ''], [d(4), '', 'Tchibo.sk', 10, 0.5, '']];
+    const o = ov(clicks, sales, now, 30);
+    expect(o.byShop).toEqual([['Tchibo.sk', 2, 11], ['Coffeein.sk', 1, '']]);
+    expect(o.byDay).toEqual([[d(1).toISOString().slice(0, 10), 2], [d(2).toISOString().slice(0, 10), 1]]);
+    expect(o.top[0]).toEqual(['Káva A', 'Tchibo.sk', 2, 11, 25]);
+    expect(o.sales).toEqual([['Tchibo.sk', 2, 35.5, 2]]);
+  });
+  it('prázdne hárky', () => {
+    expect(ov([], [], now, 30)).toEqual({ byShop: [], byDay: [], top: [], sales: [] });
+  });
+});
+
+describe('diagnostika odpovede Google', () => {
+  it('z HTML vyberie názov a začiatok textu', async () => {
+    const { describeHtml } = await import('../feeds/stats');
+    expect(describeHtml('<!doctype html><html><head><title>Prihlásenie – Účty Google</title><style>x{}</style></head><body><div>Prihláste sa</div></body></html>'))
+      .toBe('stránka „Prihlásenie – Účty Google“ – Prihlásenie – Účty Google Prihláste sa');
+  });
+});

@@ -90,7 +90,7 @@ Celé nastavenie trvá asi 10 minút. Postupujte krok za krokom.
 - **Prechody:** každé kliknutie na „Do obchodu“ je jeden riadok.
   - V rámci jednej návštevy stránky sa ten istý produkt počíta raz.
   - Ak niekto opakovane prechádza z inej stránky, počíta sa znova. Číslo preto znamená prechody, nie unikátnych ľudí.
-- **Prehľad:** tabuľky sa prepočítavajú samé:
+- **Prehľad:** tabuľky prepočítava skript sám každú hodinu (ručne cez menu **Štatistika → Obnoviť prehľad** hore v tabuľke):
   - prechody za 30 dní podľa obchodu (aj s priemernou cenou);
   - prechody po dňoch;
   - 100 najžiadanejších produktov;
@@ -121,11 +121,25 @@ Keď má produkt za 30 dní aspoň 3 predaje, web namiesto prechodov ukáže „
 
 ## Keď budem skript neskôr meniť
 
-Keď vám pošlem novú verziu `Code.gs` alebo `Logic.gs`:
+Keď vám pošlem novú verziu `Code.gs` alebo `Logic.gs`, urobte všetky tieto kroky:
 
-1. Vložte ju rovnako ako v kroku 3 alebo 4 a uložte.
-2. Kliknite na **Nasadiť** a potom na **Spravovať nasadenia**.
-3. Kliknite na **ceruzku** (Upraviť).
-4. V poli **Verzia** vyberte **Nová verzia** a kliknite na **Nasadiť**.
+1. Otvorte tabuľku a v menu kliknite na **Rozšírenia** → **Apps Script**.
+2. Vľavo kliknite na **Code.gs** (alebo **Kód.gs**). Označte všetko (**Ctrl + A**), zmažte (**Delete**), vložte novú verziu z odkazu v kroku 3 (**Ctrl + V**) a uložte (**Ctrl + S**).
+3. To isté urobte so súborom **Logic.gs** (odkaz v kroku 4).
+4. Hore v zozname funkcií vyberte **setup** a kliknite na **Spustiť**.
+   - Ak sa objaví „Vyžaduje sa autorizácia“, povoľte ju rovnako ako v kroku 5 (Skontrolovať povolenia → účet → Rozšírené → Prejsť na… → Povoliť). Nová verzia potrebuje navyše povolenie na hodinové obnovovanie prehľadu.
+   - Počkajte na „Vykonávanie bolo dokončené“.
+5. Kliknite na **Nasadiť** → **Spravovať nasadenia** → **ceruzka** (Upraviť).
+6. Skontrolujte, že **Kto má prístup** je **Ktokoľvek**, nie „Ktokoľvek s účtom Google“.
+7. V poli **Verzia** vyberte **Nová verzia** a kliknite na **Nasadiť**, potom na **Hotovo**.
 
 Adresa ostáva rovnaká, takže na webe netreba nič meniť.
+
+## Kontrola, že skript funguje pre všetkých
+
+Web a GitHub sa na skript pýtajú **bez prihlásenia**. Preto to skúšajte v anonymnom okne:
+
+1. V Chrome stlačte **Ctrl + Shift + N**. Otvorí sa tmavé „Inkognito“ okno, v ktorom nie ste prihlásený.
+2. Vložte doň adresu skriptu končiacu `/exec`, pripíšte `?action=stats` a stlačte Enter.
+3. **Správne:** zobrazí sa text, ktorý začína `{"generatedAt":`.
+4. **Nesprávne:** zobrazí sa prihlásenie do Google alebo „Prístup zamietnutý“. Treba zmeniť **Kto má prístup** na **Ktokoľvek** (body 5 až 7 v predošlej časti).
