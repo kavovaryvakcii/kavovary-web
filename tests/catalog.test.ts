@@ -18,7 +18,8 @@ describe('adresy', () => {
   });
   it('slug sa nemení so zmenou ceny', () => {
     const a = P({ id: 'ffffff000000', name: 'A' });
-    expect(productSlug({ ...a, price: 99 })).toBe(productSlug(a));
+    const changed: Product = { ...a, price: 99 };
+    expect(productSlug(changed)).toBe(productSlug(a));
   });
   it('skratka obchodu', () => {
     expect(shopSlug('MilenialCafe.sk')).toBe('milenialcafe');
@@ -28,10 +29,10 @@ describe('adresy', () => {
 
 describe('Kde kúpiť', () => {
   it('párovanie podľa EAN, inak značka + MPN; podľa názvu nie', () => {
-    expect(matchKey({ ean: '0040 6123 4567 890' })).toBe('ean:4061234567890');
+    expect(matchKey({ ean: '0040 6123 4567 890', brandKey: 'x' })).toBe('ean:4061234567890');
     expect(matchKey({ ean: '', mpn: 'ECAM 22', brandKey: 'delonghi' })).toBe('mpn:delonghi:ecam 22');
     expect(matchKey({ mpn: 'X', brandKey: 'ine' })).toBeNull();
-    expect(matchKey({})).toBeNull();
+    expect(matchKey({ brandKey: 'x' })).toBeNull();
   });
   it('ponuky zoradené od najlacnejšej, z každého obchodu jedna', () => {
     const a = P({ shop: 'A.sk', ean: '1234567890123', price: 20 });
