@@ -1,0 +1,41 @@
+---
+import type { Product } from '../lib/products';
+import { CATEGORY_ICONS } from '../lib/products';
+import { formatPrice } from '../lib/format';
+
+interface Props {
+  product: Product;
+}
+
+const { product: p } = Astro.props;
+const searchText = `${p.name} ${p.brandName}`.toLowerCase();
+const image = p.images[0];
+---
+<article
+    class="card"
+    data-name={searchText}
+    data-category={p.category}
+    data-subtype={p.subcategory}
+    data-brand={p.brandKey}
+    data-brandname={p.brandName}
+    data-price={p.price}
+    data-discount={p.discount}
+>
+    <div class="card-img-wrap">
+        {p.discount > 0 ? <span class="badge">-{p.discount} %</span> : null}
+        {image
+            ? <img src={image} alt={p.name} class="card-img" loading="lazy">
+            : <div class="placeholder-icon">{CATEGORY_ICONS[p.category]}</div>}
+    </div>
+    <div class="card-body">
+        <div class="shop-name">{p.shop} • {p.subcategoryName}</div>
+        <h2 class="product-title">{p.name}</h2>
+        <div class="card-footer">
+            <div class="price-box">
+                <span class="price-new">{formatPrice(p.price)}</span>
+                {p.oldPrice > p.price ? <span class="price-old">{formatPrice(p.oldPrice)}</span> : null}
+            </div>
+            <a href={p.affUrl} target="_blank" rel="nofollow sponsored" class="btn">Pozrieť akciu v obchode →</a>
+        </div>
+    </div>
+</article>

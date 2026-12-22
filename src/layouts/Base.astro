@@ -1,0 +1,32 @@
+---
+import '../styles/global.css';
+import { isUat } from '../lib/env';
+
+interface Props {
+  title: string;
+  description: string;
+}
+
+const { title, description } = Astro.props;
+const year = new Date().getFullYear();
+---
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{title}</title>
+    <meta name="description" content={description}>
+    {isUat ? <meta name="robots" content="noindex, nofollow"> : null}
+</head>
+<body>
+    {isUat ? <div class="uat-bar">UAT – testovacia verzia, nie je určená pre verejnosť</div> : null}
+    <slot />
+    <footer>
+        <div class="container">
+            <p>© {year} kavovaryvakcii.sk – Automatický porovnávač akciových ponúk kávy a kávovarov.</p>
+            <p>Upozornenie: Stránka obsahuje partnerské (affiliate) odkazy. Pri nákupe cez tieto odkazy môžeme získať províziu bez navýšenia ceny pre vás.</p>
+        </div>
+    </footer>
+</body>
+</html>

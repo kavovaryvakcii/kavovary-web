@@ -1,0 +1,362 @@
+[
+ {
+  "id": "2e5882dbf822",
+  "shop": "Tchibo.sk",
+  "name": "Cafissimo now - farba: schwarz",
+  "affUrl": "https://go.dognet.com/?chid=pHNF5Pnw&url=https%3A%2F%2Fwww.tchibo.sk%2Fproducts%2F223274076018%2Fcafissimo%3Farticle_id%3D130771096945",
+  "images": [
+   "https://www.tchibo.sk/img/gwwZ2CgN/1919/image.jpeg"
+  ],
+  "brandKey": "cafissimo",
+  "brandName": "Cafissimo",
+  "category": "kavovary",
+  "subcategory": "kapsulovy",
+  "subcategoryName": "Kapsulový kávovar",
+  "price": 29,
+  "oldPrice": 69,
+  "discount": 58,
+  "currency": "EUR"
+ },
+ {
+  "id": "92d532d9f886",
+  "shop": "Tchibo.sk",
+  "name": "Cafissimo now - farba: rot",
+  "affUrl": "https://go.dognet.com/?chid=pHNF5Pnw&url=https%3A%2F%2Fwww.tchibo.sk%2Fproducts%2F223274076018%2Fcafissimo%3Farticle_id%3D134522568531",
+  "images": [
+   "https://www.tchibo.sk/img/gAwp2xvz/1919/image.jpeg"
+  ],
+  "brandKey": "cafissimo",
+  "brandName": "Cafissimo",
+  "category": "kavovary",
+  "subcategory": "kapsulovy",
+  "subcategoryName": "Kapsulový kávovar",
+  "price": 29,
+  "oldPrice": 69,
+  "discount": 58,
+  "currency": "EUR"
+ },
+ {
+  "id": "6a9634996e99",
+  "shop": "Tchibo.sk",
+  "name": "Cafissimo now, white",
+  "affUrl": "https://go.dognet.com/?chid=pHNF5Pnw&url=https%3A%2F%2Fwww.tchibo.sk%2Fproducts%2F223274076018%2Fcafissimo%3Farticle_id%3D161630808551",
+  "images": [
+   "https://www.tchibo.sk/img/gwgp2iQR/1919/image.jpeg"
+  ],
+  "brandKey": "cafissimo",
+  "brandName": "Cafissimo",
+  "category": "kavovary",
+  "subcategory": "kapsulovy",
+  "subcategoryName": "Kapsulový kávovar",
+  "price": 29,
+  "oldPrice": 69,
+  "discount": 58,
+  "currency": "EUR"
+ },
+ {
+  "id": "2712c0d99e83",
+  "shop": "Tchibo.sk",
+  "name": "Cafissimo pure+ - farba: schwarz",
+  "affUrl": "https://go.dognet.com/?chid=pHNF5Pnw&url=https%3A%2F%2Fwww.tchibo.sk%2Fproducts%2F233205870995%2Fcafissimo%3Farticle_id%3D136175174423",
+  "images": [
+   "https://www.tchibo.sk/img/gAQZGaSC/1919/image.jpeg"
+  ],
+  "brandKey": "cafissimo",
+  "brandName": "Cafissimo",
+  "category": "kavovary",
+  "subcategory": "kapsulovy",
+  "subcategoryName": "Kapsulový kávovar",
+  "price": 34,
+  "oldPrice": 79,
+  "discount": 57,
+  "currency": "EUR"
+ },
+ {
+  "id": "5e97739fd9f4",
+  "shop": "Tchibo.sk",
+  "name": "Cafissimo pure+ - farba: rot",
+  "affUrl": "https://go.dognet.com/?chid=pHNF5Pnw&url=https%3A%2F%2Fwww.tchibo.sk%2Fproducts%2F233205870995%2Fcafissimo%3Farticle_id%3D195253783929",
+  "images": [
+   "https://www.tchibo.sk/img/gAA5mqgJ/1919/image.jpeg"
+  ],
+  "brandKey": "cafissimo",
+  "brandName": "Cafissimo",
+  "category": "kavovary",
+  "subcategory": "kapsulovy",
+  "subcategoryName": "Kapsulový kávovar",
+  "price": 34,
+  "oldPrice": 79,
+  "discount": 57,
+  "currency": "EUR"
+ },
+ {
+  "id": "f777eb974be8",
+  "shop": "Tchibo.sk",
+  "name": "Tchibo - Barista Caffè Crema - 3 x 1 kg zrnková káva - Intenzita: 3/6",
+  "affUrl": "https://go.dognet.com/?chid=pHNF5Pnw&url=https%3A%2F%2Fwww.tchibo.sk%2Fproducts%2F233722167222%2Fbarista-caffe-crema%3Farticle_id%3D193674978602",
+  "images": [
+   "https://www.tchibo.sk/img/gAgYgqvt/1750/image.jpeg"
+  ],
+  "brandKey": "tchibo",
+  "brandName": "Tchibo",
+  "category": "kava",
+  "subcategory": "kava",
+  "subcategoryName": "Výberová káva",
+  "price": 56.97,
+  "oldPrice": 95.97,
+  "discount": 41,
+  "currency": "EUR"
+ },
+ {
+  "id": "29edf4dc2929",
+  "shop": "Tchibo.sk",
+  "name": "Tchibo - Barista Caffè Crema - 8 x 1 kg zrnková káva - Intenzita: 3/6",
+  "affUrl": "https://go.dognet.com/?chid=pHNF5Pnw&url=https%3A%2F%2Fwww.tchibo.sk%2Fproducts%2F233722167222%2Fbarista-caffe-crema%3Farticle_id%3D171043324318",
+  "images": [
+   "https://www.tchibo.sk/img/gwgIwafo/2000/image.jpeg"
+  ],
+  "brandKey": "tchibo",
+  "brandName": "Tchibo",
+  "category": "kava",
+  "subcategory": "kava",
+  "subcategoryName": "Výberová káva",
+  "price": 151.92,
+  "oldPrice": 255.92,
+  "discount": 41,
+  "currency": "EUR"
+ },
+ {
+  "id": "71f770935ca3",
+  "shop": "Tchibo.sk",
+  "name": "Tchibo - Barista Espresso Dark - zrnková káva, 3 x 1 kg - Intenzita: 6/6",
+  "affUrl": "https://go.dognet.com/?chid=pHNF5Pnw&url=https%3A%2F%2Fwww.tchibo.sk%2Fproducts%2F250835533400%2Fbarista-espresso-dark%3Farticle_id%3D101599090616",
+  "images": [
+   "https://www.tchibo.sk/img/gQQ4Aaea/1750/image.jpeg"
+  ],
+  "brandKey": "tchibo",
+  "brandName": "Tchibo",
+  "category": "kava",
+  "subcategory": "kava",
+  "subcategoryName": "Výberová káva",
+  "price": 56.97,
+  "oldPrice": 95.97,
+  "discount": 41,
+  "currency": "EUR"
+ },
+ {
+  "id": "f0081c38b5f7",
+  "shop": "Tchibo.sk",
+  "name": "Tchibo - Barista Espresso Dark - zrnková káva, 8 x 1 kg - Intenzita: 6/6",
+  "affUrl": "https://go.dognet.com/?chid=pHNF5Pnw&url=https%3A%2F%2Fwww.tchibo.sk%2Fproducts%2F250835533400%2Fbarista-espresso-dark%3Farticle_id%3D190295102150",
+  "images": [
+   "https://www.tchibo.sk/img/gAQowWfK/2000/image.jpeg"
+  ],
+  "brandKey": "tchibo",
+  "brandName": "Tchibo",
+  "category": "kava",
+  "subcategory": "kava",
+  "subcategoryName": "Výberová káva",
+  "price": 151.92,
+  "oldPrice": 255.92,
+  "discount": 41,
+  "currency": "EUR"
+ },
+ {
+  "id": "d225491ec44c",
+  "shop": "Tchibo.sk",
+  "name": "Tchibo - Barista Espresso - zrnková káva, 3 x 1 kg - Intenzita: 5/6",
+  "affUrl": "https://go.dognet.com/?chid=pHNF5Pnw&url=https%3A%2F%2Fwww.tchibo.sk%2Fproducts%2F280387747392%2Fbarista-espresso%3Farticle_id%3D159911734328",
+  "images": [
+   "https://www.tchibo.sk/img/gAgYgqud/1750/image.jpeg"
+  ],
+  "brandKey": "tchibo",
+  "brandName": "Tchibo",
+  "category": "kava",
+  "subcategory": "kava",
+  "subcategoryName": "Výberová káva",
+  "price": 56.97,
+  "oldPrice": 95.97,
+  "discount": 41,
+  "currency": "EUR"
+ },
+ {
+  "id": "9af610b6e68e",
+  "shop": "4Home.sk",
+  "name": "4Home French press Hot&Cool 600 ml",
+  "affUrl": "https://go.dognet.com/?chid=pHNF5Pnw&url=https%3A%2F%2Fwww.4home.sk%2F4home-french-press-hot-and-cool-600-ml%2F",
+  "images": [
+   "https://cdn.4home.cz/0d08415e-eb01-4821-a58e-8f4673acf438/1200x1200/4Home-French-press-HotCool-600-ml.jpg"
+  ],
+  "brandKey": "4home",
+  "brandName": "4Home",
+  "category": "rucna",
+  "subcategory": "rucna",
+  "subcategoryName": "Ručná príprava",
+  "price": 5.99,
+  "oldPrice": 10.99,
+  "discount": 45,
+  "currency": "EUR"
+ },
+ {
+  "id": "4b6409d81a01",
+  "shop": "4Home.sk",
+  "name": "Lamart LT7048 kanvica na čaj a kávu Press, 1 l",
+  "affUrl": "https://go.dognet.com/?chid=pHNF5Pnw&url=https%3A%2F%2Fwww.4home.sk%2Flamart-lt7048-kanvica-na-caj-a-kavu-press%2C-1-l%2F",
+  "images": [
+   "https://cdn.4home.cz/4d8db8f6-d173-4938-bd68-85d313dab9a4/1200x1200/Lamart-LT7048-kanvica-na-caj-a-kavu-Press-1-l.jpg"
+  ],
+  "brandKey": "lamart",
+  "brandName": "Lamart",
+  "category": "rucna",
+  "subcategory": "rucna",
+  "subcategoryName": "Ručná príprava",
+  "price": 10.49,
+  "oldPrice": 12.49,
+  "discount": 16,
+  "currency": "EUR"
+ },
+ {
+  "id": "498b9fe54fb7",
+  "shop": "4Home.sk",
+  "name": "Lamart LT7089 kanvica na kávu a čaj Pava, 1 l",
+  "affUrl": "https://go.dognet.com/?chid=pHNF5Pnw&url=https%3A%2F%2Fwww.4home.sk%2Flamart-lt7089-kanvica-na-kavu-a-caj-pava-1-l%2F",
+  "images": [
+   "https://cdn.4home.cz/807edd8e-b484-4f6d-ae5d-d4859fb1d7ee/1200x1200/Lamart-LT7089-kanvica-na-kavu-a-caj-Pava-1-l.jpg"
+  ],
+  "brandKey": "lamart",
+  "brandName": "Lamart",
+  "category": "rucna",
+  "subcategory": "rucna",
+  "subcategoryName": "Ručná príprava",
+  "price": 11.49,
+  "oldPrice": 13.49,
+  "discount": 15,
+  "currency": "EUR"
+ },
+ {
+  "id": "6e104f23eabd",
+  "shop": "4Home.sk",
+  "name": "Lamart LT7075 Moka kanvička Kaffe, nehrdz. oceľ, 4 šálky, M",
+  "affUrl": "https://go.dognet.com/?chid=pHNF5Pnw&url=https%3A%2F%2Fwww.4home.sk%2Flamart-lt7075-moka-kanvicka-kaffe%2C-nehrdz.-ocel%2C-4-salky%2F",
+  "images": [
+   "https://cdn.4home.cz/b4a62a9f-6e8e-4ae3-8c21-685ea001c8ff/1200x1200/Lamart-LT7075-Moka-kanvicka-Kaffe-nehrdz-ocel-4-salky.jpg"
+  ],
+  "brandKey": "lamart",
+  "brandName": "Lamart",
+  "category": "rucna",
+  "subcategory": "rucna",
+  "subcategoryName": "Ručná príprava",
+  "price": 14.49,
+  "oldPrice": 15.99,
+  "discount": 9,
+  "currency": "EUR"
+ },
+ {
+  "id": "5e3e447b04db",
+  "shop": "Coffeein.sk",
+  "name": "Hario V60 - sklenený dripper",
+  "affUrl": "https://go.dognet.com/?chid=pHNF5Pnw&url=https%3A%2F%2Fwww.coffeein.sk%2Fdetail%2F173%2Falternativny-kavovar-hario-v60-skleneny%2F",
+  "images": [
+   "https://www.coffeein.sk/images/products/173_1_alternativny-kavovar-hario-v60-skleneny_1713955330.jpg"
+  ],
+  "brandKey": "ine",
+  "brandName": "Iné",
+  "category": "rucna",
+  "subcategory": "rucna",
+  "subcategoryName": "Ručná príprava",
+  "price": 22.6,
+  "oldPrice": 22.6,
+  "discount": 0,
+  "currency": "EUR"
+ },
+ {
+  "id": "a0c5696a07a9",
+  "shop": "Coffeein.sk",
+  "name": "Šálka na espresso (50 ml) + podšálka",
+  "affUrl": "https://go.dognet.com/?chid=pHNF5Pnw&url=https%3A%2F%2Fwww.coffeein.sk%2Fdetail%2F145%2Fsalka-na-espresso-coffeein-50-ml-new-podsalka%2F",
+  "images": [
+   "https://www.coffeein.sk/images/products/145_1_salka-na-espresso-coffeein-50-ml-podsalka_1713181117.jpg"
+  ],
+  "brandKey": "ine",
+  "brandName": "Iné",
+  "category": "prislusenstvo",
+  "subcategory": "prislusenstvo",
+  "subcategoryName": "Príslušenstvo",
+  "price": 8.2,
+  "oldPrice": 8.2,
+  "discount": 0,
+  "currency": "EUR"
+ },
+ {
+  "id": "cf7f957da441",
+  "shop": "Coffeein.sk",
+  "name": "Šálka na cappuccino (200 ml) + podšálka",
+  "affUrl": "https://go.dognet.com/?chid=pHNF5Pnw&url=https%3A%2F%2Fwww.coffeein.sk%2Fdetail%2F146%2Fsalka-na-cappuccino-coffeein-160-ml-new-podsalka%2F",
+  "images": [
+   "https://www.coffeein.sk/images/products/146_2_salka-na-cappuccino-coffeein-180-ml-podsalka_1713181195.jpg"
+  ],
+  "brandKey": "ine",
+  "brandName": "Iné",
+  "category": "prislusenstvo",
+  "subcategory": "prislusenstvo",
+  "subcategoryName": "Príslušenstvo",
+  "price": 8.7,
+  "oldPrice": 8.7,
+  "discount": 0,
+  "currency": "EUR"
+ },
+ {
+  "id": "e3ffad468963",
+  "shop": "Coffeein.sk",
+  "name": "Filtre na Aeropress (350 ks)",
+  "affUrl": "https://go.dognet.com/?chid=pHNF5Pnw&url=https%3A%2F%2Fwww.coffeein.sk%2Fdetail%2F172%2Ffiltre-na-aeropress-350-ks%2F",
+  "images": [
+   "https://www.coffeein.sk/images/products/172_1_filtre-na-aeropress-350-ks_1741266577.jpg"
+  ],
+  "brandKey": "ine",
+  "brandName": "Iné",
+  "category": "prislusenstvo",
+  "subcategory": "prislusenstvo",
+  "subcategoryName": "Príslušenstvo",
+  "price": 7.3,
+  "oldPrice": 7.3,
+  "discount": 0,
+  "currency": "EUR"
+ },
+ {
+  "id": "33a4b8a77e00",
+  "shop": "Coffeein.sk",
+  "name": "Filtre Hario V60 - papierové (100 ks)",
+  "affUrl": "https://go.dognet.com/?chid=pHNF5Pnw&url=https%3A%2F%2Fwww.coffeein.sk%2Fdetail%2F177%2Fpapierove-filtre-hario-v60-02-100-ks%2F",
+  "images": [
+   "https://www.coffeein.sk/images/products/177_1_papierove-filtre-hario-v60-02-100-ks_1701851741.jpg"
+  ],
+  "brandKey": "ine",
+  "brandName": "Iné",
+  "category": "prislusenstvo",
+  "subcategory": "prislusenstvo",
+  "subcategoryName": "Príslušenstvo",
+  "price": 6.2,
+  "oldPrice": 6.2,
+  "discount": 0,
+  "currency": "EUR"
+ },
+ {
+  "id": "d5b57a98cf1e",
+  "shop": "Coffeein.sk",
+  "name": "Chemex - 6-šálkový + 200 g kávy ako DARČEK",
+  "affUrl": "https://go.dognet.com/?chid=pHNF5Pnw&url=https%3A%2F%2Fwww.coffeein.sk%2Fdetail%2F251%2Fchemex-6-salkovy-200-g-zrnkovej-kavy-ako-darcek%2F",
+  "images": [
+   "https://www.coffeein.sk/images/products/251_1_chemex-6-salkovy-200g-kavy-ako-darcek_1459237613.jpg"
+  ],
+  "brandKey": "ine",
+  "brandName": "Iné",
+  "category": "prislusenstvo",
+  "subcategory": "prislusenstvo",
+  "subcategoryName": "Príslušenstvo",
+  "price": 60.9,
+  "oldPrice": 60.9,
+  "discount": 0,
+  "currency": "EUR"
+ }
+]
