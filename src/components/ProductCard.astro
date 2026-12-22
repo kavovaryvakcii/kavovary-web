@@ -1,7 +1,7 @@
 ---
 import type { Product } from '../lib/products';
 import { CATEGORY_ICONS } from '../lib/products';
-import { formatPrice } from '../lib/format';
+import { discountBadge, formatPrice } from '../lib/format';
 import { productUrl } from '../lib/catalog';
 import { activityOf, formatAvg, ratingOf, starsText, trackAttrs } from '../lib/stats';
 
@@ -19,10 +19,7 @@ const image = p.images[0];
 const href = productUrl(p);
 const activity = activityOf(p);
 const rating = ratingOf(p);
-// Odznak: zľava a úspora v jednom („−25 % · −40 €“); úspora od 10 € bez centov
-const saved = p.oldPrice > p.price ? p.oldPrice - p.price : 0;
-const savedText = saved >= 10 ? `${Math.round(saved)} €` : saved.toFixed(2).replace('.', ',') + ' €';
-const badge = p.discount > 0 ? `−${p.discount} %${saved > 0 ? ` · −${savedText}` : ''}` : null;
+const badge = discountBadge(p);
 ---
 <article
     class="card"

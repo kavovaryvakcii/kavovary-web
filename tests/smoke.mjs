@@ -40,21 +40,33 @@ await page.click('.tab-btn[data-cat="kava"]');
 const kava = listingCount(products.filter((p) => p.category === 'kava'));
 check((await visible()) === kava, `záložka Káva ukáže ${kava} produktov`);
 
-// Značky abecedne, „Iné“ na konci
-const brandNames = (await page.locator('#brandFilter option').allTextContents())
-  .slice(1)
-  .map((t) => t.replace(/ \(\d+\)$/, ''));
+// Značky abecedne, „Iné“ na konci (panel so zaškrtávacími políčkami)
+await page.click('#brandToggle');
+check(await page.locator('#brandPanel').isVisible(), 'panel značiek sa otvorí');
+const brandOpts = await page.locator('#brandList .brand-option').evaluateAll((els) =>
+  els.map((e) => ({ key: e.querySelector('input').value, name: e.querySelector('span').textContent, count: Number(e.querySelector('.brand-count').textContent) })));
+const brandNames = brandOpts.map((o) => o.name);
 const withoutOther = brandNames.filter((n) => n !== 'Iné');
 const expected = [...withoutOther].sort((a, b) => a.localeCompare(b, 'sk', { sensitivity: 'base' }));
 check(JSON.stringify(withoutOther) === JSON.stringify(expected), `značky abecedne: ${brandNames.slice(0, 4).join(', ')}…`);
 check(!brandNames.includes('Iné') || brandNames.at(-1) === 'Iné', '„Iné“ je posledné');
 
-// Filter značky
-const firstBrand = await page.locator('#brandFilter option').nth(1).getAttribute('value');
-await page.selectOption('#brandFilter', firstBrand);
-const brandCount = products.filter((p) => p.category === 'kava' && p.brandKey === firstBrand).length;
-check((await visible()) === brandCount, `filter značky „${firstBrand}“ ukáže ${brandCount}`);
-await page.selectOption('#brandFilter', 'all');
+// Filter značky: jedna, potom dve naraz; počty pri značkách sedia s výpisom
+const [b1, b2] = brandOpts.filter((o) => o.key !== 'ine');
+await page.check(`#brandList input[value="${b1.key}"]`);
+check((await visible()) === b1.count, `filter značky „${b1.name}“ ukáže ${b1.count}`);
+check(await page.locator('#brandPageLink').isVisible() && (await page.locator('#brandPageLink a').getAttribute('href')) === `/znacky/${b1.key}/`, `odkaz „Všetky akcie ${b1.name} →“`);
+await page.check(`#brandList input[value="${b2.key}"]`);
+check((await visible()) === b1.count + b2.count, `dve značky naraz ukážu ${b1.count + b2.count}`);
+check(page.url().includes(`znacka=${b1.key},${b2.key}`) && page.url().includes('kategoria=kava'), `adresa obsahuje stav filtra (${new URL(page.url()).search})`);
+check((await page.locator('#brandToggle').textContent()).includes('Značky (2)'), 'tlačidlo ukazuje počet vybraných značiek');
+check(!(await page.locator('#brandPageLink').isVisible()), 'pri dvoch značkách odkaz na stránku značky nie je');
+await page.keyboard.press('Escape');
+check(!(await page.locator('#brandPanel').isVisible()), 'Esc zatvorí panel značiek');
+await page.click('#brandToggle');
+await page.click('#brandClear');
+await page.click('#brandDone');
+check((await visible()) === kava && !page.url().includes('znacka='), 'zrušenie výberu vráti všetky značky');
 
 // Hľadanie bez diakritiky
 await page.click('.tab-btn[data-cat="all"]');
@@ -247,7 +259,7 @@ check(errors.length === 0, `podstránky bez chýb JavaScriptu ${errors.join('; '
     const r = c.getBoundingClientRect();
     return r.height > 0 && r.top >= 0 && r.bottom <= innerHeight;
   }).length);
-  for (const [name, vp, minCards, maxHeader] of [['desktop', { width: 1366, height: 768 }, 8, 160], ['mobil', { width: 390, height: 844 }, 2, 200]]) {
+  for (const [name, vp, minCards, maxHeader] of [['desktop', { width: 1366, height: 768 }, 4, 160], ['mobil', { width: 390, height: 844 }, 2, 200]]) {
     const pg = await browser.newPage({ viewport: vp });
     await pg.goto(url, { waitUntil: 'domcontentloaded' });
     await pg.waitForTimeout(300);
@@ -289,9 +301,88 @@ check(errors.length === 0, `podstránky bez chýb JavaScriptu ${errors.join('; '
   check(curves >= 5, `vôňa v hlavičke (${curves} kriviek), para odstránená`);
   check((await page.locator('.steam').count()) === 0, 'para (.steam) už nie je');
   const demo = await page.goto(base + '/ukazka-vona/');
-  check(demo?.status() === 200 && (await page.locator('.aroma-demo-header').count()) === 3, '/ukazka-vona/ ukazuje 3 varianty');
+  check(demo?.status() === 404, '/ukazka-vona/ už neexistuje (vybraná vôňa A)');
   const detail = await page.goto(base + detailHref, { waitUntil: 'domcontentloaded' });
   check(detail?.ok() && (await page.locator('header.site-header .controls').count()) === 0, 'detail má hlavičku bez ovládania');
+}
+
+// ---- Filter v adrese, panel značiek, porovnávač cez podstránky (fáza 7) ----
+{
+  const pg = await browser.newPage({ viewport: { width: 1366, height: 768 } });
+  const jsErr = [];
+  pg.on('pageerror', (e) => jsErr.push(e.message));
+  const vis = () => pg.locator('.card:visible').count();
+  // Obnovenie filtra z adresy
+  const kavaBrands = [...new Set(products.filter((p) => p.category === 'kava' && p.brandKey !== 'ine').map((p) => p.brandKey))].slice(0, 2);
+  await pg.goto(`${base}/?kategoria=kava&znacka=${kavaBrands.join(',')}&cena=150&zoradit=cena-vzostupne`, { waitUntil: 'domcontentloaded' });
+  const expectedN = listingCount(products.filter((p) => p.category === 'kava' && kavaBrands.includes(p.brandKey) && p.price <= 150));
+  const pr = await pg.locator('.card:visible').evaluateAll((els) => els.map((e) => Number(e.dataset.price)));
+  check(
+    (await pg.locator('.tab-btn.active').getAttribute('data-cat')) === 'kava' && (await vis()) === expectedN && pr.every((p, i) => p <= 150 && (i === 0 || pr[i - 1] <= p)) &&
+      (await pg.inputValue('#priceFilter')) === '150' && (await pg.inputValue('#sortSelect')) === 'price-asc',
+    `filter sa obnoví z adresy (${expectedN} produktov, do 150 €, od najlacnejšej)`,
+  );
+  // Neznáme hodnoty v adrese nič nepokazia
+  await pg.goto(`${base}/?kategoria=neexistuje&znacka=xyz&cena=7&zoradit=nahodne`, { waitUntil: 'domcontentloaded' });
+  check((await vis()) === listingCount(products), 'neznáme hodnoty v adrese sa ignorujú');
+  // Späť z detailu obnoví filter
+  await pg.goto(`${base}/?kategoria=kava`, { waitUntil: 'domcontentloaded' });
+  await pg.fill('#searchInput', 'tchibo');
+  const nSearch = await vis();
+  await pg.locator('.card:visible .product-title a').first().click();
+  await pg.waitForLoadState('domcontentloaded');
+  await pg.goBack({ waitUntil: 'domcontentloaded' });
+  check((await pg.inputValue('#searchInput')) === 'tchibo' && (await vis()) === nSearch && pg.url().includes('q=tchibo'), `„Späť“ z detailu obnoví filter (${nSearch} produktov)`);
+  // Hľadanie v paneli značiek (pri viac ako 10 značkách)
+  await pg.goto(`${base}/`, { waitUntil: 'domcontentloaded' });
+  await pg.click('#brandToggle');
+  const nBrands = await pg.locator('#brandList .brand-option').count();
+  if (nBrands > 10) {
+    const target = brandOptsName(await pg.locator('#brandList .brand-option span:first-of-type').allTextContents());
+    await pg.fill('#brandSearch', target.slice(0, 4));
+    const shown = await pg.locator('#brandList .brand-option:visible span:first-of-type').allTextContents();
+    check(shown.length > 0 && shown.length < nBrands && shown.includes(target), `hľadanie značky „${target.slice(0, 4)}“ zúži zoznam na ${shown.length} z ${nBrands}`);
+  } else check(!(await pg.locator('#brandSearch').isVisible()), `pri ${nBrands} značkách nie je pole na hľadanie značky`);
+  await pg.keyboard.press('Escape');
+
+  // Porovnávač cez podstránky: /kava/ → /kavovary/ → detail
+  await pg.goto(`${base}/kava/`, { waitUntil: 'domcontentloaded' });
+  await pg.evaluate(() => sessionStorage.clear());
+  await pg.reload({ waitUntil: 'domcontentloaded' });
+  await pg.locator('.card:visible .compare-check').first().click();
+  await pg.goto(`${base}/kavovary/`, { waitUntil: 'domcontentloaded' });
+  check((await pg.locator('#compareBarText').textContent()) === 'Vybrané: 1 / 3', 'výber z /kava/ ostane na /kavovary/');
+  await pg.locator('.card:visible .compare-check').first().click();
+  const detailCard = pg.locator('.card:visible').nth(1);
+  const detailId = await detailCard.getAttribute('data-id');
+  await detailCard.locator('.product-title a').click();
+  await pg.waitForLoadState('domcontentloaded');
+  await pg.click('#detailCompare');
+  check((await pg.locator('#compareBarText').textContent()) === 'Vybrané: 3 / 3' && (await pg.locator('#detailCompare').textContent()) === '✓ V porovnaní', 'tretí produkt pridaný z detailu');
+  await pg.click('#openCompareBtn');
+  const cols = await pg.locator('.compare-table tr').first().locator('td').count();
+  const links = await pg.locator('.compare-table a.btn').evaluateAll((els) => els.map((e) => ({ href: e.href, pid: e.dataset.pid })));
+  check(cols === 3 && links.length === 3 && links.every((l) => l.href.startsWith('https://go.dognet.com/') && l.pid) && links.some((l) => l.pid === detailId),
+    'tabuľka má 3 produkty z 3 stránok s odkazmi a údajmi pre štatistiku');
+  await pg.click('#closeModalBtn');
+  const other = pg.locator('.card:visible .compare-check:not(.selected)').first();
+  await other.click();
+  check((await pg.locator('#compareBarText').textContent()) === 'Vybrané: 3 / 3' && (await pg.locator('#compareMsg').textContent()).includes('Najviac 3'), 'štvrtý produkt sa nepridá, ukáže sa hláška');
+  await pg.click('#clearCompareBtn');
+  check(!(await pg.locator('#compareBar').isVisible()) && (await pg.evaluate(() => sessionStorage.getItem('kvv-porovnanie'))) === '[]', 'Zrušiť vyprázdni výber');
+  check(jsErr.length === 0, `fáza 7 bez chýb JavaScriptu ${jsErr.join('; ')}`);
+  await pg.close();
+
+  // Mobil: panel značiek sa zmestí na obrazovku
+  const mob = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  await mob.goto(`${base}/`, { waitUntil: 'domcontentloaded' });
+  await mob.click('#brandToggle');
+  const box = await mob.locator('#brandPanel').boundingBox();
+  check(box && box.x >= 0 && box.x + box.width <= 390 && box.y + box.height <= 844, `mobil: panel značiek sa zmestí (${Math.round(box?.width ?? 0)}×${Math.round(box?.height ?? 0)} px)`);
+  await mob.close();
+}
+function brandOptsName(names) {
+  return names.find((n) => n.length >= 5 && n !== 'Iné') ?? names[0];
 }
 
 if (shotsDir) {

@@ -1,18 +1,18 @@
 <div class="compare-bar" id="compareBar">
     <div class="compare-bar-inner">
-        <span id="compareBarText">Vybrané na porovnanie: 0</span>
+        <span><span id="compareBarText">Vybrané: 0 / 3</span> <span class="compare-msg" id="compareMsg" role="status"></span></span>
         <div style="display:flex;gap:0.5rem;">
-            <button class="btn-compare-clear" id="clearCompareBtn">Zrušiť</button>
-            <button class="btn-compare-open" id="openCompareBtn">Porovnať vedľa seba</button>
+            <button type="button" class="btn-compare-clear" id="clearCompareBtn">Zrušiť</button>
+            <button type="button" class="btn-compare-open" id="openCompareBtn">Porovnať vedľa seba</button>
         </div>
     </div>
 </div>
 
 <div class="modal-backdrop" id="compareModal">
-    <div class="modal">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="compareTitle">
         <div class="modal-header">
-            <h2>Porovnanie vybraných ponúk</h2>
-            <button class="modal-close" id="closeModalBtn" aria-label="Zavrieť">✕</button>
+            <h2 id="compareTitle">Porovnanie vybraných ponúk</h2>
+            <button type="button" class="modal-close" id="closeModalBtn" aria-label="Zavrieť">✕</button>
         </div>
         <div id="compareTableWrap"></div>
     </div>
