@@ -1,0 +1,39 @@
+---
+// Vôňa kávy v hlavičke: tenké vlnovky pomaly stúpajú, vlnia sa zo strany na stranu a rozplývajú sa.
+// Iba CSS a SVG (animuje sa transform, opacity a stroke-dashoffset), pri „obmedziť pohyb“ stoja.
+import { AROMA_VARIANT } from '../../config/site';
+
+export type AromaVariant = 'jemna' | 'vyrazna' | 'pomala';
+interface Props {
+  variant?: AromaVariant;
+}
+const { variant = AROMA_VARIANT } = Astro.props;
+
+// [vľavo %, trvanie stúpania s, oneskorenie s, vlnenie px, trvanie vlnenia s, hrúbka]
+// Hustejšie vľavo okolo názvu webu.
+const BASE: [number, number, number, number, number, number][] = [
+  [3, 15, -2, 14, 5.5, 1.2], [9, 17, -9, 18, 6.8, 1], [15, 14, -5, 12, 5.1, 1.4],
+  [23, 18, -12, 16, 7.3, 1.1], [38, 16, -7, 20, 6.1, 1], [62, 19, -14, 15, 7.9, 1.2],
+  [80, 15, -4, 18, 6.4, 1], [93, 17, -11, 13, 5.8, 1.3],
+];
+const CONFIG = {
+  jemna: { count: 6, speed: 1, opacity: 0.28 },
+  vyrazna: { count: 8, speed: 0.85, opacity: 0.45 },
+  pomala: { count: 6, speed: 1.45, opacity: 0.3 },
+}[variant];
+const curves = (variant === 'vyrazna' ? BASE : BASE.filter((_, i) => i !== 4 && i !== 7)).slice(0, CONFIG.count);
+// Dlhá vlnovka zdola nahor (šírka 40, výška 140)
+const PATH = 'M20 140 C 6 122, 34 106, 20 88 S 6 52, 20 36 S 34 8, 22 0';
+---
+<div class:list={['aroma', `aroma-${variant}`]} aria-hidden="true" style={`--aroma-opacity:${CONFIG.opacity}`}>
+    {curves.map(([x, t, d, dx, s, w]) => (
+        <span
+            class="aroma-rise"
+            style={`left:${x}%;--t:${(t * CONFIG.speed).toFixed(1)}s;--d:${(d * CONFIG.speed).toFixed(1)}s;--dx:${dx}px;--s:${(s * CONFIG.speed).toFixed(1)}s`}
+        >
+            <svg class="aroma-sway" viewBox="0 0 40 140" width="40" height="140" focusable="false">
+                <path d={PATH} stroke-width={w} />
+            </svg>
+        </span>
+    ))}
+</div>

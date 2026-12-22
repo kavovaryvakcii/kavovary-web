@@ -67,17 +67,6 @@ export function initFilters(): void {
   }
 
   for (const card of cards) {
-    const newPrice = parseFloat(card.dataset.price ?? '0');
-    const oldPriceEl = card.querySelector('.price-old');
-    const oldPrice = oldPriceEl ? parseFloat(oldPriceEl.textContent ?? '') : newPrice;
-
-    if (oldPrice > newPrice) {
-      const saveDiv = document.createElement('div');
-      saveDiv.className = 'save-tag';
-      saveDiv.textContent = `✓ Ušetríte ${(oldPrice - newPrice).toFixed(2).replace('.', ',')} €`;
-      card.querySelector('.price-box')?.after(saveDiv);
-    }
-
     const cmpBtn = document.createElement('button');
     cmpBtn.type = 'button';
     cmpBtn.className = 'compare-check';

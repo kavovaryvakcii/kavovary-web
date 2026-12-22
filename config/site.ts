@@ -19,3 +19,6 @@ export const MIN_SHOWN = 3;
  * v Dognete dal priradiť ku konkrétnemu produktu. null = vypnuté, kým majiteľ neoverí názov v Dognete.
  */
 export const DOGNET_SUBID_PARAM: string | null = null;
+
+/** Variant vône v hlavičke (ukážka všetkých na UAT: /ukazka-vona/). */
+export const AROMA_VARIANT: 'jemna' | 'vyrazna' | 'pomala' = 'jemna';

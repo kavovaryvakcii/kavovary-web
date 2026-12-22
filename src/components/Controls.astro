@@ -8,8 +8,10 @@ interface Props {
   products?: Product[];
   /** Záložky a výber podkategórie; na stránke jednej kategórie sú vypnuté (podkategórie sú tam odkazy). */
   showTabs?: boolean;
+  /** Odkazy na podstránky (podkategórie, značky) namiesto záložiek */
+  links?: { label: string; href: string; count?: number; active?: boolean }[];
 }
-const { products = allProducts, showTabs = true } = Astro.props;
+const { products = allProducts, showTabs = true, links = [] } = Astro.props;
 const presentTabs = new Set(products.map((p) => p.category));
 
 // Výber podkategórie: pre každú záložku „Všetky …“, potom neprázdne podkategórie abecedne, „Ostatné“ na konci.
@@ -24,33 +26,43 @@ const subOptions = !showTabs ? [] : TABS.flatMap((t) => [
   ),
 ]);
 ---
-<section class="controls" aria-label="Filtrovanie ponúk">
-    {showTabs ? (
-    <div class="tabs" id="categoryTabs">
-        <button class="tab-btn active" data-cat="all">Všetko</button>
-        {presentTabs.has('kavovary') ? <button class="tab-btn" data-cat="kavovary">☕ Kávovary</button> : null}
-        {presentTabs.has('kava') ? <button class="tab-btn" data-cat="kava">🫘 Káva</button> : null}
-        {presentTabs.has('rucna') ? <button class="tab-btn" data-cat="rucna">🫖 Ručná príprava</button> : null}
-        {presentTabs.has('prislusenstvo') ? <button class="tab-btn" data-cat="prislusenstvo">🛠️ Príslušenstvo</button> : null}
-    </div>
-    ) : null}
-    <div class="search-sort">
-        <select id="subTypeFilter" class="sort-select" aria-label="Podkategória" style="display:none;">
+<div class="container controls" role="search" aria-label="Filtrovanie ponúk">
+    <div class="controls-row controls-filters">
+        <select id="subTypeFilter" class="ctl" aria-label="Podkategória" style="display:none;">
             {subOptions.map((o) => <option value={o.key} data-tab={o.tab}>{o.label}</option>)}
         </select>
-        <select id="brandFilter" class="sort-select" aria-label="Značka"><option value="all">Všetky značky</option></select>
-        <input type="text" id="searchInput" class="search-input" placeholder="Hľadať značku alebo názov...">
-        <select id="priceFilter" class="sort-select" aria-label="Cenový limit">
+        <select id="brandFilter" class="ctl" aria-label="Značka"><option value="all">Všetky značky</option></select>
+        <select id="priceFilter" class="ctl" aria-label="Cenový limit">
             <option value="99999">Všetky ceny</option>
             <option value="30">Do 30 €</option>
             <option value="150">Do 150 €</option>
             <option value="400">Do 400 €</option>
             <option value="800">Do 800 €</option>
         </select>
-        <select id="sortSelect" class="sort-select" aria-label="Zoradiť podľa">
+        <select id="sortSelect" class="ctl" aria-label="Zoradiť podľa">
             <option value="discount-desc">Najväčšia zľava (%)</option>
             <option value="price-asc">Cena: od najlacnejšej</option>
             <option value="price-desc">Cena: od najdrahšej</option>
         </select>
     </div>
-</section>
+    <div class="controls-row controls-bar">
+        {showTabs ? (
+            <div class="tabs" id="categoryTabs">
+                <button class="tab-btn active" data-cat="all">Všetko</button>
+                {presentTabs.has('kavovary') ? <button class="tab-btn" data-cat="kavovary">☕ Kávovary</button> : null}
+                {presentTabs.has('kava') ? <button class="tab-btn" data-cat="kava">🫘 Káva</button> : null}
+                {presentTabs.has('rucna') ? <button class="tab-btn" data-cat="rucna">🫖 Ručná príprava</button> : null}
+                {presentTabs.has('prislusenstvo') ? <button class="tab-btn" data-cat="prislusenstvo">🛠️ Príslušenstvo</button> : null}
+            </div>
+        ) : links.length ? (
+            <nav class="tabs chip-links" aria-label="Podstránky">
+                {links.map((l) => (
+                    <a href={l.href} class:list={['chip', { active: l.active }]} aria-current={l.active ? 'page' : undefined}>
+                        {l.label}{l.count !== undefined ? <span class="chip-count">{l.count}</span> : null}
+                    </a>
+                ))}
+            </nav>
+        ) : <div class="tabs"></div>}
+        <input type="search" id="searchInput" class="ctl search-input" placeholder="Hľadať značku alebo názov…" aria-label="Hľadať na tejto stránke">
+    </div>
+</div>

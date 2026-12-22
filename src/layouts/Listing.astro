@@ -27,22 +27,13 @@ const { title, description, heading, intro, breadcrumbs, links = [], products, s
 const items = catalog.listing(products);
 ---
 <Base title={title} description={description}>
-    <Header />
+    <Header>
+        <Controls products={products} showTabs={showTabs} links={links} />
+    </Header>
     <main class="container">
         <Breadcrumbs items={breadcrumbs} />
         <h1 class="page-title">{heading}</h1>
         {intro ? <p class="page-intro">{intro}</p> : null}
-        {links.length ? (
-            <nav class="chip-links" aria-label="Podstránky">
-                {links.map((l) => (
-                    <a href={l.href} class:list={['chip', { active: l.active }]} aria-current={l.active ? 'page' : undefined}>
-                        {l.label}{l.count !== undefined ? <span class="chip-count">{l.count}</span> : null}
-                    </a>
-                ))}
-            </nav>
-        ) : null}
-        <Controls products={products} showTabs={showTabs} />
-        <div class="results-info" id="resultsCount"></div>
         <div class="grid" id="productsGrid">
             {items.map((i) => <ProductCard product={i.product} moreVariants={i.moreVariants} shopCount={i.shopCount} />)}
         </div>

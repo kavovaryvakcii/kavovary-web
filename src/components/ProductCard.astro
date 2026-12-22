@@ -19,6 +19,10 @@ const image = p.images[0];
 const href = productUrl(p);
 const activity = activityOf(p);
 const rating = ratingOf(p);
+// Odznak: zľava a úspora v jednom („−25 % · −40 €“); úspora od 10 € bez centov
+const saved = p.oldPrice > p.price ? p.oldPrice - p.price : 0;
+const savedText = saved >= 10 ? `${Math.round(saved)} €` : saved.toFixed(2).replace('.', ',') + ' €';
+const badge = p.discount > 0 ? `−${p.discount} %${saved > 0 ? ` · −${savedText}` : ''}` : null;
 ---
 <article
     class="card"
@@ -32,7 +36,7 @@ const rating = ratingOf(p);
     data-discount={p.discount}
 >
     <div class="card-img-wrap">
-        {p.discount > 0 ? <span class="badge">-{p.discount} %</span> : null}
+        {badge ? <span class="badge">{badge}</span> : null}
         <a href={href} class="card-img-link" tabindex="-1" aria-hidden="true">
             {image
                 ? <img src={image} alt={p.name} class="card-img" loading="lazy">
@@ -42,13 +46,13 @@ const rating = ratingOf(p);
     <div class="card-body">
         <div class="shop-name">{p.shop} • {p.subcategoryName}</div>
         <h2 class="product-title"><a href={href}>{p.name}</a></h2>
-        {rating ? (
-            <div class="card-rating" title={`Priemer ${formatAvg(rating.avg)} z 5 (${rating.count}× hodnotené návštevníkmi)`}>
-                <span class="stars" aria-hidden="true">{starsText(rating.avg)}</span> {formatAvg(rating.avg)} <span class="rating-count">({rating.count})</span>
-            </div>
-        ) : null}
-        {moreVariants > 0 || shopCount > 1 || activity ? (
-            <div class="card-tags">
+        {rating || moreVariants > 0 || shopCount > 1 || activity ? (
+            <div class="card-meta">
+                {rating ? (
+                    <span class="card-rating" title={`Priemer ${formatAvg(rating.avg)} z 5 (${rating.count}× hodnotené návštevníkmi)`}>
+                        <span class="stars" aria-hidden="true">{starsText(rating.avg)}</span> {formatAvg(rating.avg)} <span class="rating-count">({rating.count})</span>
+                    </span>
+                ) : null}
                 {moreVariants > 0 ? <span class="card-tag">+{moreVariants} {moreVariants === 1 ? 'variant' : moreVariants < 5 ? 'varianty' : 'variantov'}</span> : null}
                 {shopCount > 1 ? <span class="card-tag">v {shopCount} obchodoch</span> : null}
                 {activity ? <span class="card-tag card-tag-hot" title={activity.long}>{activity.short}</span> : null}
@@ -59,7 +63,7 @@ const rating = ratingOf(p);
                 <span class="price-new">{formatPrice(p.price)}</span>
                 {p.oldPrice > p.price ? <span class="price-old">{formatPrice(p.oldPrice)}</span> : null}
             </div>
-            <a href={p.affUrl} target="_blank" rel="nofollow sponsored" class="btn" {...trackAttrs(p)}>Pozrieť akciu v obchode →</a>
+            <a href={p.affUrl} target="_blank" rel="nofollow sponsored" class="btn btn-shop" {...trackAttrs(p)}>Do obchodu →</a>
         </div>
     </div>
 </article>
