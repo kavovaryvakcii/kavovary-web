@@ -195,6 +195,48 @@ if (statsUrl) {
   }
   const low = Object.entries(stats.clicks).find(([, n]) => n < 3);
   if (low) check((await page.goto(url).then(() => page.locator(`.card[data-id="${low[0]}"] .card-tag-hot`).count())) === 0, 'menej ako 3 prechody sa nezobrazujú');
+  // Hodnotenia (5D)
+  const rated = Object.entries(stats.ratings ?? {}).find(([, r]) => r.reviews?.length);
+  if (rated) {
+    const [key, r] = rated;
+    // rovnaký kľúč ako src/lib/stats.ts ratingKey: EAN (8–14 číslic), inak ID
+    const rk = (x) => {
+      const ean = (x.ean ?? '').replace(/\D/g, '').replace(/^0+/, '');
+      return ean.length >= 8 && ean.length <= 14 ? `ean:${ean}` : x.id;
+    };
+    const p = products.find((x) => rk(x) === key);
+    if (p) {
+      await page.goto(url, { waitUntil: 'domcontentloaded' });
+      const card = page.locator(`.card[data-id="${p.id}"]`);
+      if (await card.count()) check((await card.locator('.card-rating').count()) === 1, 'karta ukazuje hviezdičky');
+      await page.goto(base + (await card.locator('.product-title a').getAttribute('href').catch(() => null) ?? '/'), { waitUntil: 'domcontentloaded' });
+      check((await page.locator('.rating-summary').textContent())?.includes(`(${r.count} `), `detail ukazuje ${r.count} hodnotení`);
+      check((await page.locator('.review-list li').count()) === r.reviews.length, 'detail ukazuje schválené texty');
+      check((await page.locator('.rating-note').textContent())?.includes('nie sú overené nákupom'), 'poznámka o neoverených hodnoteniach');
+    }
+  }
+  // Odoslanie hodnotenia z detailu
+  const ratingBeacons = [];
+  await page.route(statsUrl + '*', (r) => {
+    if (r.request().method() === 'POST') ratingBeacons.push(JSON.parse(r.request().postData() ?? '{}'));
+    return r.fulfill({ status: 200, body: 'ok' });
+  });
+  await page.goto(url, { waitUntil: 'domcontentloaded' });
+  await page.goto(base + (await page.locator('.card .product-title a').nth(3).getAttribute('href')), { waitUntil: 'domcontentloaded' });
+  await page.evaluate(() => localStorage.clear());
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await page.click('.rating-form button[type=submit]');
+  check((await page.locator('.rating-status').textContent())?.includes('Vyberte'), 'bez hviezdičiek sa neodošle');
+  await page.click('label[for="star-4"]');
+  await page.fill('#rating-text', 'Skúšobné hodnotenie');
+  await page.click('.rating-form button[type=submit]');
+  await page.waitForTimeout(500);
+  const rb = ratingBeacons.find((b) => b.type === 'rating');
+  check(rb?.stars === 4 && rb?.text === 'Skúšobné hodnotenie' && /^[0-9a-f]{12}$/.test(rb?.id) && !!rb?.key && rb?.website === '', 'hodnotenie odoslané so správnymi údajmi');
+  check(await page.locator('.rating-done').isVisible(), 'poďakovanie po odoslaní');
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  check(!(await page.locator('.rating-form').isVisible()) && (await page.locator('.rating-done').isVisible()), 'druhé hodnotenie toho istého produktu sa neponúkne');
+  if (shotsDir) await page.screenshot({ path: `${shotsDir}/hodnotenie.png`, fullPage: true });
 } else console.log('--  web nemá adresu štatistiky, kontrola prechodov preskočená');
 
 check(errors.length === 0, `podstránky bez chýb JavaScriptu ${errors.join('; ')}`);

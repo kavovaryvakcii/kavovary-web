@@ -42,6 +42,60 @@ function countById(rows, dateCol, idCol, now, days) {
   return out;
 }
 
+/** Kľúč produktu pre hodnotenia: EAN (rovnaký produkt v rôznych obchodoch) alebo ID ponuky. */
+var RATING_KEY = /^(ean:\d{8,14}|[0-9a-f]{12})$/;
+var MAX_TEXT = 500;
+
+/** Overí hodnotenie poslané z webu; vráti riadok do hárka „Hodnotenia“ alebo null. */
+function ratingRow(data, now) {
+  if (!data || data.type !== 'rating') return null;
+  if (data.website) return null; // pole proti robotom – človek ho nevidí a nevyplní
+  var id = String(data.id || '');
+  var key = String(data.key || '');
+  var stars = Number(data.stars);
+  if (!/^[0-9a-f]{12}$/.test(id) || !RATING_KEY.test(key)) return null;
+  if (!(stars >= 1 && stars <= 5 && Math.round(stars) === stars)) return null;
+  var text = String(data.text == null ? '' : data.text).replace(/[\u0000-\u0008\u000b-\u001f]/g, ' ').trim().slice(0, MAX_TEXT);
+  return [now, id, key, stars, text, false, cut(data.name, 200), cut(data.page, 200)];
+}
+
+/**
+ * Súhrn hodnotení pre web. rows = hárok „Hodnotenia“ [čas, id, kľúč, hviezdičky, text, schválené, produkt, stránka].
+ * Hviezdičky sa započítajú hneď (alebo až po schválení, ak starsNeedApproval), text len po schválení.
+ */
+function ratingsSummary(rows, starsNeedApproval) {
+  var out = {};
+  for (var i = 0; i < rows.length; i++) {
+    var r = rows[i];
+    var key = String(r[2] || '').trim();
+    var stars = Number(r[3]);
+    var approved = r[5] === true || String(r[5]).toUpperCase() === 'TRUE';
+    if (!RATING_KEY.test(key) || !(stars >= 1 && stars <= 5)) continue;
+    if (starsNeedApproval && !approved) continue;
+    var e = out[key] || (out[key] = { count: 0, sum: 0, reviews: [] });
+    e.count++;
+    e.sum += Math.round(stars);
+    var text = String(r[4] || '').trim();
+    var d = toDate(r[0]);
+    if (approved && text) e.reviews.push({ stars: Math.round(stars), text: text.slice(0, MAX_TEXT), date: d ? d.toISOString().slice(0, 10) : '' });
+  }
+  Object.keys(out).forEach(function (k) {
+    out[k].reviews.sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : 0; });
+    out[k].reviews = out[k].reviews.slice(0, 20);
+  });
+  return out;
+}
+
+/** Počet hodnotení s textom, ktoré čakajú na schválenie. */
+function pendingReviews(rows) {
+  var n = 0;
+  for (var i = 0; i < rows.length; i++) {
+    var approved = rows[i][5] === true || String(rows[i][5]).toUpperCase() === 'TRUE';
+    if (!approved && String(rows[i][4] || '').trim()) n++;
+  }
+  return n;
+}
+
 /**
  * Prehľad pre hárok „Prehľad“ (počíta skript, nie vzorce – nezáleží na jazyku tabuľky).
  * clicks = riadky hárka „Prechody“ [čas, id, obchod, produkt, cena, zľava, stránka],
@@ -104,4 +158,4 @@ function num(v) {
   return isFinite(n) ? n : null;
 }
 
-if (typeof module !== 'undefined') module.exports = { clickRow: clickRow, countById: countById, overview: overview };
+if (typeof module !== 'undefined') module.exports = { clickRow: clickRow, countById: countById, overview: overview, ratingRow: ratingRow, ratingsSummary: ratingsSummary, pendingReviews: pendingReviews };

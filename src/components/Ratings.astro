@@ -1,0 +1,63 @@
+---
+// Hodnotenia návštevníkov na detaile produktu: priemer, schválené texty, formulár (fáza 5D).
+import { STATS_URL } from '../../config/site';
+import type { Product } from '../lib/products';
+import { formatAvg, plural, ratingKey, ratingOf, starsText } from '../lib/stats';
+
+interface Props {
+  product: Product;
+  /** Skončená akcia: hodnotenia sa ukážu, formulár nie */
+  ended?: boolean;
+}
+const { product: p, ended = false } = Astro.props;
+const rating = ratingOf(p);
+const showForm = !!STATS_URL && !ended;
+const formatDate = (d: string) => (d ? d.split('-').reverse().join('.') : '');
+---
+<section class="detail-section ratings" id="hodnotenia" data-pagefind-ignore="all">
+    <h2>Hodnotenia návštevníkov</h2>
+    {rating ? (
+        <div class="rating-summary">
+            <span class="stars stars-big" aria-hidden="true">{starsText(rating.avg)}</span>
+            <strong>{formatAvg(rating.avg)}</strong> z 5
+            <span class="rating-count">({rating.count} {plural(rating.count, 'hodnotenie', 'hodnotenia', 'hodnotení')})</span>
+        </div>
+    ) : <p class="rating-empty">Produkt zatiaľ nikto nehodnotil.</p>}
+
+    {rating?.reviews.length ? (
+        <ul class="review-list">
+            {rating.reviews.map((r) => (
+                <li>
+                    <div class="review-head"><span class="stars" aria-label={`${r.stars} z 5`}>{starsText(r.stars)}</span> <time datetime={r.date}>{formatDate(r.date)}</time></div>
+                    <p>{r.text}</p>
+                </li>
+            ))}
+        </ul>
+    ) : null}
+
+    <p class="rating-note">Hodnotenia pochádzajú od návštevníkov webu a nie sú overené nákupom. Texty zverejňujeme po kontrole.</p>
+
+    {showForm ? (
+        <form class="rating-form" data-endpoint={STATS_URL} data-pid={p.id} data-key={ratingKey(p)} data-pname={p.name} novalidate>
+            <fieldset class="star-input">
+                <legend>Vaše hodnotenie</legend>
+                {[5, 4, 3, 2, 1].map((n) => (
+                    <>
+                        <input type="radio" name="stars" id={`star-${n}`} value={n}>
+                        <label for={`star-${n}`} title={`${n} z 5`}><span class="sr-only">{n} z 5</span>★</label>
+                    </>
+                ))}
+            </fieldset>
+            <label class="rating-text-label" for="rating-text">Komentár (nepovinný)</label>
+            <textarea id="rating-text" name="text" maxlength="500" rows="4" placeholder="Čo sa vám páči alebo nepáči?"></textarea>
+            <div class="rating-counter"><span data-counter>0</span> / 500</div>
+            <div class="hp" aria-hidden="true">
+                <label for="rating-website">Nevypĺňajte</label>
+                <input type="text" id="rating-website" name="website" tabindex="-1" autocomplete="off">
+            </div>
+            <button type="submit" class="btn btn-small">Odoslať hodnotenie</button>
+            <p class="rating-status" role="status" aria-live="polite"></p>
+        </form>
+    ) : null}
+    <p class="rating-done" hidden>Tento produkt ste už hodnotili. Ďakujeme!</p>
+</section>

@@ -2,11 +2,11 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { parseStats } from '../feeds/stats';
 import { makeAffLink } from '../feeds/normalize';
-import { activityOf, plural } from '../src/lib/stats';
+import { activityOf, plural, ratingKey, ratingOf, starsText } from '../src/lib/stats';
 
 // Logic.gs je obyčajný JavaScript pre Google Apps Script – načíta sa rovnako, ako ho spustí Google.
 const logic = (() => {
-  const module = { exports: {} as { clickRow: Function; countById: Function } };
+  const module = { exports: {} as Record<string, Function> };
   new Function('module', readFileSync(new URL('../tools/apps-script/Logic.gs', import.meta.url), 'utf-8'))(module);
   return module.exports;
 })();
@@ -43,13 +43,13 @@ describe('Apps Script: súhrn za 30 dní', () => {
 describe('štatistika na webe', () => {
   it('parseStats vynechá neplatné záznamy, odmietne nezmysel', () => {
     expect(parseStats({ generatedAt: 'x', days: 30, clicks: { [id]: 4, bad: 3, ffffff000000: -1 }, sales: null })).toEqual({
-      generatedAt: 'x', days: 30, clicks: { [id]: 4 }, sales: {},
+      generatedAt: 'x', days: 30, clicks: { [id]: 4 }, sales: {}, ratings: {},
     });
     expect(parseStats('<html>')).toBeNull();
     expect(parseStats({})).toBeNull();
   });
   it('číslo sa ukáže od 3, predaje majú prednosť pred prechodmi', () => {
-    const s = { generatedAt: '', days: 30, clicks: { [id]: 2, ffffff000000: 5 }, sales: { ffffff000000: 3 } };
+    const s = { generatedAt: '', days: 30, clicks: { [id]: 2, ffffff000000: 5 }, sales: { ffffff000000: 3 }, ratings: {} };
     expect(activityOf({ id }, s)).toBeNull();
     expect(activityOf({ id: 'ffffff000000' }, s)?.long).toBe('Cez nás kúpili 3 ľudia za posledných 30 dní');
     expect(activityOf({ id: 'ffffff000000' }, { ...s, sales: {} })?.long).toBe('5 prechodov do obchodu za posledných 30 dní');
@@ -96,5 +96,48 @@ describe('diagnostika odpovede Google', () => {
     const { describeHtml } = await import('../feeds/stats');
     expect(describeHtml('<!doctype html><html><head><title>Prihlásenie – Účty Google</title><style>x{}</style></head><body><div>Prihláste sa</div></body></html>'))
       .toBe('stránka „Prihlásenie – Účty Google“ – Prihlásenie – Účty Google Prihláste sa');
+  });
+});
+
+describe('hodnotenia (5D)', () => {
+  const L = logic as Record<string, Function>;
+  const ok = { type: 'rating', id, key: 'ean:4006067123456', stars: 4, text: '  Výborná\u0007 káva  ', name: 'Káva', page: 'x/' };
+  it('platné hodnotenie → riadok, text orezaný, neschválené', () => {
+    expect(L.ratingRow(ok, now)).toEqual([now, id, 'ean:4006067123456', 4, 'Výborná  káva', false, 'Káva', 'x/']);
+  });
+  it('odmietne robota, zlé hviezdičky, zlý kľúč; text najviac 500 znakov', () => {
+    expect(L.ratingRow({ ...ok, website: 'http://spam' }, now)).toBeNull();
+    for (const stars of [0, 6, 3.5, 'x']) expect(L.ratingRow({ ...ok, stars }, now)).toBeNull();
+    expect(L.ratingRow({ ...ok, key: 'ean:12' }, now)).toBeNull();
+    expect(L.ratingRow({ ...ok, type: 'click' }, now)).toBeNull();
+    expect(L.ratingRow({ ...ok, text: 'x'.repeat(900) }, now)[4]).toHaveLength(500);
+    expect(L.ratingRow({ ...ok, text: undefined }, now)[4]).toBe('');
+  });
+  it('súhrn: hviezdičky hneď, text len schválený, najnovšie hore', () => {
+    const k = 'ean:4006067123456';
+    const rows = [
+      [new Date('2026-12-01'), id, k, 5, 'Super', true],
+      [new Date('2026-12-10'), id, k, 3, 'Neschválený', false],
+      [new Date('2026-12-15'), id, k, 4, 'Dobré', 'TRUE'],
+      [new Date('2026-12-16'), id, id, 2, '', false],
+      [new Date('2026-12-16'), id, 'zly', 5, 'x', true],
+    ];
+    const r = L.ratingsSummary(rows, false);
+    expect(r[k]).toEqual({ count: 3, sum: 12, reviews: [{ stars: 4, text: 'Dobré', date: '2026-12-15' }, { stars: 5, text: 'Super', date: '2026-12-01' }] });
+    expect(r[id]).toEqual({ count: 1, sum: 2, reviews: [] });
+    expect(L.ratingsSummary(rows, true)[k].count).toBe(2);
+    expect(L.pendingReviews(rows)).toBe(1);
+  });
+  it('web: kľúč podľa EAN, priemer, hviezdičky', () => {
+    expect(ratingKey({ id, ean: '0 4006067 123456' })).toBe('ean:4006067123456');
+    expect(ratingKey({ id, ean: '123' })).toBe(id);
+    const s = { generatedAt: '', days: 30, clicks: {}, sales: {}, ratings: { [id]: { count: 3, sum: 13, reviews: [] } } };
+    expect(ratingOf({ id }, s)?.avg).toBe(4.3);
+    expect(starsText(4.3)).toBe('★★★★☆');
+    expect(ratingOf({ id: 'ffffff000000' }, s)).toBeNull();
+  });
+  it('parseStats: neplatné hodnotenia vynechá', () => {
+    const p = parseStats({ clicks: {}, ratings: { [id]: { count: 2, sum: 11, reviews: [] }, 'ean:4006067123456': { count: 1, sum: 5, reviews: [{ stars: 5, text: ' A ', date: '2026-12-01T00' }, { stars: 9, text: 'x' }] } } });
+    expect(p?.ratings).toEqual({ 'ean:4006067123456': { count: 1, sum: 5, reviews: [{ stars: 5, text: 'A', date: '2026-12-01' }] } });
   });
 });
