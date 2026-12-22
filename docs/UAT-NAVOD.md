@@ -37,6 +37,10 @@ Administrácia Websupport → doména `kavovaryvakcii.sk` → DNS → pridať z�
 
 Existujúce záznamy pre `kavovaryvakcii.sk` (A/AAAA na GitHub Pages) a `www` **nemeniť**.
 
+**Kde je DNS?** Záznam treba pridať tam, kde doména naozaj má DNS. Zistíš to vo Websupporte → doména → Nameservery (alebo na https://dnschecker.org/ns-lookup.php):
+- `ns1.websupport.sk`, `ns2…`, `ns3…` → DNS je vo Websupporte (tabuľka vyššie).
+- `…ns.cloudflare.com` → DNS je v Cloudflare: záznam `uat` pridaj v Cloudflare → DNS a nastav **DNS only** (sivý mráčik), nie „Proxied“. Inak GitHub nevydá certifikát.
+
 Odporúčané (ochrana pred zneužitím subdomén): GitHub → profil → **Settings** → **Pages** → **Add a domain** → `kavovaryvakcii.sk` → GitHub ukáže TXT záznam → pridať ho vo Websupporte → **Verify**.
 
 ## 5. Prvé nasadenie a GitHub Pages pre UAT
@@ -45,7 +49,14 @@ Odporúčané (ochrana pred zneužitím subdomén): GitHub → profil → **Sett
 2. Po úspešnom behu: repozitár `kavovary-web-uat` → **Settings** → **Pages**:
    - Source: **Deploy from a branch**, Branch: `gh-pages`, priečinok `/ (root)` → Save.
    - Custom domain: `uat.kavovaryvakcii.sk` (vyplní sa samo zo súboru CNAME) → po vydaní certifikátu zaškrtnúť **Enforce HTTPS** (môže trvať do 24 h).
-3. Kontrola: https://uat.kavovaryvakcii.sk ukáže zástupnú stránku s červeným pruhom „UAT – testovacia verzia“ a časom nasadenia.
+3. Certifikát pre `uat.kavovaryvakcii.sk` vydá GitHub sám, zvyčajne do 15 minút, najviac do 24 hodín.
+4. Kontrola: https://uat.kavovaryvakcii.sk ukáže zástupnú stránku s červeným pruhom „UAT – testovacia verzia“ a časom nasadenia.
+
+**„Vaše pripojenie nie je súkromné“** je normálne, kým nie sú hotové body 1–3: DNS už smeruje na GitHub, ale GitHub ešte nemá web s touto doménou a pošle všeobecný certifikát `*.github.io`. Dovtedy funguje `http://uat.kavovaryvakcii.sk` (bez s).
+
+## Poznámka: Cloudflare „Workers Builds“
+
+K repozitáru `kavovary-web` je pripojený Cloudflare projekt „Workers Builds: kavovary-web“, ktorý pri každom pushi zlyhá (červený krížik na commitoch a pull requestoch). Plán ho nepotrebuje: hosting je GitHub Pages a Cloudflare Web Analytics funguje bez Workers. Odpojenie: dash.cloudflare.com → **Workers & Pages** → `kavovary-web` → **Settings** → **Build** → **Disconnect** (alebo projekt zmazať v **Settings** → **Delete**). Cloudflare účet ani prípadné DNS v ňom sa tým nemenia.
 
 ## 6. Pravidelné nasadzovanie UAT (každé 3 hodiny)
 
