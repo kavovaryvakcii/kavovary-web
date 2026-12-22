@@ -360,7 +360,7 @@ Infraštruktúra je v kóde od začiatku, ale vypnutá (`enabled: false`), kým 
 Všetko sa vyvíja a overuje na UAT; produkcia sa mení až vo fáze 10.
 
 1. **Infraštruktúra UAT a e-mail**: vetva `uat`, repozitár `kavovary-web-uat`, token `UAT_DEPLOY_TOKEN`, DNS `uat.kavovaryvakcii.sk` a schránka/presmerovanie info@ s SPF/DKIM/DMARC (urobí majiteľ podľa návodu, bod 14.4), workflowy `pr-check.yml` a `uat.yml` (kým nie je Astro projekt, UAT nasadzuje zástupnú stránku `tools/uat-placeholder.html`), návod `docs/UAT-NAVOD.md`, PR s `uat.yml` do `main` kvôli plánovaným behom.
-2. **Kostra**: Astro projekt, layout, karta a hlavička z `sablona.html`, úvod z testovacích dát.
+2. **Kostra**: Astro projekt, layout, karta a hlavička z `sablona.html` (vzhľad 1:1), úvod z testovacích dát. Testovacie dáta `src/data/products.json` sú vytiahnuté z dnešného `index.html` na `gh-pages` skriptom `tools/extract-fixture.mjs` (do fázy 3). Abecedné radenie značiek (požiadavka 1) je hotové už tu.
 3. **Feedy**: adaptéry, normalizácia, porovnanie výstupu s `generate.py` na tých istých feedoch (počty podľa obchodu a kategórie; rozdiely len v opravených miestach). Vyradenie Allegro a DeLonghi. **Report Electronic-star vs. Klarstein → rozhodnutie podľa bodu 4.4.**
 4. **Taxonómia a mapovanie**: `taxonomy.ts`, prevod MAPA na podkategórie, mapovanie Google kategórií, zrušenie zoznamov slov, report nenamapovaných ciest, `reports/feedy.txt`, postup pre nové feedy.
 5. **Podstránky**: kategórie, typy, značky, obchody, detail produktu, „Kde kúpiť“, archív zmiznutých produktov, Pagefind.
