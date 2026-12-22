@@ -1,0 +1,393 @@
+# Prestavba kavovaryvakcii.sk do Astro
+
+## Kontext
+
+Dnešný stav (vetva `main`):
+- `generate.py` (492 riadkov) denne cez GitHub Actions (`.github/workflows/update.yml`, cron 05:00 UTC) stiahne 8 feedov, zaradí produkty a vloží karty do `sablona.html` → jediný `public/index.html` (~550 kariet) na GitHub Pages (`gh-pages`, CNAME `kavovaryvakcii.sk`). Repozitár je verejný.
+- Zaradenie: `mapovanie.py` (MAPA = prefix cesty kategórie z feedu → záložka; PREPISY = výnimky podľa názvu). Typ kávovaru sa pri `"auto"` alebo `None` hádá **zo zoznamu slov** v názve (`typ_kavovaru_z_nazvu`: „kapsul“, „automatick“, „bar“…).
+- Filtrovanie, značky, porovnávač sú len v JS na jednej stránke. Web má `noindex, nofollow`, žiadny sitemap, žiadne právne stránky, len jedna veta o affiliate odkazoch v pätičke.
+
+Zistené problémy (z `gh-pages`: `kategorie.txt`, `vzorky_feedov.txt`, `index.html` k 21. 12. 2026):
+- **Allegro.sk** neprináša nič (parser nehľadá polia `itemLink`, `imageLink`, `categoryNamePath`). → **vyradiť**.
+- **DeLonghi.com** zlyháva a je to feed pre český trh. → **vyradiť**, hľadať slovenský feed.
+- **Electronic-star.sk** má v kávových kategóriách tie isté produkty ako Klarstein.sk (rovnaké názvy aj počty, obe patria do skupiny Chal-Tec; odkazy smerujú na electronic-star.sk). Či má iné ceny/akcie, sa dá overiť len stiahnutím oboch feedov – pravidlo v bode 4.4.
+- **Značky**: 100 z 549 produktov je „Iné“ (prázdny `brand`), Tchibo farebné varianty sú samostatné karty.
+- Typ kávovaru zo slov dáva chyby (napr. „15 bar“ → pákový aj pri automate).
+- Zbierka feedov je malá (6 obchodov po vyradení) – architektúra musí počítať s pribúdaním feedov.
+
+Cieľ: statický Astro web s podstránkami pre kategórie, typy, značky a produkty, zaradenie **výhradne podľa kategórií z feedov**, plnohodnotné SEO, sitemap a právne stránky. Vývoj a testovanie na UAT, až potom produkcia. Aktualizácia dát niekoľkokrát denne. Hosting GitHub Pages, spracovanie feedov v Node/TypeScript.
+
+Požiadavky majiteľa:
+1. Značky v roletke filtra zoradené abecedne (dnes podľa počtu produktov).
+2. Detail produktu ukáže všetky e-shopy, kde sa produkt predáva, zoradené od najlacnejšieho.
+3. Úspora miesta na všetkých zariadeniach (desktop aj mobil, vzhľad ostáva rovnaký na oboch): tlačidlo „Do obchodu“ vedľa ceny, menšia karta, ovládanie filtrov v tmavohnedej hlavičke.
+4. Pripravená infraštruktúra na platenú inzerciu.
+5. Biela „para“ v hlavičke nahradená decentnou, vlniacou sa vôňou kávy.
+6. Formulár spätnej väzby: 5 hviezdičiek + text do 500 znakov.
+7. Ľahké pridávanie nových feedov.
+8. Vývoj na UAT, nasadenie do produkcie až po schválení.
+9. Aktualizácia častejšie ako raz denne.
+10. **Žiadne ďalšie poplatky** – doména a predplatné sú zaplatené; všetko v pláne musí byť zadarmo.
+11. E-mailová schránka **info@kavovaryvakcii.sk** (pravdepodobne cez Websupport) – bod 14.4.
+
+### Použité služby (všetky zadarmo)
+| Služba | Na čo | Prečo zadarmo |
+|---|---|---|
+| GitHub Pages | hosting produkcie aj UAT | verejné repozitáre |
+| GitHub Actions | sťahovanie feedov, build, nasadenie | neobmedzené minúty pre verejné repozitáre |
+| DNS u registrátora domény | subdoména `uat.kavovaryvakcii.sk` | záznam CNAME je súčasť zaplatenej domény |
+| E-mail info@kavovaryvakcii.sk | kontakt, inzercia, upozornenia | len ak je v zaplatenom balíku Websupport, inak bezplatné presmerovanie (bod 14.4) |
+| Cloudflare Web Analytics | návštevnosť (pre inzerentov), bez cookies | bezplatný účet |
+| Google Apps Script + Google Tabuľky | spätná väzba | bezplatný Google účet |
+| Pagefind | vyhľadávanie naprieč celým webom | open-source, beží pri builde |
+| Google Search Console | indexácia, sitemap | zadarmo |
+
+## 1. Štruktúra projektu
+
+```
+/
+├─ astro.config.mjs          site z premennej SITE_URL (produkcia / UAT), trailingSlash: 'always'
+├─ package.json               astro, @astrojs/sitemap, pagefind, sax (streamovacie XML), vitest, playwright
+├─ feeds/
+│  ├─ config.ts              zoznam obchodov: URL (aj záložné), formát, stav test/live, limit, predvolená značka
+│  ├─ fetch.ts               sťahovanie s retry (3×, backoff), timeout, If-Modified-Since / ETag
+│  ├─ adapters/              jeden adaptér na formát feedu (bod 4.2)
+│  │  ├─ heureka.ts          <SHOPITEM> (Electronic-star, MilenialCafe…)
+│  │  ├─ google.ts           <item> s g:* (Coffeein, Klarstein, 4Home, Tchibo…)
+│  │  └─ tradedoubler.ts     <product> (rezerva pre ďalšie siete)
+│  ├─ normalize.ts           jednotný záznam Product, affiliate odkaz
+│  ├─ categorize.ts          cesta z feedu → uzol taxonómie
+│  ├─ brands.ts              normalizácia značiek
+│  ├─ dedupe.ts              EAN / item_group_id, kontrola duplicitných obchodov
+│  ├─ match.ts               párovanie ponúk toho istého produktu v rôznych obchodoch
+│  ├─ archive.ts             história produktov medzi buildmi
+│  ├─ health.ts              report stavu feedov
+│  └─ run.ts                 orchestrácia → src/data/*.json + public/reports/*.txt
+├─ config/
+│  ├─ taxonomy.ts            strom kategórií webu (slug, názov, úvodný text, rodič)
+│  ├─ category-map.ts        obchod → [cesta z feedu → uzol taxonómie] (náhrada MAPA)
+│  ├─ overrides.ts           výnimky podľa obchod + ID produktu (náhrada PREPISY)
+│  ├─ brand-aliases.ts       De'Longhi/DeLonghi/De Longhi → delonghi …
+│  ├─ ads.ts                 reklamné pozície a kampane
+│  └─ site.ts                údaje prevádzkovateľa, URL formulára spätnej väzby, token analytiky
+├─ tools/feedback-apps-script.gs   kód pre Google Apps Script
+├─ src/
+│  ├─ layouts/Base.astro     head (SEO), hlavička, pätička
+│  ├─ components/            Header (ovládanie + vôňa), ProductCard, Filters, BrandFilter, OffersTable,
+│  │                         Breadcrumbs, Compare, AdSlot, Feedback, Seo, JsonLd
+│  ├─ lib/                   formátovanie cien, slugify (bez diakritiky), výber produktov, isIndexable
+│  ├─ pages/ …               viď bod 2
+│  └─ scripts/filters.ts     klientsky filter (port JS zo sablona.html)
+├─ public/                   banner.jpg, favicon, .nojekyll (robots.txt a CNAME sa generujú podľa prostredia)
+├─ tests/                    vitest + playwright
+└─ .github/workflows/        uat.yml, production.yml, pr-check.yml
+```
+
+`generate.py`, `mapovanie.py`, `sablona.html` sa zmažú až pri nasadení do produkcie; ich logika sa prenesie (bod 13).
+
+## 2. Podstránky a URL
+
+Všetky slugy bez diakritiky, malými písmenami, s lomkou na konci.
+
+| URL | Obsah | Indexovať |
+|---|---|---|
+| `/` | top zľavy zo všetkých kategórií, rozcestník kategórií a značiek | áno |
+| `/kavovary/` | všetky kávovary | áno |
+| `/kavovary/automaticke/`, `/pakove/`, `/kapsulove/`, `/prekvapkavacie/`, `/ostatne/` | typy kávovarov | áno, ak ≥ 3 produkty |
+| `/kava/` + `/kava/zrnkova/`, `/mleta/`, `/kapsuly/`, `/instantna/`, `/degustacne-sady/` | káva | áno, ak ≥ 3 |
+| `/rucna-priprava/` + `/french-press/`, `/moka-kanvicky/`, `/drippery-a-filtre/`, `/cold-brew/` | ručná príprava | áno, ak ≥ 3 |
+| `/prislusenstvo/` + `/mlynceky/`, `/napenovace-mlieka/`, `/baristicke-pomocky/`, `/cistenie-a-odvapnenie/`, `/salky-a-hrnceky/`, `/skladovanie-kavy/` | príslušenstvo | áno, ak ≥ 3 |
+| `/znacky/` | zoznam značiek (abecedne) s počtami | áno |
+| `/znacky/[znacka]/` | všetky akcie značky, sekcie podľa kategórie | áno, ak ≥ 3 produkty |
+| `/kavovary/[typ]/[znacka]/` | kombinácia typ + značka (napr. `/kavovary/pakove/klarstein/`) | len ak ≥ 5 produktov, inak sa negeneruje |
+| `/obchody/` a `/obchody/[obchod]/` | akcie podľa obchodu | áno |
+| `/produkt/[slug]/` | detail produktu (bod 3) | podmienečne |
+| `/o-nas/`, `/kontakt/`, `/ochrana-osobnych-udajov/`, `/cookies/`, `/affiliate-odkazy/`, `/podmienky-pouzivania/` | právne a info | áno |
+| `/inzercia/` | ponuka reklamy pre inzerentov (bod 11) | áno |
+| `/spatna-vazba/` | formulár spätnej väzby (bod 12); ten istý formulár aj ako okno z pätičky | nie |
+| `/404.html` | vlastná 404 s odkazmi na kategórie | nie |
+
+Taxonómia (`config/taxonomy.ts`) je pevný strom s 2 úrovňami; nové podkategórie sa pridávajú tam, keď ich prinesú nové feedy. Stránky sa generujú cez `getStaticPaths()`; prázdne uzly sa nevygenerujú a nezobrazia v menu.
+
+Výpisové stránky: server-side vyrenderované karty (48 na stránku, zoradené podľa zľavy) + klientsky filter/zoradenie nad produktmi danej stránky (dáta v `<script type="application/json">`). Pri > 48 produktoch stránkovanie `/kava/zrnkova/2/`, canonical každej stránky na seba. Pri väčšom počte produktov (> 500 v kategórii) sa dáta pre filter načítajú zo samostatného JSON súboru až pri prvom použití filtra, aby HTML ostalo malé.
+
+Hľadanie: **Pagefind** indexuje pri builde všetky detaily produktov → pole „Hľadať“ v hlavičke hľadá v celom webe, nielen na aktuálnej stránke (dôležité pri pribúdaní feedov).
+
+## 3. Detail produktu `/produkt/[slug]/`
+
+- **Slug**: `{slugify(nazov)}-{obchod-kratko}-{hash6(obchod+itemId)}`. `itemId` z feedu (`ITEM_ID`, `g:id`, `id`). Pri zmene názvu ostáva hash → starý slug dostane presmerovaciu stránku (meta refresh + canonical).
+- **Obsah**: obrázok (+ alternatívne obrázky z feedu), cena, pôvodná cena, zľava, obchod, značka, kategória, parametre z feedu (`PARAM`, `ATTRIBUTES`), popis z feedu (orezaný, očistený od HTML), tlačidlo „Do obchodu“ (`rel="nofollow sponsored"`), tabuľka „Kde kúpiť“, „Ďalšie akcie v kategórii“ (6 kariet).
+- **Tabuľka „Kde kúpiť“** (hneď pod cenou, nad popisom): všetky e-shopy z našich feedov, ktoré predávajú ten istý produkt, zoradené podľa ceny od najlacnejšieho. Riadok: obchod, cena, pôvodná cena a zľava (ak je), dostupnosť, tlačidlo „Do obchodu“. Najlacnejší riadok zvýraznený („Najnižšia cena“).
+  - Párovanie (`feeds/match.ts`) len z údajov feedu: (1) zhodný EAN/GTIN; (2) ak EAN chýba, zhodná značka (kľúč) + kód výrobcu (`PRODUCTNO`, `mpn`). Podľa podobnosti názvu sa nepáruje (riziko zlých zhôd).
+  - Ukladajú sa všetky produkty zo zmapovaných kategórií na sklade, nielen zľavnené – tabuľka tak ukáže aj obchody bez akcie. Výpisy „v akcii“ filtrujú `discount > 0`.
+  - Ak je produkt len v jednom obchode, tabuľka sa nezobrazí.
+  - Do JSON-LD ako `AggregateOffer` (`lowPrice`, `highPrice`, `offerCount`).
+  - Vo výpisoch karta produktu s viacerými ponukami ukáže najnižšiu cenu a štítok „v N obchodoch“.
+- **Varianty**: rovnaký `item_group_id` (Tchibo farby) = jedna stránka s výberom variantu; vo výpisoch jedna karta.
+- **Zmiznuté produkty** (GitHub Pages nevie 410): `feeds/archive.ts` drží `archive.json` (posledný stav + čas posledného výskytu). Archív sa na začiatku buildu stiahne z nasadeného webu daného prostredia (`/data/archive.json`) a nasadí sa s novou verziou.
+  - 0–30 dní od zmiznutia: stránka ostáva, banner „Akcia skončila“, bez tlačidla do obchodu, `noindex, follow`, mimo sitemapy, odkazy na podobné aktívne akcie.
+  - > 30 dní: stránka sa negeneruje → 404.
+- **Indexácia detailu**: `index` len ak má produkt popis z feedu ≥ 200 znakov alebo parametre; inak `noindex, follow`. Pri rovnakom EAN vo viacerých obchodoch canonical na ponuku s najnižšou cenou.
+
+## 4. Spracovanie feedov (Node/TS)
+
+Spúšťa sa `npm run feeds` pred `astro build`. Výstup: `src/data/products.json`, `src/data/meta.json` (čas, zlyhané feedy), `public/reports/kategorie.txt`, `public/reports/feedy.txt`, `public/reports/vzorky.txt` (`Disallow: /reports/` v robots.txt).
+
+### 4.1 Jednotný záznam
+```ts
+type Product = {
+  id: string;            // hash(obchod+itemId)
+  itemId: string; groupId?: string; ean?: string; mpn?: string;
+  shop: string; name: string; url: string; affUrl: string;
+  images: string[]; brandRaw: string; brandKey: string; brandName: string;
+  feedCategory: string;  // pôvodná cesta, normalizovaná na " > "
+  category: string; subcategory: string; // uzol taxonómie
+  price: number; oldPrice: number; discount: number; currency: 'EUR';
+  description?: string; params?: Record<string,string>;
+};
+```
+
+### 4.2 Parsovanie (adaptéry podľa formátu)
+- Každý formát feedu má adaptér v `feeds/adapters/`, ktorý vracia jednotný záznam. Nový obchod s existujúcim formátom = len záznam v `feeds/config.ts`. Adaptér sa vyberie automaticky podľa koreňového elementu (`SHOP/SHOPITEM`, `rss/channel/item`, `products/product`), dá sa vynútiť v konfigurácii.
+- Streamovacie spracovanie (`sax`) – veľké feedy (4Home, Tchibo, budúce) sa nečítajú celé do pamäte.
+- Prenesie sa logika z `generate.py`: `clean_xml` (nevalidné `&`, riadiace znaky), hľadanie polí podľa zoznamov aliasov (`najdi_text`), mena (`mena_z_textu`), dostupnosť (`availability`/`instock`), ceny (`sale_price` vs. `price`, `price_vat`, `old_price`…) a pravidlo „cena ≤ 4 € sa zahodí“.
+- Affiliate odkaz: port `make_aff_link` + `odstran_cudzi_tracking` (Dognet `chid=pHNF5Pnw`, odstránenie Tradedoubler obalu). V konfigurácii obchodu sa dá nastaviť iná affiliate sieť (šablóna odkazu), ak nový feed príde mimo Dognetu.
+- **Vyradené**: Allegro.sk (JSONL) a DeLonghi.com (CZ). JSONL parser a secret `DELONGHI_FEED_URL` sa neprenášajú; tajné URL feedov sa naďalej dávajú do GitHub Secrets a v `config.ts` sa odkazujú menom premennej.
+- Zlyhaný feed: použijú sa produkty daného obchodu z archívu (max. 48 h staré), aby výpadok jedného feedu nevymazal stránky.
+
+### 4.3 Kategórie z feedu (bez zoznamov slov)
+- Zdroj kategórie podľa priority: `product_type` → `CATEGORYTEXT` → `categories` → `google_product_category`. Oddeľovače `>`, `|`, `/` sa normalizujú na ` > `.
+- `config/category-map.ts`: pre každý obchod pravidlá `cesta-prefix → uzol taxonómie`, vyhráva najdlhší prefix (port `najdi_mapovanie`). Príklady:
+  - Tchibo `Machines & Brewers > Capsule Machines` → `kavovary/kapsulove`
+  - Tchibo `Roasted Coffee > Coffee Capsules` → `kava/kapsuly`
+  - Klarstein `Malé spotrebiče > Kávovary > Pákové kávovary` → `kavovary/pakove`
+  - Coffeein `Čerstvo pražená zrnková káva > Káva na filter` → `kava/zrnkova`
+- Pre feedy s `google_product_category` (číselná taxonómia Google, spoločná pre všetky obchody) sa dá namapovať aj priamo ID Google kategórie (napr. 736 Coffee Makers & Espresso Machines) – nový obchod tak často nepotrebuje vlastné pravidlá.
+- **Funkcia `typ_kavovaru_z_nazvu` sa ruší.** Ak feed dá len všeobecnú kategóriu (4Home `… > Kávovary a espressa > Kávovary`), skúsi sa `google_product_category` z toho istého záznamu; ak ani tá neurčí typ, produkt ide do `kavovary/ostatne`. Typ sa nikdy neurčuje z názvu.
+- Výnimky (`config/overrides.ts`) podľa `obchod + itemId`. Dnešné PREPISY sa prevedú na ID pri prvom behu (report vypíše ID k názvom).
+- Nenamapované cesty: produkt sa nezobrazí, cesta ide do `reports/kategorie.txt` (obchod | cesta | počet | ukážky) a do súhrnu behu v Actions.
+- Mena ≠ EUR: produkt sa nezobrazí.
+
+### 4.4 Duplicity a Electronic-star.sk
+- Rovnaký EAN v rôznych obchodoch → samostatné ponuky, prepojené v tabuľke „Kde kúpiť“.
+- `item_group_id` → zlúčenie variantov.
+- **Rozhodnutie o Electronic-star.sk** (vo fáze 2, z behu v GitHub Actions – z vývojového prostredia sú feedy nedostupné): skript `dedupe.ts` porovná kávové produkty Electronic-star.sk a Klarstein.sk podľa EAN a vypíše do `reports/feedy.txt`: počet spoločných EAN, počet s rovnakou cenou, počet s rozdielnou cenou/zľavou, produkty len v jednom z obchodov.
+  - Ak ≥ 90 % spoločných produktov má rovnakú cenu aj zľavu → Electronic-star.sk sa z `feeds/config.ts` **vyradí**.
+  - Inak ostáva a jeho ponuky sa zobrazia ako ďalší obchod v tabuľke „Kde kúpiť“.
+  - Kontrola beží pri každom behu ďalej; ak sa neskôr ceny zjednotia, report to oznámi.
+- Všeobecne: pri každom novom feede report upozorní, ak sa > 80 % jeho EAN prekrýva s iným obchodom pri rovnakých cenách (sesterský obchod).
+
+### 4.5 Limity a ochrany
+- Limit produktov na obchod v konfigurácii (predvolene 3000).
+- Build sa nenasadí, ak celkový počet produktov klesne pod 50 % predchádzajúceho behu – ostane predošlá verzia.
+
+### 4.6 Pridávanie nových feedov
+1. Záznam v `feeds/config.ts` so `status: 'test'` (URL, prípadne formát, affiliate sieť, predvolená značka).
+2. Beh v UAT: feed sa stiahne a spracuje, ale produkty sa na webe nezobrazia; do reportov sa zapíšu vzorky, zoznam kategórií s počtami a kontrola prekryvu s inými obchodmi.
+3. Doplniť pravidlá do `config/category-map.ts` (alebo len ID Google kategórií), prípadne nové uzly taxonómie a aliasy značiek.
+4. `status: 'live'` → po overení na UAT do produkcie.
+- `reports/feedy.txt`: pre každý feed čas stiahnutia, veľkosť, počet položiek, na sklade, EUR, namapovaných, zobrazených, v akcii, chyby. Pri zlyhaní feedu dva behy po sebe sa vytvorí GitHub Issue (zadarmo cez `GITHUB_TOKEN`), aby o tom majiteľ vedel e-mailom z GitHubu.
+- Zoznam obchodov a podkategórií v menu, pätičke, `/obchody/` a `/o-nas/` sa generuje z dát – nič sa nedopĺňa ručne.
+
+## 5. Značky a filter značiek
+
+- **Normalizácia** (`feeds/brands.ts`): kľúč = ASCII, malé písmená, len `[a-z0-9]` (port `kluc_znacky`). `config/brand-aliases.ts` doplní zlúčenia a zobrazovaný názov (`delonghi` → „De'Longhi“, `coffeein` → „COFFEEIN“).
+- **Chýbajúca značka**: (1) `brand`/`manufacturer` z feedu; (2) predvolená značka obchodu pre vlastné produkty (`MilenialCafe.sk` → Milenial Cafe, `Coffeein.sk` v kategórii káva → COFFEEIN), v `feeds/config.ts`; (3) inak „Ostatné“. Značka sa nehádá z názvu.
+- **Filter na výpisoch**: zoznam značiek zoradený **abecedne** (`localeCompare(…, 'sk')`, bez ohľadu na veľké písmená a diakritiku; dnes `rebuildBrands()` v `sablona.html` radí podľa počtu), „Ostatné“ vždy na konci, pri každej značke počet produktov v aktuálnom výbere (prepočítava sa podľa ostatných filtrov). Viacnásobný výber (checkboxy), pri > 10 značkách vyhľadávacie pole v zozname. Stav filtra v URL (`?znacka=tchibo,bialetti&cena=150&zoradit=zlava`) – zdieľateľné, canonical na čistú stránku kategórie.
+- **Indexovateľné značky**: `/znacky/[znacka]/` a `/kavovary/[typ]/[znacka]/`; pri vybranej značke vo filtri odkaz „Všetky akcie Tchibo →“.
+- Ostatné filtre z `sablona.html` ostávajú: hľadanie (bez diakritiky; globálne cez Pagefind), cenový limit, zoradenie, porovnávač max. 3 produktov (výber v `sessionStorage`, prežije prechod medzi podstránkami).
+
+## 6. SEO
+
+- **Produkcia**: odstrániť `<meta name="robots" content="noindex, nofollow">` (dnes v `sablona.html`). **UAT**: `noindex, nofollow` na každej stránke a `robots.txt` `Disallow: /` – riadi to premenná prostredia pri builde.
+- Komponent `Seo.astro`: unikátny `<title>` (≤ 60 znakov, napr. „Pákové kávovary v akcii – zľavy až 45 % | Kávovary v akcii“), `meta description` s počtom akcií a najvyššou zľavou, `canonical` (vždy na produkčnú doménu), `og:*`, `twitter:card`, `lang="sk"`.
+- **JSON-LD**: `WebSite` (so `SearchAction`) + `Organization` na úvode; `BreadcrumbList` všade; `ItemList` na výpisoch; na detaile `Product` s `Offer`/`AggregateOffer`. Žiadne vymyslené hodnotenia.
+- **Úvodné texty kategórií**: v `config/taxonomy.ts` ručne napísaný text (80–150 slov) ku každej kategórii a typu; na mobile aj desktope zobrazené skrátene (2 riadky + „Viac“), aby nezaberali miesto nad produktmi – plný text je v HTML pre vyhľadávače.
+- **Interné prelinkovanie**: menu s kategóriami, drobčeková navigácia, odkazy kategória ↔ typ ↔ značka ↔ obchod.
+- **Výkon**: statické HTML, JS len pre filter/porovnávač/hľadanie, obrázky z feedov s `loading="lazy"`, `width`/`height`, `decoding="async"`, prvé obrázky `fetchpriority="high"`. Banner cez `astro:assets` (WebP/AVIF).
+- **Affiliate odkazy**: `rel="nofollow sponsored noopener"`, `target="_blank"`.
+- **robots.txt (produkcia)**: `Allow: /`, `Disallow: /reports/`, `Sitemap: https://kavovaryvakcii.sk/sitemap-index.xml`.
+- **Google Search Console**: overenie domény (DNS TXT), odoslanie sitemapy po spustení produkcie.
+
+## 7. Sitemap
+
+- `@astrojs/sitemap` s `filter`: bez stránok s `noindex` (zmiznuté produkty, tenké detaily, `/404`, `/reports/`, `/spatna-vazba/`) a bez parametrických URL. Na UAT sa sitemap negeneruje.
+- `serialize`: `lastmod` = čas poslednej zmeny obsahu stránky (zmena ceny/produktov z archívu, nie čas každého behu – pri behoch niekoľkokrát denne by inak `lastmod` stratil význam).
+- Automatické delenie na viac súborov pri > 45 000 URL; index `sitemap-index.xml`.
+- Spoločná funkcia `isIndexable(page)` pre sitemap aj meta robots – nikdy nie sú v rozpore.
+
+## 8. Právne a informačné stránky (SR / EÚ)
+
+Obsah v Markdown (`src/content/legal/*.md`), jeden layout. Údaje prevádzkovateľa doplní majiteľ (meno/firma, IČO, adresa, e-mail) do `config/site.ts`; zobrazia sa v pätičke a na `/kontakt/`.
+
+| Stránka | Obsah |
+|---|---|
+| `/kontakt/` | identifikácia prevádzkovateľa podľa § 4 zákona č. 22/2004 Z. z. o elektronickom obchode (meno/obchodné meno, adresa, IČO, e-mail) |
+| `/ochrana-osobnych-udajov/` | GDPR + zákon č. 18/2018 Z. z.: prevádzkovateľ, spracúvané údaje (analytika bez cookies, logy GitHub Pages, spätná väzba, cookies affiliate siete po kliknutí), účel, právny základ, príjemcovia (Dognet, GitHub, Cloudflare, Google), prenos mimo EÚ (USA – EU-US Data Privacy Framework), doba uchovania, práva dotknutej osoby, dozorný orgán (Úrad na ochranu osobných údajov SR) |
+| `/cookies/` | zákon č. 452/2021 Z. z. (§ 109): web nenastavuje žiadne cookies (analytika je bez cookies, porovnávač používa `sessionStorage`); cookies tretích strán vznikajú až na stránke obchodu po kliknutí. Pri zapnutí reklamnej siete (bod 11) sa doplní lišta so súhlasom |
+| `/affiliate-odkazy/` | provízny model (Dognet), cena pre kupujúceho sa nemení, web nepredáva tovar a nie je stranou kúpnej zmluvy |
+| `/podmienky-pouzivania/` | ceny a dostupnosť z feedov obchodov, aktualizácia niekoľkokrát denne, záväzná je cena v obchode; pôvodná cena a zľava sú údaje obchodu (Omnibus – smernica 2019/2161 – zodpovedá predajca); obmedzenie zodpovednosti; práva k obrázkom patria obchodom/výrobcom |
+| `/o-nas/` | čo web robí, ako vyberá akcie (z kategórií feedov), zoznam partnerských obchodov (generovaný) |
+
+Pätička: odkazy na právne stránky, „Inzercia“, „Ohodnoťte stránku“, rok, čas aktualizácie dát, text o affiliate odkazoch (dnešný text sa zachová).
+
+## 9. Rozloženie a úspora miesta (desktop aj mobil)
+
+Princíp: **jeden dizajn pre všetky zariadenia** – rovnaká karta, rovnaká hlavička, rovnaké ovládacie prvky v rovnakom poradí ako dnes. Na užšej obrazovke sa prvky len zalomia alebo zmenšia, nevzniká samostatná mobilná verzia.
+
+Cieľ: viac produktov hneď po otvorení – desktop 1366×768: aspoň 2 celé rady kariet (dnes ~1); mobil 390×844: aspoň 2 celé karty (dnes takmer žiadna).
+
+**Karta produktu** (`ProductCard.astro`) – rovnaká všade:
+- Tlačidlo skrátené na **„Do obchodu“** a presunuté vpravo do riadku s cenou: `[akciová cena / pôvodná cena] …… [Do obchodu →]`.
+- Riadok „Ušetríte X €“ sa zlúči do odznaku zľavy na obrázku („−25 % · −40 €“).
+- Obrázok 150 px (dnes 200), názov max. 2 riadky (`line-clamp`), menšie odsadenia (padding 0,9 rem namiesto 1,25 rem), menšie písmo názvu (1 rem namiesto 1,15 rem). Výška karty ~300 px namiesto ~420 px.
+- Mriežka `minmax(240px, 1fr)` (dnes 300 px) → na desktope 4–5 kariet v rade namiesto 3; na mobile 1 stĺpec rovnakej karty.
+- „+ Porovnať“ ostáva v rohu obrázka, menšie.
+- Klikateľná plocha tlačidiel min. 44 × 44 px (prístupnosť).
+
+**Hlavička s ovládaním** (`Header.astro`, `Filters.astro`) – rovnaká všade:
+- Ovládací panel (dnes biela `section.controls` pod hlavičkou) sa presúva do hlavičky na tmavohnedé pozadie s banner obrázkom. Hlavička sa rozšíri nadol.
+- Tmavý štýl prvkov: pozadie `rgba(255,255,255,0.10)`, okraj `rgba(255,255,255,0.18)`, text krémový `#f5e6d3`, aktívna záložka jantárová `#d97706`/`#fbbf24` (nadväzuje na dnešnú farbu „Aktualizované“).
+- Riadok 1: názov webu + čas aktualizácie + počet zobrazených akcií (dnešný riadok „Zobrazených akcií“ pod panelom zaniká).
+- Riadok 2: záložky kategórií (na úzkej obrazovke vodorovne posúvateľné, bez zalomenia do viacerých riadkov).
+- Riadok 3: hľadanie, typ, značka, cena, zoradenie (na úzkej obrazovke sa zalomia do 2 riadkov, poradie ostáva).
+- Výška: desktop ~140 px (dnes hlavička + panel ~230 px), mobil ~190 px (dnes ~420 px).
+- Pri posúvaní nadol ostane lepkavý pruh (`position: sticky`) so záložkami a hľadaním (~52 px); vôňa sa v ňom nezobrazuje. Rovnako na desktope aj mobile.
+
+## 10. Animácia vône v hlavičke
+
+Náhrada dnešných 14 bielych rozmazaných kruhov (`.steam` v `sablona.html`) za jemnú vôňu:
+- 5–7 tenkých SVG kriviek (dlhá sínusovka, hrúbka 1–1,5 px, zaoblené konce), teplá krémová/karamelová `#f3d9b1`, priehľadnosť 0,15–0,35, jemné rozmazanie.
+- Pohyb: krivka pomaly stúpa (12–20 s cyklus), súčasne sa vlní zo strany na stranu (`translateX` ±12–20 px, iný rytmus než stúpanie → nepravidelné vlnenie) a „rozvíja sa“ (`stroke-dashoffset`). Hore sa rozplynie, dole sa postupne objaví.
+- Riedke rozmiestnenie, hustejšie okolo názvu webu.
+- Len CSS + inline SVG, animuje sa `transform`, `opacity` a `stroke-dashoffset` – bez vplyvu na výkon.
+- `prefers-reduced-motion: reduce` → statické krivky. V lepkavom pruhu vypnuté.
+- Na UAT 2–3 varianty (hustota, farba, rýchlosť) na stránke `/_ukazka-vona/` na výber majiteľom; vybraný variant ide do produkcie, ukážková stránka sa do produkcie negeneruje.
+
+## 11. Príprava na platenú inzerciu
+
+Infraštruktúra je v kóde od začiatku, ale vypnutá (`enabled: false`), kým nebude inzerent. Nič z toho nič nestojí.
+
+- **Reklamné pozície** (`config/ads.ts` + `AdSlot.astro`):
+  | ID | Umiestnenie | Formát |
+  |---|---|---|
+  | `header-strip` | pod hlavičkou, celá šírka | 970×90 / na úzkej obrazovke 320×100 |
+  | `in-grid` | vo výpise ako karta po každom N-tom produkte (napr. 12.) | rozmer karty |
+  | `category-top` | nad výpisom konkrétnej kategórie/značky | 728×90 / 320×100 |
+  | `product-sidebar` | detail produktu, pri tabuľke „Kde kúpiť“ | 300×250 |
+  | `footer` | nad pätičkou | 728×90 / 320×100 |
+- Kampaň v `config/ads.ts`: inzerent, pozícia, cieľové stránky (všetky / kategória / značka), obrázky (`public/ads/…`), cieľová URL, dátum od–do, alt text. Build vloží len aktívne kampane – žiadny externý reklamný skript, žiadne sledovanie, žiadny posun rozloženia (rozmer daný vopred, vypnutá pozícia sa nevykreslí). Keďže build beží niekoľkokrát denne, kampaň sa zapne/vypne s presnosťou na pár hodín.
+- **Sponzorované produkty**: zoznam ID produktov/značiek – zobrazia sa na začiatku výpisu so štítkom „Sponzorované“.
+- **Označenie**: „Reklama“ / „Sponzorované“ (zákon č. 147/2001 Z. z. o reklame, nariadenie DSA čl. 26), `rel="sponsored noopener"`.
+- **Merania pre inzerentov**: Cloudflare Web Analytics bez cookies (návštevnosť stránok = zobrazenia pozícií). Kliky: cieľová URL reklamy dostane UTM parametre (`utm_source=kavovaryvakcii&utm_medium=banner&utm_campaign=<id>`), inzerent ich vidí vo svojej analytike.
+- **`/inzercia/`**: pozície s rozmermi a ukážkami, návštevnosť (čísla z analytiky v `config/site.ts`), kontakt.
+- **Neskôr**: Google AdSense alebo iná sieť do tých istých pozícií (režim `network` v `AdSlot`) – vtedy treba lištu so súhlasom s cookies a úpravu `/cookies/` a `/ochrana-osobnych-udajov/`.
+
+## 12. Formulár spätnej väzby
+
+- **Formulár** (`Feedback.astro`): 5 hviezdičiek (radio tlačidlá ako hviezdy, ovládateľné klávesnicou), text max. 500 znakov s počítadlom, nepovinný e-mail („ak chcete odpoveď“), Odoslať. Z pätičky („Ohodnoťte stránku“) ako okno a na `/spatna-vazba/`. Nevyskakuje sám.
+- **Uloženie**: Google Apps Script webová aplikácia zapisuje do Google Tabuľky v účte majiteľa (zadarmo).
+  - Formulár pošle `POST` na URL skriptu. Riadok: dátum a čas, hviezdičky, text, e-mail, stránka, z ktorej bol odoslaný, šírka okna (mobil/desktop). IP adresa sa neukladá.
+  - **Upozornenie**: e-mail majiteľovi pri každom hodnotení („★★★★☆ – nová spätná väzba“) a týždenný súhrn (počet, priemer, posledné texty).
+- **Proti spamu**: skryté pole (honeypot), minimálny čas vyplnenia 3 s, max. 1 odoslanie za 10 minút v prehliadači, skript odmietne text > 500 znakov a hodnotenie mimo 1–5.
+- URL skriptu v `config/site.ts`. UAT a produkcia môžu mať samostatné hárky (parameter `env` v požiadavke).
+- Kód skriptu v `tools/feedback-apps-script.gs` s návodom na nasadenie (tabuľka → Rozšírenia → Apps Script → vložiť → Nasadiť ako webovú aplikáciu, prístup „Ktokoľvek“).
+- Po odoslaní poďakovanie vo formulári; pri chybe „Nepodarilo sa odoslať, skúste neskôr“.
+- GDPR: doplniť do `/ochrana-osobnych-udajov/` (spätná väzba, nepovinný e-mail, Google ako sprostredkovateľ, uchovanie 24 mesiacov).
+
+## 13. Prenos existujúcej logiky
+
+| Dnes | Nové miesto |
+|---|---|
+| `FEEDS`, `CHID` (`generate.py`) | `feeds/config.ts` (bez Allegro a DeLonghi) |
+| `parse_price`, `clean_xml`, `najdi_text`, `text_of`, `najdi_prvok`, `mena_z_textu`, `zaznamy_xml` | `feeds/adapters/*`, `feeds/normalize.ts` |
+| `ploche`, `vyber`, `zaznamy_jsonl` | **zrušené** (len pre Allegro) |
+| `make_aff_link`, `odstran_cudzi_tracking` | `feeds/normalize.ts` |
+| `norm_path`, `najdi_mapovanie`, MAPA | `feeds/categorize.ts`, `config/category-map.ts` (cieľ = podkategória) |
+| PREPISY, `najdi_prepis` | `config/overrides.ts` (kľúč = obchod + itemId) |
+| `typ_kavovaru_z_nazvu` | **zrušené** |
+| `kluc_znacky`, zjednotenie značiek | `feeds/brands.ts` + `config/brand-aliases.ts` |
+| report `kategorie.txt`, `vzorky_feedov.txt` | `public/reports/` (+ nový `feedy.txt`) |
+| `sablona.html` CSS, karty | `src/layouts/Base.astro`, `ProductCard.astro` (podľa bodu 9) |
+| `sablona.html` hlavička s parou | `Header.astro` – ovládanie v hlavičke, para nahradená vôňou |
+| `sablona.html` JS (filter, značky, porovnávač) | `src/scripts/filters.ts`, `Compare.astro` |
+
+## 14. Prostredia, build a nasadenie
+
+### 14.1 UAT a produkcia
+| | UAT | Produkcia |
+|---|---|---|
+| Vetva v `kavovary-web` | `uat` | `main` |
+| Hosting | GitHub Pages samostatného verejného repozitára `kavovaryvakcii/kavovary-web-uat` (obsahuje len vygenerovaný web) | GitHub Pages tohto repozitára (`gh-pages`), ako dnes |
+| Adresa | `https://uat.kavovaryvakcii.sk` (DNS záznam CNAME u registrátora → `kavovaryvakcii.github.io`) | `https://kavovaryvakcii.sk` |
+| Indexácia | `noindex` všade, `robots.txt` `Disallow: /`, bez sitemapy, banner „UAT – testovacia verzia“ | plná |
+| Archív zmiznutých produktov | vlastný | vlastný |
+| Spätná väzba | hárok „UAT“ | hárok „Produkcia“ |
+
+- Prečo samostatný repozitár: jeden repozitár má na GitHub Pages len jeden web. Druhý verejný repozitár je zadarmo. Nasadenie doň cez `peaceiris/actions-gh-pages` s `external_repository` a fine-grained tokenom s právom zápisu len do `kavovary-web-uat` (secret `UAT_DEPLOY_TOKEN`; vytvára sa v GitHube klikaním, bez SSH kľúčov). Postup: `docs/UAT-NAVOD.md`.
+- Vývoj: pracovné vetvy (napr. `claude/…`) → pull request do `uat` → po zlúčení sa nasadí UAT.
+- **Postup do produkcie**: keď je UAT plne funkčné a schválené majiteľom (kontrolný zoznam v bode 16), pull request `uat` → `main`. Až po jeho zlúčení sa nasadí produkcia. Do `main` sa nič nepushuje priamo.
+- Dovtedy beží produkcia na dnešnom `generate.py` bez zmeny.
+
+### 14.2 Workflowy (`.github/workflows/`)
+- `pr-check.yml` (každý pull request): `npm ci`, `astro check`, Vitest, build na testovacích dátach (`tests/fixtures/*.xml`), Playwright smoke test.
+- `uat.yml` (push do `uat` + plán + ručné spustenie): build so `SITE_URL=https://uat.kavovaryvakcii.sk`, `ENV=uat` → nasadenie do `kavovary-web-uat`.
+- `production.yml` (push do `main` + plán + ručné spustenie): build so `SITE_URL=https://kavovaryvakcii.sk`, `ENV=production` → `gh-pages`, `cname: kavovaryvakcii.sk`.
+- **Plánované behy** GitHub spúšťa len podľa workflowu na predvolenej vetve `main`. Preto `uat.yml` musí byť aj v `main` (samostatný PR len s týmto súborom, produkčný web nemení); pri behu si vždy stiahne vetvu `uat`. Do tej doby sa UAT nasadzuje len pri pushi do `uat`.
+- Kroky buildu: checkout → `setup-node` (Node 22, cache npm) → `npm ci` → stiahnutie `archive.json` z nasadeného webu prostredia → `npm run feeds` → kontrola počtu produktov (≥ 50 % minulého behu) → `npm run build` (vrátane Pagefind indexu) → nasadenie.
+- `concurrency` skupina na prostredie – dva behy naraz sa neprekrývajú, starší sa zruší.
+
+### 14.3 Frekvencia aktualizácie
+- Plán: **každé 3 hodiny** (`cron: '17 */3 * * *'`, minúta mimo celej hodiny – GitHub plánované behy o :00 meškajú). Frekvencia je jeden riadok v workflowe; dá sa zmeniť na 2 h alebo 1 h. Pre verejný repozitár sú minúty Actions neobmedzené.
+- Úspora: `fetch.ts` posiela `If-Modified-Since`/`ETag`; nezmenený feed sa nesťahuje znova (použije sa výsledok z archívu). Ak sa po spracovaní dáta nezmenili (rovnaký hash `products.json`), build a nasadenie sa preskočia – na `gh-pages` nepribúdajú zbytočné commity.
+- Čas „Aktualizované“ v hlavičke = čas posledného nasadenia. Aby neostal starý pri dlhšie nezmenených dátach, nasadí sa web aspoň raz za 12 h aj bez zmeny dát.
+- UAT beží v rovnakej frekvencii, aby sa overila aj záťaž a stabilita feedov pred spustením.
+
+### 14.4 E-mail info@kavovaryvakcii.sk
+- **Zriadenie** (urobí majiteľ v administrácii Websupport, kde je doména):
+  1. Overiť, či balík s doménou obsahuje e-mailovú schránku bez príplatku. Ak áno, vytvoriť schránku `info@kavovaryvakcii.sk`.
+  2. Ak schránka nie je v cene: nastaviť len bezplatné **presmerovanie** `info@` na existujúcu osobnú schránku (ak ho Websupport ponúka zadarmo). Odpovedať z adresy info@ sa potom dá cez Gmail „Odoslať ako“ s SMTP schránky, preto má schránka v cene prednosť. Platenú schránku nezakladať (požiadavka 10).
+  3. DNS záznamy: MX podľa Websupportu, SPF (`v=spf1 include:… ~all`), DKIM (zapnúť v administrácii), DMARC (`v=DMARC1; p=none; rua=mailto:info@kavovaryvakcii.sk`) – bez nich končia odoslané e-maily v spame.
+  4. Pri úprave DNS zachovať existujúce záznamy pre GitHub Pages (A/AAAA pre `kavovaryvakcii.sk`, CNAME `www`) a pridať CNAME `uat` (bod 14.1).
+- **Použitie na webe** (`config/site.ts` → `email: 'info@kavovaryvakcii.sk'`):
+  - `/kontakt/` a pätička (povinný údaj podľa zákona 22/2004 Z. z.), `/inzercia/` (kontakt pre inzerentov), `/ochrana-osobnych-udajov/` (kontakt pre uplatnenie práv dotknutej osoby).
+  - Adresa na webe ako `mailto:` odkaz chránený pred zberačmi adries (poskladaná JavaScriptom, bez JS čitateľná podoba „info [zavináč] kavovaryvakcii.sk“).
+  - Na info@ chodia upozornenia zo spätnej väzby (Apps Script `MailApp`) a týždenný súhrn; ako e-mail pre Google Search Console, Cloudflare Web Analytics a affiliate siete pri registrácii nových feedov.
+  - GitHub Issues o zlyhaných feedoch chodia na e-mail GitHub účtu (dá sa v GitHube nastaviť na info@).
+
+## 15. Postup (fázy)
+
+Všetko sa vyvíja a overuje na UAT; produkcia sa mení až vo fáze 10.
+
+1. **Infraštruktúra UAT a e-mail**: vetva `uat`, repozitár `kavovary-web-uat`, token `UAT_DEPLOY_TOKEN`, DNS `uat.kavovaryvakcii.sk` a schránka/presmerovanie info@ s SPF/DKIM/DMARC (urobí majiteľ podľa návodu, bod 14.4), workflowy `pr-check.yml` a `uat.yml` (kým nie je Astro projekt, UAT nasadzuje zástupnú stránku `tools/uat-placeholder.html`), návod `docs/UAT-NAVOD.md`, PR s `uat.yml` do `main` kvôli plánovaným behom.
+2. **Kostra**: Astro projekt, layout, karta a hlavička z `sablona.html`, úvod z testovacích dát.
+3. **Feedy**: adaptéry, normalizácia, porovnanie výstupu s `generate.py` na tých istých feedoch (počty podľa obchodu a kategórie; rozdiely len v opravených miestach). Vyradenie Allegro a DeLonghi. **Report Electronic-star vs. Klarstein → rozhodnutie podľa bodu 4.4.**
+4. **Taxonómia a mapovanie**: `taxonomy.ts`, prevod MAPA na podkategórie, mapovanie Google kategórií, zrušenie zoznamov slov, report nenamapovaných ciest, `reports/feedy.txt`, postup pre nové feedy.
+5. **Podstránky**: kategórie, typy, značky, obchody, detail produktu, „Kde kúpiť“, archív zmiznutých produktov, Pagefind.
+6. **Rozloženie a vôňa**: kompaktná karta, ovládanie v hlavičke, lepkavý pruh, varianty vône na výber.
+7. **Filter**: abecedný filter značiek s počtami, URL stav, porovnávač cez podstránky.
+8. **SEO, sitemap, robots** (podľa prostredia), JSON-LD, texty kategórií.
+9. **Právne stránky, inzercia (vypnutá), spätná väzba, analytika**.
+10. **Schválenie UAT a produkcia**: kontrolný zoznam (bod 16) → PR `uat` → `main` → `production.yml`, odstránenie `noindex`, Search Console, zmazanie `generate.py`, `mapovanie.py`, `sablona.html`, starého `update.yml`.
+
+## 16. Overenie
+
+**Automaticky (každý PR a beh):**
+- Vitest: `categorize` (najdlhší prefix, oddeľovače `>`/`|`, Google ID), `brands` (De'Longhi varianty), ceny, `make_aff_link` (Tradedoubler), adaptéry na vzorkách z `tests/fixtures/`, `match` (EAN, značka + MPN), `dedupe` (sesterský obchod), archív (0/30/31 dní), abecedné radenie značiek („Ostatné“ posledné).
+- `astro check` bez chýb, `npm run build` bez chýb.
+- Kontrola nad `dist/`: každá indexovaná stránka má unikátny `<title>`, `description`, `canonical`; žiadna URL zo sitemapy nemá `noindex`; na UAT build má `noindex` na všetkých stránkach a žiadny sitemap.
+- Playwright na `astro preview`: úvod, kategória, typ, značka, obchod, detail, právne stránky vrátia 200; filter značky zmení počet kariet; porovnávač otvorí tabuľku; affiliate odkaz obsahuje `go.dognet.com/?chid=`; reklama s testovacou kampaňou má štítok „Reklama“ a s `enabled: false` sa nevykreslí.
+
+**Na UAT pred schválením (kontrolný zoznam pre majiteľa):**
+- `reports/feedy.txt`: všetky živé feedy bez chýb, počty zodpovedajú; rozhodnutie o Electronic-star.sk zapísané.
+- Úspora miesta – screenshoty desktop 1366×768 a mobil 390×844 (Playwright): desktop ≥ 2 celé rady kariet, mobil ≥ 2 celé karty; karta a hlavička vyzerajú na oboch rovnako; „Do obchodu“ v riadku s cenou.
+- Detail produktu s rovnakým EAN v 2+ obchodoch: „Kde kúpiť“ zoradené od najlacnejšieho, najlacnejší zvýraznený.
+- Vôňa: vybraný variant, pri `prefers-reduced-motion` statická.
+- Spätná väzba: odoslanie zapíše riadok do hárku „UAT“ a príde e-mail na info@kavovaryvakcii.sk; honeypot a 501 znakov odmietnuté.
+- E-mail: správa z cudzej schránky na info@ dorazí; odpoveď z info@ prejde kontrolou SPF/DKIM (napr. hlavička „Authentication-Results“ v Gmaile = pass).
+- Plánované behy každé 3 h prebehli aspoň 24 h bez zlyhania; nezmenené dáta nespôsobili nové nasadenie.
+- Lighthouse (mobil aj desktop) na úvode, kategórii a detaile: Performance ≥ 90, SEO 100 (okrem noindex na UAT), Accessibility ≥ 90.
+- JSON-LD overené Rich Results Testom na 3 stránkach.
+
+**Po nasadení do produkcie:**
+- `https://kavovaryvakcii.sk/sitemap-index.xml` dostupný, sitemap odoslaný v Search Console, bez chýb pokrytia po prvom crawle; `uat.kavovaryvakcii.sk` sa v Google nezobrazuje.
