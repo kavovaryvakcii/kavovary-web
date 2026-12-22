@@ -97,3 +97,59 @@ footer p + p { margin-top: 0.5rem; font-size: 0.75rem; color: #78716c; }
 
 /* UAT pruh (len na testovacom prostredí) */
 .uat-bar { background: var(--red); color: #ffffff; text-align: center; font-size: 0.85rem; font-weight: 700; padding: 0.4rem; }
+
+/* ---- Podstránky (fáza 5A) – v súčasnom vzhľade, nový dizajn vo fáze 6 ---- */
+header a.site-title { font-size: 1.35rem; font-weight: 800; letter-spacing: -0.02em; color: #ffffff; text-decoration: none; text-shadow: 0 1px 6px rgba(0,0,0,0.5); }
+.breadcrumbs { font-size: 0.85rem; color: var(--muted); margin-bottom: 0.75rem; display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.breadcrumbs a { color: var(--muted); }
+.breadcrumbs a:hover { color: var(--accent); }
+.breadcrumbs [aria-current] { color: var(--text); }
+.page-title { font-size: 1.6rem; font-weight: 800; letter-spacing: -0.02em; margin-bottom: 0.75rem; }
+.page-intro { color: var(--muted); margin-bottom: 1rem; }
+.chip-links { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1.25rem; }
+.chip { background: #ffffff; border: 1px solid var(--border); color: var(--text); padding: 0.45rem 0.9rem; border-radius: 999px; font-size: 0.88rem; font-weight: 600; text-decoration: none; }
+.chip:hover { border-color: var(--accent); color: var(--accent); }
+.chip.active { background: var(--accent); border-color: var(--accent); color: #ffffff; }
+.chip-count { margin-left: 0.4rem; color: var(--muted); font-weight: 500; }
+.chip.active .chip-count { color: #fde68a; }
+.product-title a { color: inherit; text-decoration: none; }
+.product-title a:hover { color: var(--accent); }
+.card-img-link { display: block; height: 100%; color: inherit; text-decoration: none; }
+.card-tags { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: -0.75rem 0 1rem; }
+.card-tag { font-size: 0.75rem; font-weight: 600; background: #fef3c7; color: #92400e; padding: 0.2rem 0.55rem; border-radius: 999px; }
+.site-links { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1.5rem; margin-top: 3rem; padding-top: 1.5rem; border-top: 1px solid var(--border); font-size: 0.9rem; }
+.site-links h2 { font-size: 0.95rem; margin-bottom: 0.5rem; }
+.site-links h2 a { color: var(--text); }
+.site-links ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.3rem; }
+.site-links a { color: var(--accent); text-decoration: none; }
+.site-links a:hover { text-decoration: underline; }
+.site-links span { color: var(--muted); }
+.index-list { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 0.6rem; }
+.index-list li { background: #ffffff; border: 1px solid var(--border); border-radius: 12px; padding: 0.8rem 1rem; display: flex; justify-content: space-between; }
+.index-list a { color: var(--text); font-weight: 600; text-decoration: none; }
+.index-list a:hover { color: var(--accent); }
+.index-list span { color: var(--muted); }
+.product-detail { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 2rem; background: #ffffff; border: 1px solid var(--border); border-radius: 16px; padding: 1.5rem; }
+.detail-img { position: relative; display: flex; align-items: center; justify-content: center; min-height: 280px; }
+.detail-img img { max-width: 100%; max-height: 420px; object-fit: contain; }
+.detail-main .shop-name a { color: var(--muted); }
+.detail-title { font-size: 1.5rem; font-weight: 800; line-height: 1.3; margin: 0.25rem 0 1rem; }
+.detail-btn { margin-top: 1rem; max-width: 360px; }
+.btn-small { display: inline-block; width: auto; padding: 0.45rem 0.9rem; font-size: 0.85rem; }
+.detail-section { margin-top: 2rem; }
+.detail-section h2 { font-size: 1.15rem; margin-bottom: 0.75rem; }
+.variant-list { list-style: none; padding: 0; display: grid; gap: 0.4rem; }
+.variant-list a { color: var(--accent); }
+.variant-discount { margin-left: 0.4rem; font-size: 0.8rem; font-weight: 700; color: #dc2626; }
+.offers-table, .params-table { width: 100%; border-collapse: collapse; background: #ffffff; border: 1px solid var(--border); border-radius: 12px; overflow: hidden; font-size: 0.92rem; }
+.offers-table th, .offers-table td, .params-table th, .params-table td { padding: 0.6rem 0.8rem; border-bottom: 1px solid var(--border); text-align: left; }
+.offers-table tr.best { background: #f0fdf4; }
+.best-tag { margin-left: 0.5rem; font-size: 0.72rem; font-weight: 700; background: #16a34a; color: #ffffff; padding: 0.15rem 0.45rem; border-radius: 999px; }
+.params-table th { width: 40%; color: var(--muted); font-weight: 600; }
+.detail-description { line-height: 1.65; white-space: pre-line; }
+.detail-source { margin-top: 0.75rem; font-size: 0.8rem; color: var(--muted); }
+@media (max-width: 720px) {
+  .product-detail { grid-template-columns: 1fr; padding: 1rem; gap: 1rem; }
+  .detail-img { min-height: 200px; }
+  .offers-table th:nth-child(3), .offers-table td:nth-child(3) { display: none; }
+}

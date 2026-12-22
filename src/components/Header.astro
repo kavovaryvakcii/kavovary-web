@@ -2,6 +2,11 @@
 import { formatDateTime } from '../lib/format';
 import { updatedAt } from '../lib/products';
 
+interface Props {
+  /** Na úvodnej stránke je názov webu nadpisom h1, inde odkazom na úvod. */
+  isHome?: boolean;
+}
+const { isHome = false } = Astro.props;
 const updated = formatDateTime(updatedAt);
 // Para nad hlavičkou – rovnaké hodnoty ako v sablona.html (vo fáze 6 ju nahradí vôňa).
 const steam = [
@@ -19,7 +24,7 @@ const steam = [
         ))}
     </div>
     <div class="container header-flex">
-        <h1>Kávovary v akcii</h1>
+        {isHome ? <h1>Kávovary v akcii</h1> : <a href="/" class="site-title">Kávovary v akcii</a>}
         <p class="updated">Aktualizované: {updated}</p>
     </div>
 </header>

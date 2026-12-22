@@ -29,6 +29,8 @@ Požiadavky majiteľa:
 9. Aktualizácia častejšie ako raz denne.
 10. **Žiadne ďalšie poplatky** – doména a predplatné sú zaplatené; všetko v pláne musí byť zadarmo.
 11. E-mailová schránka **info@kavovaryvakcii.sk** (pravdepodobne cez Websupport) – bod 14.4.
+12. **Štatistika predajov pri produkte** (vzor FAVI.sk): koľko ľudí, kedy a za koľko kúpilo – Dognet dáva predaje len po obchodoch, preto pri produkte prechody do obchodu (od 3) + sub-ID v odkaze; interný prehľad v Google Tabuľke. Fáza 5C.
+13. **Hodnotenie spokojnosti** pri produkte: hviezdičky + text, priemer a počet pri produkte. Fáza 5D.
 
 ### Použité služby (všetky zadarmo)
 | Služba | Na čo | Prečo zadarmo |
@@ -109,7 +111,9 @@ Všetky slugy bez diakritiky, malými písmenami, s lomkou na konci.
 
 Taxonómia (`config/taxonomy.ts`) je pevný strom s 2 úrovňami; nové podkategórie sa pridávajú tam, keď ich prinesú nové feedy. Stránky sa generujú cez `getStaticPaths()`; prázdne uzly sa nevygenerujú a nezobrazia v menu.
 
-Výpisové stránky: server-side vyrenderované karty (48 na stránku, zoradené podľa zľavy) + klientsky filter/zoradenie nad produktmi danej stránky (dáta v `<script type="application/json">`). Pri > 48 produktoch stránkovanie `/kava/zrnkova/2/`, canonical každej stránky na seba. Pri väčšom počte produktov (> 500 v kategórii) sa dáta pre filter načítajú zo samostatného JSON súboru až pri prvom použití filtra, aby HTML ostalo malé.
+**Stav po fáze 5A:** výpisy majú zatiaľ všetky produkty na jednej stránke (najviac ~310 kariet v Káve) s rovnakým filtrom ako úvod; stránkovanie a načítanie dát pre filter až pri použití sa zapne, keď niektorá kategória prekročí 500 produktov. Stránka kombinácie podkategória + značka existuje pre všetky záložky (nielen kávovary), od 5 produktov. Varianty majú každý vlastný detail so zoznamom ostatných variantov; vo výpisoch je jedna karta za skupinu so štítkom „+N variantov“.
+
+Výpisové stránky (cieľový stav): server-side vyrenderované karty (48 na stránku, zoradené podľa zľavy) + klientsky filter/zoradenie nad produktmi danej stránky (dáta v `<script type="application/json">`). Pri > 48 produktoch stránkovanie `/kava/zrnkova/2/`, canonical každej stránky na seba. Pri väčšom počte produktov (> 500 v kategórii) sa dáta pre filter načítajú zo samostatného JSON súboru až pri prvom použití filtra, aby HTML ostalo malé.
 
 Hľadanie: **Pagefind** indexuje pri builde všetky detaily produktov → pole „Hľadať“ v hlavičke hľadá v celom webe, nielen na aktuálnej stránke (dôležité pri pribúdaní feedov).
 
@@ -370,7 +374,11 @@ Všetko sa vyvíja a overuje na UAT; produkcia sa mení až vo fáze 10.
 2. **Kostra**: Astro projekt, layout, karta a hlavička z `sablona.html` (vzhľad 1:1), úvod z testovacích dát. Testovacie dáta `src/data/products.json` sú vytiahnuté z dnešného `index.html` na `gh-pages` skriptom `tools/extract-fixture.mjs` (do fázy 3). Abecedné radenie značiek (požiadavka 1) je hotové už tu.
 3. **Feedy** ✔: verný port `generate.py` do `feeds/`, porovnanie s `generate.py` na tých istých feedoch (zhoda 551/551), záloha zlyhaného obchodu (48 h) a poistka 50 %, reporty `feedy.txt` a `kategorie.txt`. Vyradené Allegro, DeLonghi a Electronic-star.sk (bod 4.4). Typy kávovarov abecedne (bod 5). UAT sa aktualizuje každé 3 h po zlúčení `uat.yml` do `main`.
 4. **Taxonómia a mapovanie** ✔: `config/taxonomy.ts`, prevod MAPA na podkategórie, záložné mapovanie Google kategórií, výnimky podľa ID, aliasy a predvolené značky, výber podkategórie pri každej záložke, `reports/vzorky.txt`, návod `docs/NOVY-FEED.md`. Na tých istých feedoch rovnakých 551 produktov a záložiek ako vo fáze 3.
-5. **Podstránky**: kategórie, typy, značky, obchody, detail produktu, „Kde kúpiť“, archív zmiznutých produktov, Pagefind.
+5. **Podstránky** (4 PR):
+   - 5A ✔ kategórie, podkategórie, podkategória + značka, značky, obchody, detail produktu, „Kde kúpiť“ (zatiaľ 0 zhôd medzi obchodmi), varianty, rozcestník;
+   - 5B archív zmiznutých produktov, Pagefind, 404;
+   - 5C štatistika prechodov do obchodov (Google Tabuľka + Apps Script, zadarmo), sub-ID v Dognet odkaze, číslo „N ľudí prešlo do obchodu“ od 3, interný prehľad – požiadavka majiteľa (vzor FAVI.sk);
+   - 5D hodnotenie spokojnosti (hviezdičky + text do 500 znakov, text po schválení majiteľom, poznámka „nie sú overené nákupom“ podľa Omnibus, bez JSON-LD AggregateRating) – požiadavka majiteľa.
 6. **Rozloženie a vôňa**: kompaktná karta, ovládanie v hlavičke, lepkavý pruh, varianty vône na výber.
 7. **Filter**: abecedný filter značiek s počtami, URL stav, porovnávač cez podstránky.
 8. **SEO, sitemap, robots** (podľa prostredia), JSON-LD, texty kategórií.

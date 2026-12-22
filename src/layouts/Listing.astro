@@ -1,0 +1,57 @@
+---
+// Spoločný výpis produktov: kategória, podkategória, značka, obchod.
+import Base from './Base.astro';
+import Header from '../components/Header.astro';
+import Breadcrumbs from '../components/Breadcrumbs.astro';
+import Controls from '../components/Controls.astro';
+import ProductCard from '../components/ProductCard.astro';
+import Compare from '../components/Compare.astro';
+import SiteLinks from '../components/SiteLinks.astro';
+import { catalog } from '../lib/catalog';
+import type { Product } from '../lib/products';
+
+interface Props {
+  title: string;
+  description: string;
+  heading: string;
+  intro?: string;
+  breadcrumbs: { label: string; href?: string }[];
+  /** Odkazy na podstránky (podkategórie, značky) nad výpisom */
+  links?: { label: string; href: string; count?: number; active?: boolean }[];
+  products: Product[];
+  /** Záložky a výber podkategórie (stránky zmiešané z viacerých kategórií: značka, obchod) */
+  showTabs?: boolean;
+}
+
+const { title, description, heading, intro, breadcrumbs, links = [], products, showTabs = false } = Astro.props;
+const items = catalog.listing(products);
+---
+<Base title={title} description={description}>
+    <Header />
+    <main class="container">
+        <Breadcrumbs items={breadcrumbs} />
+        <h1 class="page-title">{heading}</h1>
+        {intro ? <p class="page-intro">{intro}</p> : null}
+        {links.length ? (
+            <nav class="chip-links" aria-label="Podstránky">
+                {links.map((l) => (
+                    <a href={l.href} class:list={['chip', { active: l.active }]} aria-current={l.active ? 'page' : undefined}>
+                        {l.label}{l.count !== undefined ? <span class="chip-count">{l.count}</span> : null}
+                    </a>
+                ))}
+            </nav>
+        ) : null}
+        <Controls products={products} showTabs={showTabs} />
+        <div class="results-info" id="resultsCount"></div>
+        <div class="grid" id="productsGrid">
+            {items.map((i) => <ProductCard product={i.product} moreVariants={i.moreVariants} shopCount={i.shopCount} />)}
+        </div>
+        <div class="empty-state" id="emptyState">Pre zadané kritériá sme nenašli žiadnu akciu. Skúste zmeniť filter alebo hľadaný výraz.</div>
+        <SiteLinks />
+    </main>
+    <Compare />
+    <script>
+        import { initFilters } from '../scripts/filters';
+        initFilters();
+    </script>
+</Base>

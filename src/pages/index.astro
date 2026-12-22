@@ -4,22 +4,24 @@ import Header from '../components/Header.astro';
 import Controls from '../components/Controls.astro';
 import ProductCard from '../components/ProductCard.astro';
 import Compare from '../components/Compare.astro';
-import { products, byDiscount } from '../lib/products';
+import SiteLinks from '../components/SiteLinks.astro';
+import { catalog } from '../lib/catalog';
 
-const sorted = byDiscount(products);
+const items = catalog.listing(catalog.products);
 ---
 <Base
     title="Kávovary v akcii – Najlepšie zľavy na kávovary a zrnkovú kávu"
     description="Porovnanie ponúk kávovarov, kávy a príslušenstva zo slovenských e-shopov."
 >
-    <Header />
+    <Header isHome />
     <main class="container">
         <Controls />
         <div class="results-info" id="resultsCount"></div>
         <div class="grid" id="productsGrid">
-            {sorted.map((product) => <ProductCard product={product} />)}
+            {items.map((i) => <ProductCard product={i.product} moreVariants={i.moreVariants} shopCount={i.shopCount} />)}
         </div>
         <div class="empty-state" id="emptyState">Pre zadané kritériá sme nenašli žiadnu akciu. Skúste zmeniť filter alebo hľadaný výraz.</div>
+        <SiteLinks />
     </main>
     <Compare />
     <script>

@@ -1,0 +1,31 @@
+---
+import Listing from '../../../../layouts/Listing.astro';
+import { catalog, MIN_SUB_BRAND } from '../../../../lib/catalog';
+import type { SubNode, TabNode } from '../../../../../config/taxonomy';
+
+// Kombinácia podkategória + značka (napr. /kavovary/pakove/klarstein/) – len pri aspoň MIN_SUB_BRAND produktoch.
+export function getStaticPaths() {
+  return catalog.tabs().flatMap((tab) =>
+    catalog.subs(tab).flatMap((sub) =>
+      catalog
+        .brands(catalog.bySub(sub.key))
+        .filter((b) => b.key !== 'ine' && b.count >= MIN_SUB_BRAND)
+        .map((brand) => ({ params: { tab: tab.slug, sub: sub.slug, brand: brand.slug }, props: { tab, sub, brand } })),
+    ),
+  );
+}
+
+const { tab, sub, brand } = Astro.props as { tab: TabNode; sub: SubNode; brand: { key: string; name: string; slug: string } };
+const products = catalog.bySub(sub.key).filter((p) => p.brandKey === brand.key);
+---
+<Listing
+    title={`${sub.label} ${brand.name} v akcii | kavovaryvakcii.sk`}
+    description={`${sub.label} ${brand.name}: ${products.length} akciových ponúk zo slovenských e-shopov.`}
+    heading={`${sub.label} ${brand.name}`}
+    breadcrumbs={[
+      { label: tab.name, href: `/${tab.slug}/` },
+      { label: sub.label, href: `/${tab.slug}/${sub.slug}/` },
+      { label: brand.name },
+    ]}
+    products={products}
+/>

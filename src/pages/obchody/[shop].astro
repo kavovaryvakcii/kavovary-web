@@ -1,0 +1,19 @@
+---
+import Listing from '../../layouts/Listing.astro';
+import { catalog } from '../../lib/catalog';
+
+export function getStaticPaths() {
+  return catalog.shops().map((shop) => ({ params: { shop: shop.slug }, props: { shop } }));
+}
+
+const { shop } = Astro.props as { shop: { name: string } };
+const products = catalog.products.filter((p) => p.shop === shop.name);
+---
+<Listing
+    title={`Akcie ${shop.name} – zľavy | kavovaryvakcii.sk`}
+    description={`${shop.name}: ${products.length} akciových ponúk kávovarov, kávy a príslušenstva.`}
+    heading={`Akcie ${shop.name}`}
+    breadcrumbs={[{ label: 'Obchody', href: '/obchody/' }, { label: shop.name }]}
+    products={products}
+    showTabs
+/>
