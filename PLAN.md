@@ -379,7 +379,7 @@ Všetko sa vyvíja a overuje na UAT; produkcia sa mení až vo fáze 10.
    - 5B ✔ archív skončených akcií (30 dní „Akcia skončila“, bez tlačidla do obchodu, noindex; presmerovanie starých adries), hľadanie v celom webe (Pagefind, /hladat/), vlastná 404;
    - 5C ✔ (čaká na adresu Google Apps Scriptu od majiteľa, docs/GOOGLE-TABULKA.md) štatistika prechodov do obchodov (Google Tabuľka + Apps Script, zadarmo), sub-ID v Dognet odkaze, číslo „🔥 N× do obchodu“ od 3 (prechody, nie unikátni ľudia: web si v prehliadači nič neukladá, preto netreba súhlas s cookies; produkt sa počíta raz za zobrazenie stránky), interný prehľad – požiadavka majiteľa (vzor FAVI.sk);
    - 5D ✔ (po vložení novej verzie skriptu majiteľom) hodnotenie spokojnosti (hviezdičky + text do 500 znakov, text po schválení majiteľom, poznámka „nie sú overené nákupom“ podľa Omnibus, bez JSON-LD AggregateRating) – požiadavka majiteľa.
-6. **Rozloženie a vôňa**: kompaktná karta, ovládanie v hlavičke, lepkavý pruh, varianty vône na výber.
+6. **Rozloženie a vôňa** ✔: kompaktná karta (obrázok 125 px, „Do obchodu →“ vedľa ceny, odznak „−25 % · −40 €“), ovládanie v tmavohnedej hlavičke, lepkavý pruh so záložkami a hľadaním, vôňa (`Aroma.astro`) namiesto pary. Namerané: desktop 1366×768 8 celých kariet (hlavička 136 px), mobil 390×844 2 celé karty (hlavička 176 px). Varianty vône na UAT `/ukazka-vona/`; vybraný variant sa nastaví v `config/site.ts` (`AROMA_VARIANT`).
 7. **Filter**: abecedný filter značiek s počtami, URL stav, porovnávač cez podstránky.
 8. **SEO, sitemap, robots** (podľa prostredia), JSON-LD, texty kategórií.
 9. **Právne stránky, inzercia (vypnutá), spätná väzba, analytika**.

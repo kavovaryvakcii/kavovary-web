@@ -56,7 +56,7 @@ body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helve
 }
 
 /* Ovládanie v hlavičke */
-.controls { display: grid; gap: 0.4rem; margin-top: 0.4rem; }
+.controls { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.4rem; margin-top: 0.4rem; }
 .controls-row { display: flex; gap: 0.45rem; align-items: center; }
 .controls-filters { flex-wrap: wrap; }
 .controls-bar { padding-bottom: 0.1rem; }
