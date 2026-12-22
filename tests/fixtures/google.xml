@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:g="http://base.google.com/ns/1.0">
+<channel>
+  <title>Test</title>
+  <item>
+    <g:id>755962</g:id>
+    <g:item_group_id>234461</g:item_group_id>
+    <g:title>Cafissimo now - farba: rot</g:title>
+    <g:link>https://www.tchibo.sk/cafissimo</g:link>
+    <g:image_link>https://www.tchibo.sk/cafissimo.jpg</g:image_link>
+    <g:availability>in stock</g:availability>
+    <g:price>69.00 EUR</g:price>
+    <g:sale_price>29.00 EUR</g:sale_price>
+    <g:brand>Cafissimo</g:brand>
+    <g:gtin>4061234567890</g:gtin>
+    <g:mpn>CAF-NOW</g:mpn>
+    <g:product_type>Machines &amp; Brewers &gt; Capsule Machines</g:product_type>
+    <g:google_product_category>Home &amp; Garden</g:google_product_category>
+  </item>
+  <item>
+    <g:id>1</g:id>
+    <g:title>Mimo skladu</g:title>
+    <g:link>https://www.tchibo.sk/mimo</g:link>
+    <g:availability>out of stock</g:availability>
+    <g:price>20.00 EUR</g:price>
+  </item>
+  <item>
+    <g:id>2</g:id>
+    <g:title>Kávovar v korunách</g:title>
+    <g:link>https://www.example.cz/k</g:link>
+    <g:price currency="CZK">1999</g:price>
+  </item>
+</channel>
+</rss>

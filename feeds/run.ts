@@ -1,0 +1,162 @@
+// Stiahne a spracuje všetky feedy: npm run feeds
+//
+// Výstupy:
+//   src/data/products.live.json, src/data/meta.json  – dáta pre build webu
+//   public/data/products.json, public/data/meta.json – nasadia sa s webom, ďalší beh ich použije ako zálohu
+//   public/reports/kategorie.txt, public/reports/feedy.txt – reporty pre majiteľa
+//
+// Premenné prostredia:
+//   SITE_URL         – odkiaľ sa načítajú predošlé dáta (záloha pri zlyhaní feedu)
+//   FEEDS_CACHE_DIR  – ak je nastavené, stiahnuté feedy sa ukladajú sem a pri ďalšom behu sa použijú
+//                      (na lokálny vývoj a porovnanie s generate.py)
+import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { buildShop, categoryReport, unifyBrands, type CategoryStat, type RawProduct } from './build.ts';
+import { compareSister, sisterVerdict, type SisterComparison } from './compare-sister.ts';
+import { SHOPS } from './config.ts';
+import { fetchFeed } from './fetch.ts';
+import { parseFeed, type FeedRecord } from './parse.ts';
+import { loadPrevious, previousForShop } from './previous.ts';
+import { formatDateTime } from '../src/lib/format.ts';
+import type { FeedMeta, Product, ShopMeta } from '../src/lib/products.ts';
+
+/** Ak je produktov menej ako táto časť predošlého behu, nasadenie sa zastaví (pravdepodobne chyba feedu). */
+const MIN_SHARE_OF_PREVIOUS = 0.5;
+
+const gha = process.env.GITHUB_ACTIONS === 'true';
+const annotate = (level: 'notice' | 'warning' | 'error', title: string, msg: string) => {
+  if (gha) console.log(`::${level} title=${title}::${msg.replace(/\n/g, '%0A')}`);
+};
+
+async function main() {
+  const now = new Date();
+  const siteUrl = process.env.SITE_URL || 'https://uat.kavovaryvakcii.sk';
+  const cacheDir = process.env.FEEDS_CACHE_DIR;
+  const prev = await loadPrevious(siteUrl);
+
+  const stats = new Map<string, CategoryStat>();
+  const raw: RawProduct[] = [];
+  const reused: Product[] = [];
+  const shopsMeta: ShopMeta[] = [];
+  const recordsByShop = new Map<string, FeedRecord[]>();
+  const failed: string[] = [];
+
+  for (const cfg of SHOPS) {
+    console.log(`Sťahujem ${cfg.shop}…`);
+    const sm: ShopMeta = { shop: cfg.shop, status: cfg.status, ok: false, fetchedAt: null, source: 'failed', items: 0, products: 0 };
+    shopsMeta.push(sm);
+    try {
+      const cacheFile = cacheDir ? join(cacheDir, cfg.shop.replace(/[^a-z0-9]+/gi, '-').toLowerCase() + '.xml') : null;
+      let body: string;
+      if (cacheFile && existsSync(cacheFile)) {
+        body = readFileSync(cacheFile, 'utf-8');
+        console.log(`  z vyrovnávacej pamäte ${cacheFile}`);
+      } else {
+        const res = await fetchFeed(cfg.urls);
+        body = res.body;
+        console.log(`  ${res.url} (${res.via}, ${(body.length / 1e6).toFixed(1)} MB)`);
+        if (cacheFile) {
+          mkdirSync(cacheDir!, { recursive: true });
+          writeFileSync(cacheFile, body);
+        }
+      }
+      const parsed = parseFeed(body);
+      recordsByShop.set(cfg.shop, parsed.inStock);
+      sm.items = parsed.items;
+      console.log(`  položiek vo feede: ${parsed.items}, na sklade: ${parsed.inStock.length}`);
+      const { products, skippedOverLimit } = buildShop(cfg.shop, parsed.inStock, stats);
+      if (skippedOverLimit) annotate('warning', cfg.shop, `Nad limit vynechaných produktov: ${skippedOverLimit}`);
+      sm.ok = true;
+      sm.source = 'fresh';
+      sm.fetchedAt = now.toISOString();
+      sm.products = products.length;
+      if (cfg.status === 'live') raw.push(...products);
+      console.log(`  pridaných: ${products.length}${cfg.status === 'test' ? ' (test – na webe sa nezobrazia)' : ''}`);
+    } catch (e) {
+      sm.error = (e as Error).message;
+      console.log(`  CHYBA: ${sm.error}`);
+      const back = cfg.status === 'live' ? previousForShop(prev, cfg.shop, now) : null;
+      if (back) {
+        reused.push(...back.products);
+        sm.source = 'previous';
+        sm.fetchedAt = back.fetchedAt;
+        sm.products = back.products.length;
+        annotate('warning', cfg.shop, `Feed zlyhal, použité dáta z ${back.fetchedAt} (${back.products.length} produktov). ${sm.error}`);
+      } else {
+        failed.push(cfg.shop);
+        annotate('error', cfg.shop, `Feed zlyhal a nie sú ani čerstvé predošlé dáta. ${sm.error}`);
+      }
+    }
+  }
+
+  // Zjednotenie značiek ide cez všetky obchody; produkty prevzaté z predošlého behu už značku majú.
+  const products: Product[] = [...unifyBrands(raw), ...reused].sort((a, b) => b.discount - a.discount);
+
+  // Porovnanie sesterských obchodov
+  const sisters: SisterComparison[] = [];
+  for (const cfg of SHOPS) {
+    const a = recordsByShop.get(cfg.shop);
+    const b = cfg.compareWith ? recordsByShop.get(cfg.compareWith) : undefined;
+    if (cfg.compareWith && a && b) sisters.push(compareSister(cfg.shop, a, cfg.compareWith, b));
+  }
+
+  const meta: FeedMeta = { generatedAt: now.toISOString(), total: products.length, shops: shopsMeta };
+  const time = formatDateTime(now);
+
+  // Reporty
+  const feedReport: string[] = [`Aktualizované: ${time}`, '', 'obchod | stav | zdroj | položiek vo feede | produktov na webe | posledné stiahnutie'];
+  for (const s of shopsMeta) {
+    feedReport.push(
+      `${s.shop} | ${s.status} | ${s.source} | ${s.items} | ${s.status === 'live' ? s.products : `${s.products} (test, nezobrazuje sa)`} | ${s.fetchedAt ? formatDateTime(new Date(s.fetchedAt)) : '-'}`,
+    );
+    if (s.error) feedReport.push(`  chyba: ${s.error.replace(/\n/g, '\n  ')}`);
+  }
+  feedReport.push('', `Spolu na webe: ${products.length}`);
+  for (const c of sisters) {
+    feedReport.push(
+      '',
+      `=== ${c.shop} × ${c.other} ===`,
+      `produktov na sklade: ${c.total}`,
+      `spoločných s ${c.other}: ${c.common}`,
+      `  s rovnakou cenou aj zľavou: ${c.samePrice}`,
+      `  lacnejších v ${c.shop}: ${c.cheaper}`,
+      `  drahších v ${c.shop}: ${c.dearer}`,
+      `len v ${c.shop}: ${c.onlyHere}`,
+      sisterVerdict(c),
+      ...(c.examples.length ? ['príklady rozdielov:', ...c.examples.map((x) => '  ' + x)] : []),
+    );
+  }
+
+  for (const dir of ['src/data', 'public/data', 'public/reports']) mkdirSync(dir, { recursive: true });
+  const json = JSON.stringify(products);
+  writeFileSync('src/data/products.live.json', json);
+  writeFileSync('src/data/meta.json', JSON.stringify(meta, null, 1));
+  writeFileSync('public/data/products.json', json);
+  writeFileSync('public/data/meta.json', JSON.stringify(meta, null, 1));
+  writeFileSync('public/reports/kategorie.txt', categoryReport(stats.values(), time, failed));
+  writeFileSync('public/reports/feedy.txt', feedReport.join('\n') + '\n');
+
+  console.log('\n' + feedReport.join('\n'));
+  annotate(
+    'notice',
+    'Feedy',
+    `Spolu na webe: ${products.length}. ` + shopsMeta.map((s) => `${s.shop}: ${s.products} (${s.source})`).join(', '),
+  );
+  for (const c of sisters) annotate('notice', `${c.shop} × ${c.other}`, sisterVerdict(c));
+  if (process.env.GITHUB_STEP_SUMMARY) {
+    appendFileSync(process.env.GITHUB_STEP_SUMMARY, '## Feedy\n\n```\n' + feedReport.join('\n') + '\n```\n');
+  }
+
+  // Poistka: ak zrazu ubudne veľa produktov, radšej nenasadiť a nechať na webe predošlú verziu.
+  if (prev && prev.meta.total > 0 && products.length < prev.meta.total * MIN_SHARE_OF_PREVIOUS) {
+    const msg = `Produktov je ${products.length}, predošlý beh mal ${prev.meta.total}. Menej ako ${MIN_SHARE_OF_PREVIOUS * 100} % – nenasadzujem.`;
+    annotate('error', 'Feedy', msg);
+    throw new Error(msg);
+  }
+  if (products.length === 0) throw new Error('Žiadne produkty – nenasadzujem.');
+}
+
+main().catch((e) => {
+  console.error(e instanceof Error ? e.message : e);
+  process.exit(1);
+});

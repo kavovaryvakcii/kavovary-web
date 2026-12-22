@@ -1,0 +1,59 @@
+import { describe, expect, it } from 'vitest';
+import { buildShop, categoryReport, unifyBrands, type CategoryStat } from '../../feeds/build.ts';
+import type { FeedRecord } from '../../feeds/parse.ts';
+
+const rec = (o: Partial<FeedRecord>): FeedRecord => ({
+  name: 'Produkt', url: 'https://shop.sk/p', img: '', brand: '', category: 'Machines & Brewers > Capsule Machines',
+  sale: 0, reg: 0, currency: 'EUR', itemId: '', ean: '', mpn: '', groupId: '', description: '', params: {}, ...o,
+});
+
+describe('buildShop', () => {
+  it('zaradí produkt, vypočíta zľavu a affiliate odkaz', () => {
+    const stats = new Map<string, CategoryStat>();
+    const { products } = buildShop('Tchibo.sk', [rec({ name: 'Cafissimo', sale: 29, reg: 69, itemId: '1', brand: ' Tchibo ' })], stats);
+    expect(products[0]).toMatchObject({
+      category: 'kavovary', subcategory: 'kapsulovy', subcategoryName: 'Kapsulový kávovar',
+      price: 29, oldPrice: 69, discount: 58, brand: 'Tchibo', itemId: '1',
+    });
+    expect(products[0].affUrl.startsWith('https://go.dognet.com/?chid=pHNF5Pnw&url=')).toBe(true);
+    expect([...stats.values()][0]).toMatchObject({ count: 1, shown: 1, tab: 'kavovary' });
+  });
+  it('vynechá cenu ≤ 4 €, chýbajúci názov alebo odkaz', () => {
+    const { products } = buildShop('Tchibo.sk', [rec({ reg: 4 }), rec({ reg: 10, name: '' }), rec({ reg: 10, url: '' })], new Map());
+    expect(products).toHaveLength(0);
+  });
+  it('inú menu ako EUR nezobrazí, ale zaznamená v štatistike', () => {
+    const stats = new Map<string, CategoryStat>();
+    const { products } = buildShop('Tchibo.sk', [rec({ reg: 100, currency: 'CZK' })], stats);
+    expect(products).toHaveLength(0);
+    expect([...stats.values()][0].category).toContain('[mena CZK, nezobrazuje sa]');
+  });
+  it('id je stabilné podľa ID produktu', () => {
+    const a = buildShop('Tchibo.sk', [rec({ reg: 10, itemId: '7', name: 'A' })], new Map()).products[0];
+    const b = buildShop('Tchibo.sk', [rec({ reg: 12, itemId: '7', name: 'B' })], new Map()).products[0];
+    expect(a.id).toBe(b.id);
+    expect(a.id).toMatch(/^[0-9a-f]{12}$/);
+  });
+});
+
+describe('unifyBrands', () => {
+  it('rôzne zápisy jednej značky = jeden kľúč a názov prvého výskytu; bez značky = Iné', () => {
+    const base = buildShop('Tchibo.sk', [rec({ reg: 10, brand: "De'Longhi" }), rec({ reg: 10, brand: 'DeLonghi' }), rec({ reg: 10 })], new Map()).products;
+    const out = unifyBrands(base);
+    expect(out.map((p) => [p.brandKey, p.brandName])).toEqual([
+      ['delonghi', "De'Longhi"], ['delonghi', "De'Longhi"], ['ine', 'Iné'],
+    ]);
+    expect(out[0]).not.toHaveProperty('brand');
+  });
+});
+
+describe('categoryReport', () => {
+  it('rozdelí skryté a zobrazené kategórie', () => {
+    const txt = categoryReport([
+      { shop: 'A', category: 'X', count: 3, shown: 0, tab: '', samples: ['x'] },
+      { shop: 'A', category: 'Y', count: 5, shown: 5, tab: 'kava', samples: ['y'] },
+    ], '22.12.2026 10:00', ['B']);
+    expect(txt).toContain('POZOR, tieto feedy sa nepodarilo stiahnuť: B');
+    expect(txt).toMatch(/SKRYTÉ[^]*A \| X \| 3 \| x[^]*ZOBRAZENÉ[^]*A \| Y \| 5 \| 5 \| kava \| y/);
+  });
+});

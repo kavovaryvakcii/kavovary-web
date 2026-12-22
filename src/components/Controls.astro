@@ -1,3 +1,6 @@
+---
+import { sortedSubtypes } from '../lib/subtypes';
+---
 <section class="controls" aria-label="Filtrovanie ponúk">
     <div class="tabs" id="categoryTabs">
         <button class="tab-btn active" data-cat="all">Všetko</button>
@@ -9,11 +12,7 @@
     <div class="search-sort">
         <select id="subTypeFilter" class="sort-select" aria-label="Typ kávovaru" style="display:none;">
             <option value="all">Všetky typy kávovarov</option>
-            <option value="automaticky">Automatické kávovary</option>
-            <option value="pakovy">Pákové kávovary</option>
-            <option value="kapsulovy">Kapsulové kávovary</option>
-            <option value="prekvapkavany">Prekvapkávacie kávovary</option>
-            <option value="ine">Ostatné kávovary</option>
+            {sortedSubtypes().map((t) => <option value={t.key}>{t.label}</option>)}
         </select>
         <select id="brandFilter" class="sort-select" aria-label="Značka"><option value="all">Všetky značky</option></select>
         <input type="text" id="searchInput" class="search-input" placeholder="Hľadať značku alebo názov...">
