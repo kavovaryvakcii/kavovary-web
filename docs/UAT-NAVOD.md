@@ -41,18 +41,110 @@ Existujúce záznamy pre `kavovaryvakcii.sk` (A/AAAA na GitHub Pages) a `www` **
 - `ns1.websupport.sk`, `ns2…`, `ns3…` → DNS je vo Websupporte (tabuľka vyššie).
 - `…ns.cloudflare.com` → DNS je v Cloudflare: záznam `uat` pridaj v Cloudflare → DNS a nastav **DNS only** (sivý mráčik), nie „Proxied“. Inak GitHub nevydá certifikát.
 
-Odporúčané (ochrana pred zneužitím subdomén): GitHub → profil → **Settings** → **Pages** → **Add a domain** → `kavovaryvakcii.sk` → GitHub ukáže TXT záznam → pridať ho vo Websupporte → **Verify**.
+## 5. Overenie domény, prvé nasadenie a zapnutie UAT – krok za krokom
 
-## 5. Prvé nasadenie a GitHub Pages pre UAT
+### Časť A – Pridanie TXT záznamu vo Websupporte (overenie domény)
 
-1. Prvé nasadenie prebehne po zlúčení zmien do vetvy `uat` (pull request). Beh je vidieť v `kavovary-web` → **Actions** → „UAT – build a nasadenie“.
-2. Po úspešnom behu: repozitár `kavovary-web-uat` → **Settings** → **Pages**:
-   - Source: **Deploy from a branch**, Branch: `gh-pages`, priečinok `/ (root)` → Save.
-   - Custom domain: `uat.kavovaryvakcii.sk` (vyplní sa samo zo súboru CNAME) → po vydaní certifikátu zaškrtnúť **Enforce HTTPS** (môže trvať do 24 h).
-3. Certifikát pre `uat.kavovaryvakcii.sk` vydá GitHub sám, zvyčajne do 15 minút, najviac do 24 hodín.
-4. Kontrola: https://uat.kavovaryvakcii.sk ukáže zástupnú stránku s červeným pruhom „UAT – testovacia verzia“ a časom nasadenia.
+Čo to je: GitHub chce dôkaz, že doména je tvoja. Dôkaz = do DNS domény vložíš text, ktorý ti GitHub dal. GitHub si ho potom prečíta.
 
-**„Vaše pripojenie nie je súkromné“** je normálne, kým nie sú hotové body 1–3: DNS už smeruje na GitHub, ale GitHub ešte nemá web s touto doménou a pošle všeobecný certifikát `*.github.io`. Dovtedy funguje `http://uat.kavovaryvakcii.sk` (bez s).
+Okno na GitHube, kde vidíš TXT záznam, **nechaj otvorené** v jednej karte prehliadača. Websupport otvor v druhej karte.
+
+**A1.** Otvor https://admin.websupport.sk a prihlás sa.
+
+**A2.** V zozname služieb klikni na doménu **kavovaryvakcii.sk**.
+
+**A3.** V ľavom menu (alebo v hornej lište) domény klikni na **DNS** (môže sa volať aj „DNS záznamy“ alebo „Nastavenia DNS“).
+Uvidíš tabuľku záznamov (riadky s typom A, CNAME, MX…). Medzi nimi by mal byť aj tvoj `uat` zo včera. Nič existujúce nemeň ani nemaž.
+
+**A4.** Klikni na tlačidlo **Pridať záznam** (alebo „Nový záznam“, „+“).
+
+**A5.** Vyplň formulár:
+| Políčko | Čo zadať |
+|---|---|
+| Typ | **TXT** (vyber zo zoznamu) |
+| Názov / Host / Name | `_github-pages-challenge-kavovaryvakcii` |
+| Obsah / Hodnota / Content | kód z GitHubu – presne ten, čo vidíš v GitHub okne; bez úvodzoviek a medzier |
+| TTL | nechaj predvolené (alebo 3600) |
+
+Pozor na názov:
+- GitHub ukazuje celý názov `_github-pages-challenge-kavovaryvakcii.kavovaryvakcii.sk`. Do Websupportu píš **len časť pred** `.kavovaryvakcii.sk`, teda `_github-pages-challenge-kavovaryvakcii`. Websupport doménu doplní sám.
+- Na začiatku je podčiarkovník `_`, nie pomlčka.
+- Najistejšie: názov aj kód **skopíruj** z GitHub okna (označ myšou → Ctrl+C → do Websupportu Ctrl+V) a pri názve zmaž koniec `.kavovaryvakcii.sk`.
+
+**A6.** Klikni **Uložiť** / **Pridať**. Nový riadok s typom TXT sa objaví v tabuľke.
+
+**A7.** Počkaj 10–15 minút (DNS sa šíri).
+
+**A8.** Vráť sa do karty s GitHubom (Settings → Pages → doména `kavovaryvakcii.sk`) a klikni **Verify**.
+- Zelené „Verified“ → hotovo.
+- Chyba → počkaj ďalších 30 minút a skús znova. Ak ani po hodine nie, pošli snímku riadku TXT z Websupportu.
+
+Tento krok chráni doménu, ale **UAT web nezávisí od neho** – časti B a C môžeš robiť hneď, nemusíš čakať na Verify.
+
+---
+
+### Časť B – Zlúčenie pull requestu (PR) na GitHube
+
+Čo to je: moje zmeny (workflow, návod, plán) sú zatiaľ v pracovnej vetve. Zlúčením („merge“) ich presunieš do vetvy `uat`. Hneď potom GitHub sám spustí nasadenie UAT webu. Produkčný web `kavovaryvakcii.sk` sa nemení.
+
+**B1.** Otvor https://github.com/kavovaryvakcii/kavovary-web/pull/1 (musíš byť prihlásený ako `kavovaryvakcii`).
+
+**B2.** Hore uvidíš názov „Fáza 1: UAT nasadenie, kontrola PR a plán prestavby“ a pod ním text „… wants to merge … commits into `uat` from `claude/relaxed-ride-iautm4`“. Over, že je tam **`uat`** (nie `main`).
+
+**B3.** Zroluj dole na koniec stránky. Uvidíš rámček s kontrolami:
+- „Kontrola pull requestu / check“ – zelená fajka ✓.
+- „Workers Builds: kavovary-web“ – červený krížik ✗. To je starý výsledok z Cloudflare, ktorý si odpojil. **Ignoruj ho.**
+- Text typu „Some checks were not successful“ je kvôli tomu krížiku – nevadí.
+
+**B4.** Pod kontrolami je zelené tlačidlo **Merge pull request**. Klikni naň.
+(Ak je tlačidlo sivé a pri ňom šípka ▼, klikni na šípku a vyber **Create a merge commit**, potom klikni na tlačidlo.)
+
+**B5.** Objaví sa políčko so správou a tlačidlo **Confirm merge**. Nič nemeň, klikni **Confirm merge**.
+
+**B6.** Uvidíš fialový štítok **Merged** a text „Pull request successfully merged and closed“. Ak sa ukáže tlačidlo **Delete branch**, **neklikaj** naň – vetvu ešte používa vývoj.
+
+---
+
+### Časť C – Kontrola nasadenia
+
+**C1.** Hore na stránke repozitára klikni na záložku **Actions** (alebo otvor https://github.com/kavovaryvakcii/kavovary-web/actions).
+
+**C2.** V zozname naľavo klikni na **UAT – build a nasadenie**. Vpravo uvidíš beh s názvom posledného commitu.
+- Žltý krúžok = beží (cca 1 minúta), počkaj a obnov stránku (F5).
+- Zelená fajka ✓ = nasadené, pokračuj na časť D.
+- Červený krížik ✗ = klikni naň, potom na „build-and-deploy“, urob snímku obrazovky a pošli ju. Najčastejšia príčina: chýba alebo je zle zadaný secret `UAT_DEPLOY_TOKEN` (kroky 2–3 návodu).
+
+---
+
+### Časť D – Zapnutie GitHub Pages pre UAT
+
+**D1.** Otvor https://github.com/kavovaryvakcii/kavovary-web-uat
+
+**D2.** Mal by si vidieť súbory `index.html`, `CNAME`, `robots.txt`, `banner.jpg`. Ak je repozitár prázdny, nasadenie neprebehlo – vráť sa na časť C.
+
+**D3.** Hore klikni na **Settings** (ozubené koliesko, posledná záložka vpravo).
+
+**D4.** V ľavom menu v sekcii „Code and automation“ klikni na **Pages**.
+
+**D5.** Časť **Build and deployment**:
+- **Source**: vyber **Deploy from a branch**.
+- **Branch**: v prvom rozbaľovacom zozname vyber **gh-pages**, v druhom **/ (root)**.
+- Klikni **Save**.
+
+**D6.** Nižšie je časť **Custom domain**. Mala by tam už byť `uat.kavovaryvakcii.sk`. Ak je prázdna, napíš ju a klikni **Save**.
+GitHub začne kontrolovať DNS. Po chvíli (obnov stránku F5) by mal ukázať zelené **DNS check successful**.
+
+**D7.** Pod tým je políčko **Enforce HTTPS**. Kým je sivé (nedá sa zaškrtnúť), GitHub ešte vydáva certifikát – trvá to zvyčajne 15 minút, niekedy až 24 hodín. Keď sa dá zaškrtnúť, **zaškrtni ho**.
+
+---
+
+### Časť E – Výsledok
+
+**E1.** Otvor https://uat.kavovaryvakcii.sk
+- Keď je certifikát hotový: stránka s hnedou hlavičkou „Kávovary v akcii“, nad ňou červený pruh „UAT – testovacia verzia“, a zámok v adresnom riadku. Hotovo.
+- Ak stále vidíš „Vaše pripojenie nie je súkromné“: certifikát ešte nie je vydaný (pozri D7), počkaj. Medzitým môžeš skúsiť http://uat.kavovaryvakcii.sk (bez „s“).
+
+**E2.** Hotovo – UAT beží.
 
 ## Poznámka: Cloudflare „Workers Builds“
 
