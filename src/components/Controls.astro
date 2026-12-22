@@ -1,5 +1,19 @@
 ---
-import { sortedSubtypes } from '../lib/subtypes';
+import { SUBCATEGORIES, TABS } from '../../config/taxonomy';
+import { products } from '../lib/products';
+import { sortOptions } from '../lib/sort-options';
+
+// Výber podkategórie: pre každú záložku „Všetky …“, potom neprázdne podkategórie abecedne, „Ostatné“ na konci.
+// Skript filters.ts z nich pri zmene záložky ponechá len tie z aktívnej záložky.
+const used = new Set(products.map((p) => p.subcategory));
+const subOptions = TABS.flatMap((t) => [
+  { tab: t.key, key: 'all', label: t.allLabel },
+  ...sortOptions(
+    SUBCATEGORIES.filter((n) => n.tab === t.key && used.has(n.key)),
+    (n) => n.label,
+    (n) => n.key === t.otherKey,
+  ),
+]);
 ---
 <section class="controls" aria-label="Filtrovanie ponúk">
     <div class="tabs" id="categoryTabs">
@@ -10,9 +24,8 @@ import { sortedSubtypes } from '../lib/subtypes';
         <button class="tab-btn" data-cat="prislusenstvo">🛠️ Príslušenstvo</button>
     </div>
     <div class="search-sort">
-        <select id="subTypeFilter" class="sort-select" aria-label="Typ kávovaru" style="display:none;">
-            <option value="all">Všetky typy kávovarov</option>
-            {sortedSubtypes().map((t) => <option value={t.key}>{t.label}</option>)}
+        <select id="subTypeFilter" class="sort-select" aria-label="Podkategória" style="display:none;">
+            {subOptions.map((o) => <option value={o.key} data-tab={o.tab}>{o.label}</option>)}
         </select>
         <select id="brandFilter" class="sort-select" aria-label="Značka"><option value="all">Všetky značky</option></select>
         <input type="text" id="searchInput" class="search-input" placeholder="Hľadať značku alebo názov...">

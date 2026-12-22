@@ -59,18 +59,25 @@ await page.fill('#searchInput', 'kavovar');
 check((await visible()) > 0, `hľadanie „kavovar“ nájde ${await visible()} produktov`);
 await page.fill('#searchInput', '');
 
-// Typ kávovaru
-await page.click('.tab-btn[data-cat="kavovary"]');
-check(await page.locator('#subTypeFilter').isVisible(), 'pri Kávovaroch je viditeľný výber typu');
-const subtypes = await page.locator('#subTypeFilter option').allTextContents();
-check(
-  JSON.stringify(subtypes) ===
-    JSON.stringify(['Všetky typy kávovarov', 'Automatické kávovary', 'Kapsulové kávovary', 'Pákové kávovary', 'Prekvapkávacie kávovary', 'Ostatné kávovary']),
-  `typy kávovarov abecedne: ${subtypes.join(', ')}`,
-);
-await page.selectOption('#subTypeFilter', 'pakovy');
-const pakove = products.filter((p) => p.category === 'kavovary' && p.subcategory === 'pakovy').length;
-check((await visible()) === pakove, `pákové kávovary: ${pakove}`);
+// Podkategórie pri každej záložke: „Všetky …“ prvé, potom abecedne, „Ostatné …“ posledné
+const OTHER = { kavovary: 'Ostatné kávovary', kava: 'Ostatná káva', rucna: 'Ostatná ručná príprava', prislusenstvo: 'Ostatné príslušenstvo' };
+for (const cat of ['kavovary', 'kava', 'rucna', 'prislusenstvo']) {
+  await page.click(`.tab-btn[data-cat="${cat}"]`);
+  const opts = await page.locator('#subTypeFilter option').evaluateAll((els) => els.map((e) => ({ v: e.value, t: e.textContent })));
+  const middle = opts.slice(1).filter((o) => o.t !== OTHER[cat]).map((o) => o.t);
+  const sorted = [...middle].sort((x, y) => x.localeCompare(y, 'sk', { sensitivity: 'base' }));
+  const otherOk = !opts.some((o) => o.t === OTHER[cat]) || opts.at(-1).t === OTHER[cat];
+  check(
+    (await page.locator('#subTypeFilter').isVisible()) && opts[0].v === 'all' && JSON.stringify(middle) === JSON.stringify(sorted) && otherOk,
+    `${cat}: ${opts.map((o) => o.t).join(', ')}`,
+  );
+  const sub = opts[1].v;
+  await page.selectOption('#subTypeFilter', sub);
+  const n = products.filter((p) => p.category === cat && p.subcategory === sub).length;
+  check((await visible()) === n, `${cat} / ${opts[1].t}: ${n} produktov`);
+}
+await page.click('.tab-btn[data-cat="all"]');
+check(!(await page.locator('#subTypeFilter').isVisible()), 'pri „Všetko“ je výber podkategórie skrytý');
 
 // Zoradenie podľa ceny
 await page.click('.tab-btn[data-cat="all"]');

@@ -50,6 +50,7 @@ describe('parseFeed – Google', () => {
       mpn: 'CAF-NOW',
       groupId: '234461',
       category: 'Machines & Brewers > Capsule Machines',
+      googleCategory: 'Home & Garden',
     });
   });
   it('mena z atribútu currency', () => {
