@@ -13,10 +13,10 @@ const items = catalog.listing(catalog.products);
     title="Kávovary v akcii – Najlepšie zľavy na kávovary a zrnkovú kávu"
     description="Porovnanie ponúk kávovarov, kávy a príslušenstva zo slovenských e-shopov."
 >
-    <Header isHome />
-    <main class="container">
+    <Header isHome>
         <Controls />
-        <div class="results-info" id="resultsCount"></div>
+    </Header>
+    <main class="container">
         <div class="grid" id="productsGrid">
             {items.map((i) => <ProductCard product={i.product} moreVariants={i.moreVariants} shopCount={i.shopCount} />)}
         </div>

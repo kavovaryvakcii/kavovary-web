@@ -241,6 +241,59 @@ if (statsUrl) {
 
 check(errors.length === 0, `podstránky bez chýb JavaScriptu ${errors.join('; ')}`);
 
+// ---- Rozloženie a vôňa (fáza 6) ----
+{
+  const fullCards = (pg) => pg.evaluate(() => [...document.querySelectorAll('.card')].filter((c) => {
+    const r = c.getBoundingClientRect();
+    return r.height > 0 && r.top >= 0 && r.bottom <= innerHeight;
+  }).length);
+  for (const [name, vp, minCards, maxHeader] of [['desktop', { width: 1366, height: 768 }, 8, 160], ['mobil', { width: 390, height: 844 }, 2, 200]]) {
+    const pg = await browser.newPage({ viewport: vp });
+    await pg.goto(url, { waitUntil: 'domcontentloaded' });
+    await pg.waitForTimeout(300);
+    const header = await pg.locator('header.site-header').evaluate((e) => e.getBoundingClientRect().height);
+    check(header <= maxHeader, `${name}: hlavička ${Math.round(header)} px (najviac ${maxHeader})`);
+    const n = await fullCards(pg);
+    check(n >= minCards, `${name}: ${n} celých kariet po otvorení (aspoň ${minCards})`);
+    const row = await pg.locator('.card').first().evaluate((c) => {
+      const p = c.querySelector('.price-new').getBoundingClientRect();
+      const b = c.querySelector('.btn-shop').getBoundingClientRect();
+      return { same: b.top < p.bottom && b.bottom > p.top, h: b.height, text: c.querySelector('.btn-shop').textContent.trim() };
+    });
+    check(row.same && row.h >= 44 && row.text === 'Do obchodu →', `${name}: „Do obchodu →“ vedľa ceny, výška ${Math.round(row.h)} px`);
+    await pg.mouse.wheel(0, 2000);
+    await pg.waitForTimeout(400);
+    const sticky = await pg.evaluate(() => {
+      const t = document.querySelector('#categoryTabs').getBoundingClientRect();
+      const s = document.querySelector('#searchInput').getBoundingClientRect();
+      const title = document.querySelector('.site-title').getBoundingClientRect();
+      return { tabs: t.top, search: s.top, titleBottom: title.bottom };
+    });
+    check(sticky.tabs >= 0 && sticky.tabs <= 60 && sticky.search >= 0 && sticky.search <= 110 && sticky.titleBottom <= 0,
+      `${name}: po posunutí ostanú hore záložky a hľadanie, vôňa a názov sú skryté`);
+    if (name === 'mobil') {
+      const tabs = await pg.locator('#categoryTabs').evaluate((e) => {
+        const tops = new Set([...e.children].map((c) => Math.round(c.getBoundingClientRect().top)));
+        return { rows: tops.size, scroll: e.scrollWidth > e.clientWidth };
+      });
+      check(tabs.rows === 1 && tabs.scroll, 'mobil: záložky v jednom riadku s vodorovným posunom');
+    }
+    await pg.close();
+  }
+  const rm = await browser.newPage({ viewport: { width: 1366, height: 768 }, reducedMotion: 'reduce' });
+  await rm.goto(url, { waitUntil: 'domcontentloaded' });
+  const anim = await rm.locator('.aroma-rise').first().evaluate((e) => getComputedStyle(e).animationName);
+  check(anim === 'none', 'vôňa stojí pri „obmedziť pohyb“');
+  await rm.close();
+  const curves = await page.goto(base + '/', { waitUntil: 'domcontentloaded' }).then(() => page.locator('header .aroma path').count());
+  check(curves >= 5, `vôňa v hlavičke (${curves} kriviek), para odstránená`);
+  check((await page.locator('.steam').count()) === 0, 'para (.steam) už nie je');
+  const demo = await page.goto(base + '/ukazka-vona/');
+  check(demo?.status() === 200 && (await page.locator('.aroma-demo-header').count()) === 3, '/ukazka-vona/ ukazuje 3 varianty');
+  const detail = await page.goto(base + detailHref, { waitUntil: 'domcontentloaded' });
+  check(detail?.ok() && (await page.locator('header.site-header .controls').count()) === 0, 'detail má hlavičku bez ovládania');
+}
+
 if (shotsDir) {
   await page.setViewportSize({ width: 1366, height: 768 });
   await goto('/kava/');

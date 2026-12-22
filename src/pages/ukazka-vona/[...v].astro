@@ -1,0 +1,37 @@
+---
+// Ukážka variantov vône pre majiteľa – generuje sa len na UAT (v produkcii stránka neexistuje).
+import Base from '../../layouts/Base.astro';
+import Aroma, { type AromaVariant } from '../../components/Aroma.astro';
+import { isUat } from '../../lib/env';
+import { AROMA_VARIANT } from '../../../config/site';
+
+export function getStaticPaths() {
+  return isUat ? [{ params: { v: undefined } }] : [];
+}
+
+const variants: { key: AromaVariant; name: string; text: string }[] = [
+  { key: 'jemna', name: 'A – Jemná', text: '6 tenkých vlnoviek, krémová farba, stredné tempo.' },
+  { key: 'vyrazna', name: 'B – Výraznejšia', text: '8 vlnoviek, svetlejšia a viditeľnejšia, o niečo rýchlejšia.' },
+  { key: 'pomala', name: 'C – Pomalá', text: '6 vlnoviek, karamelová farba, pomalé a pokojné vlnenie.' },
+];
+---
+<Base title="Ukážka vône | UAT" description="Výber variantu vône v hlavičke" index={false}>
+    <main class="container aroma-demo">
+        <h1 class="page-title">Ukážka vône v hlavičke</h1>
+        <p class="page-intro">Vyberte variant, ktorý sa vám najviac páči, a napíšte mi jeho písmeno. Teraz je na webe: <strong>{variants.find((v) => v.key === AROMA_VARIANT)?.name}</strong>.</p>
+        {variants.map((v) => (
+            <section class="aroma-demo-item">
+                <h2>{v.name}</h2>
+                <p>{v.text}</p>
+                <header class="site-header aroma-demo-header">
+                    <Aroma variant={v.key} />
+                    <div class="container header-top">
+                        <span class="site-title">Kávovary v akcii</span>
+                        <div class="header-meta"><span class="updated">Aktualizované: ukážka</span></div>
+                    </div>
+                </header>
+            </section>
+        ))}
+        <p><a href="/">← Späť na web</a></p>
+    </main>
+</Base>

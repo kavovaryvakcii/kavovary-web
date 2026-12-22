@@ -1,4 +1,7 @@
 ---
+// Tmavohnedá hlavička: názov, čas aktualizácie, počet akcií, Hľadať; na stránkach s výpisom aj ovládanie (slot).
+// Pri posúvaní ostane hore len spodný riadok ovládania (záložky a hľadanie) – src/scripts/sticky-header.ts.
+import Aroma from './Aroma.astro';
 import { formatDateTime } from '../lib/format';
 import { updatedAt } from '../lib/products';
 
@@ -8,26 +11,25 @@ interface Props {
 }
 const { isHome = false } = Astro.props;
 const updated = formatDateTime(updatedAt);
-// Para nad hlavičkou – rovnaké hodnoty ako v sablona.html (vo fáze 6 ju nahradí vôňa).
-const steam = [
-  ['2%', '5.2s', '-0.5s', '14px'], ['9%', '6.0s', '-3.1s', '-12px'], ['16%', '4.8s', '-1.7s', '10px'],
-  ['23%', '5.6s', '-4.2s', '-16px'], ['30%', '6.4s', '-0.9s', '12px'], ['37%', '5.0s', '-2.6s', '-10px'],
-  ['44%', '5.8s', '-4.8s', '16px'], ['51%', '4.6s', '-1.2s', '-14px'], ['58%', '6.2s', '-3.6s', '11px'],
-  ['65%', '5.4s', '-0.2s', '-12px'], ['72%', '4.9s', '-2.2s', '15px'], ['79%', '6.1s', '-4.4s', '-10px'],
-  ['86%', '5.3s', '-3.3s', '13px'], ['93%', '5.9s', '-1.5s', '-14px'],
-];
+const hasControls = Astro.slots.has('default');
 ---
-<header>
-    <div class="steam-layer" aria-hidden="true">
-        {steam.map(([x, t, d, dx]) => (
-            <span class="steam" style={`--x:${x};--t:${t};--d:${d};--dx:${dx}`}></span>
-        ))}
-    </div>
-    <div class="container header-flex">
-        {isHome ? <h1>Kávovary v akcii</h1> : <a href="/" class="site-title">Kávovary v akcii</a>}
-        <div class="header-right">
-            <a href="/hladat/" class="header-search">🔍 Hľadať</a>
-            <p class="updated">Aktualizované: {updated}</p>
+<header class:list={['site-header', { 'has-controls': hasControls }]}>
+    <Aroma />
+    <div class="container header-top">
+        {isHome ? <h1 class="site-title">Kávovary v akcii</h1> : <a href="/" class="site-title">Kávovary v akcii</a>}
+        <div class="header-meta">
+            <div class="header-info">
+                {hasControls ? <span class="results-info" id="resultsCount"></span> : null}
+                <span class="updated">Aktualizované: {updated}</span>
+            </div>
+            <a href="/hladat/" class="header-search" aria-label="Hľadať v celom webe">🔍<span class="header-search-text">Hľadať</span></a>
         </div>
     </div>
+    <slot />
 </header>
+{hasControls ? (
+    <script>
+        import { initStickyHeader } from '../scripts/sticky-header';
+        initStickyHeader();
+    </script>
+) : null}
