@@ -1,0 +1,88 @@
+name: UAT – build a nasadenie
+
+# Nasadzuje vetvu "uat" na https://uat.kavovaryvakcii.sk
+# (GitHub Pages repozitára kavovaryvakcii/kavovary-web-uat).
+# Pozor: plánované spúšťanie (schedule) GitHub vykonáva len podľa súboru
+# na predvolenej vetve (main). Kým tento súbor nie je aj v main, UAT sa
+# nasadzuje len pri pushi do vetvy "uat".
+
+on:
+  push:
+    branches: [uat]
+  schedule:
+    - cron: '17 */3 * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: uat
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    env:
+      SITE_URL: https://uat.kavovaryvakcii.sk
+      DEPLOY_ENV: uat
+    steps:
+      - name: Stiahnutie kódu (vetva uat)
+        uses: actions/checkout@v4
+        with:
+          ref: uat
+
+      - name: Kontrola nastavenia
+        env:
+          UAT_DEPLOY_TOKEN: ${{ secrets.UAT_DEPLOY_TOKEN }}
+        run: |
+          if [ -z "$UAT_DEPLOY_TOKEN" ]; then
+            echo "::error::Chýba secret UAT_DEPLOY_TOKEN. Postup je v docs/UAT-NAVOD.md, krok 2 a 3."
+            exit 1
+          fi
+
+      - name: Nastavenie Node.js
+        if: hashFiles('package-lock.json') != ''
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Build
+        run: |
+          if [ -f package.json ]; then
+            npm ci
+            npm run feeds --if-present
+            npm run build
+          else
+            # Fáza 1: Astro projekt ešte neexistuje, nasadí sa zástupná stránka.
+            mkdir -p dist
+            cp tools/uat-placeholder.html dist/index.html
+            cp banner.jpg dist/ 2>/dev/null || true
+            CAS=$(TZ=Europe/Bratislava date '+%d.%m.%Y %H:%M')
+            sed -i "s|__CAS__|${CAS}|; s|__COMMIT__|${GITHUB_SHA::7}|" dist/index.html
+          fi
+
+      - name: Ochrana UAT pred indexovaním
+        run: |
+          printf 'User-agent: *\nDisallow: /\n' > dist/robots.txt
+          rm -f dist/sitemap*.xml
+          touch dist/.nojekyll
+          bez_noindex=$(grep -rLi --include='*.html' 'name="robots" content="noindex' dist || true)
+          if [ -n "$bez_noindex" ]; then
+            echo "::error::Tieto stránky nemajú noindex: $bez_noindex"
+            exit 1
+          fi
+
+      - name: Nasadenie do kavovaryvakcii/kavovary-web-uat
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          personal_token: ${{ secrets.UAT_DEPLOY_TOKEN }}
+          external_repository: kavovaryvakcii/kavovary-web-uat
+          publish_branch: gh-pages
+          publish_dir: ./dist
+          cname: uat.kavovaryvakcii.sk
+          force_orphan: true
+          user_name: github-actions[bot]
+          user_email: 41898282+github-actions[bot]@users.noreply.github.com
+          commit_message: UAT ${{ github.sha }}

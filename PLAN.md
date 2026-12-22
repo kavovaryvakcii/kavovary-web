@@ -324,7 +324,7 @@ Infraštruktúra je v kóde od začiatku, ale vypnutá (`enabled: false`), kým 
 | Archív zmiznutých produktov | vlastný | vlastný |
 | Spätná väzba | hárok „UAT“ | hárok „Produkcia“ |
 
-- Prečo samostatný repozitár: jeden repozitár má na GitHub Pages len jeden web. Druhý verejný repozitár je zadarmo. Nasadenie doň cez `peaceiris/actions-gh-pages` s `external_repository` a deploy key (secret `UAT_DEPLOY_KEY`).
+- Prečo samostatný repozitár: jeden repozitár má na GitHub Pages len jeden web. Druhý verejný repozitár je zadarmo. Nasadenie doň cez `peaceiris/actions-gh-pages` s `external_repository` a fine-grained tokenom s právom zápisu len do `kavovary-web-uat` (secret `UAT_DEPLOY_TOKEN`; vytvára sa v GitHube klikaním, bez SSH kľúčov). Postup: `docs/UAT-NAVOD.md`.
 - Vývoj: pracovné vetvy (napr. `claude/…`) → pull request do `uat` → po zlúčení sa nasadí UAT.
 - **Postup do produkcie**: keď je UAT plne funkčné a schválené majiteľom (kontrolný zoznam v bode 16), pull request `uat` → `main`. Až po jeho zlúčení sa nasadí produkcia. Do `main` sa nič nepushuje priamo.
 - Dovtedy beží produkcia na dnešnom `generate.py` bez zmeny.
@@ -333,6 +333,7 @@ Infraštruktúra je v kóde od začiatku, ale vypnutá (`enabled: false`), kým 
 - `pr-check.yml` (každý pull request): `npm ci`, `astro check`, Vitest, build na testovacích dátach (`tests/fixtures/*.xml`), Playwright smoke test.
 - `uat.yml` (push do `uat` + plán + ručné spustenie): build so `SITE_URL=https://uat.kavovaryvakcii.sk`, `ENV=uat` → nasadenie do `kavovary-web-uat`.
 - `production.yml` (push do `main` + plán + ručné spustenie): build so `SITE_URL=https://kavovaryvakcii.sk`, `ENV=production` → `gh-pages`, `cname: kavovaryvakcii.sk`.
+- **Plánované behy** GitHub spúšťa len podľa workflowu na predvolenej vetve `main`. Preto `uat.yml` musí byť aj v `main` (samostatný PR len s týmto súborom, produkčný web nemení); pri behu si vždy stiahne vetvu `uat`. Do tej doby sa UAT nasadzuje len pri pushi do `uat`.
 - Kroky buildu: checkout → `setup-node` (Node 22, cache npm) → `npm ci` → stiahnutie `archive.json` z nasadeného webu prostredia → `npm run feeds` → kontrola počtu produktov (≥ 50 % minulého behu) → `npm run build` (vrátane Pagefind indexu) → nasadenie.
 - `concurrency` skupina na prostredie – dva behy naraz sa neprekrývajú, starší sa zruší.
 
@@ -358,7 +359,7 @@ Infraštruktúra je v kóde od začiatku, ale vypnutá (`enabled: false`), kým 
 
 Všetko sa vyvíja a overuje na UAT; produkcia sa mení až vo fáze 10.
 
-1. **Infraštruktúra UAT a e-mail**: vetva `uat`, repozitár `kavovary-web-uat`, deploy key, DNS `uat.kavovaryvakcii.sk` a schránka/presmerovanie info@ s SPF/DKIM/DMARC (urobí majiteľ podľa návodu, bod 14.4), workflowy `pr-check.yml` a `uat.yml`.
+1. **Infraštruktúra UAT a e-mail**: vetva `uat`, repozitár `kavovary-web-uat`, token `UAT_DEPLOY_TOKEN`, DNS `uat.kavovaryvakcii.sk` a schránka/presmerovanie info@ s SPF/DKIM/DMARC (urobí majiteľ podľa návodu, bod 14.4), workflowy `pr-check.yml` a `uat.yml` (kým nie je Astro projekt, UAT nasadzuje zástupnú stránku `tools/uat-placeholder.html`), návod `docs/UAT-NAVOD.md`, PR s `uat.yml` do `main` kvôli plánovaným behom.
 2. **Kostra**: Astro projekt, layout, karta a hlavička z `sablona.html`, úvod z testovacích dát.
 3. **Feedy**: adaptéry, normalizácia, porovnanie výstupu s `generate.py` na tých istých feedoch (počty podľa obchodu a kategórie; rozdiely len v opravených miestach). Vyradenie Allegro a DeLonghi. **Report Electronic-star vs. Klarstein → rozhodnutie podľa bodu 4.4.**
 4. **Taxonómia a mapovanie**: `taxonomy.ts`, prevod MAPA na podkategórie, mapovanie Google kategórií, zrušenie zoznamov slov, report nenamapovaných ciest, `reports/feedy.txt`, postup pre nové feedy.

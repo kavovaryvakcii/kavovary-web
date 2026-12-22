@@ -1,0 +1,45 @@
+name: Kontrola pull requestu
+
+on:
+  pull_request:
+    branches: [uat, main]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Stiahnutie kódu
+        uses: actions/checkout@v4
+
+      - name: Kontrola workflowov (actionlint)
+        run: docker run --rm -v "$PWD:/repo" -w /repo rhysd/actionlint:1.7.7 -color
+
+      - name: Kontrola Python skriptov (súčasná produkcia)
+        run: |
+          for f in generate.py mapovanie.py; do
+            if [ -f "$f" ]; then python3 -m py_compile "$f"; fi
+          done
+
+      - name: Nastavenie Node.js
+        if: hashFiles('package-lock.json') != ''
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Testy a build
+        env:
+          SITE_URL: https://uat.kavovaryvakcii.sk
+          DEPLOY_ENV: uat
+        run: |
+          if [ -f package.json ]; then
+            npm ci
+            npm run check --if-present
+            npm test --if-present
+            npm run build
+          else
+            echo "Astro projekt ešte neexistuje (fáza 2), kontrolujú sa len workflowy a Python skripty."
+          fi
