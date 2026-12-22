@@ -259,7 +259,7 @@ check(errors.length === 0, `podstránky bez chýb JavaScriptu ${errors.join('; '
     const r = c.getBoundingClientRect();
     return r.height > 0 && r.top >= 0 && r.bottom <= innerHeight;
   }).length);
-  for (const [name, vp, minCards, maxHeader] of [['desktop', { width: 1366, height: 768 }, 4, 160], ['mobil', { width: 390, height: 844 }, 2, 200]]) {
+  for (const [name, vp, minCards, maxHeader] of [['desktop', { width: 1366, height: 768 }, 4, 160], ['mobil', { width: 390, height: 844 }, 1, 200]]) {
     const pg = await browser.newPage({ viewport: vp });
     await pg.goto(url, { waitUntil: 'domcontentloaded' });
     await pg.waitForTimeout(300);
@@ -270,9 +270,15 @@ check(errors.length === 0, `podstránky bez chýb JavaScriptu ${errors.join('; '
     const row = await pg.locator('.card').first().evaluate((c) => {
       const p = c.querySelector('.price-new').getBoundingClientRect();
       const b = c.querySelector('.btn-shop').getBoundingClientRect();
-      return { same: b.top < p.bottom && b.bottom > p.top, h: b.height, text: c.querySelector('.btn-shop').textContent.trim() };
+      // Klikateľná plocha presahuje rámček (33 px) nad aj pod ním na 44 px
+      const hit = (y) => !!document.elementFromPoint(b.left + b.width / 2, y)?.closest('.btn-shop');
+      return { same: b.top < p.bottom && b.bottom > p.top, h: b.height, area: hit(b.top - 5) && hit(b.bottom + 5), text: c.querySelector('.btn-shop').textContent.trim() };
     });
-    check(row.same && row.h >= 44 && row.text === 'Do obchodu →', `${name}: „Do obchodu →“ vedľa ceny, výška ${Math.round(row.h)} px`);
+    check(row.same && Math.abs(row.h - 33) <= 2 && row.area && row.text === 'Do obchodu →', `${name}: „Do obchodu →“ vedľa ceny, rámček ${Math.round(row.h)} px, klikateľná plocha 44 px`);
+    if (name === 'mobil') {
+      const second = await pg.locator('.card').nth(1).evaluate((c) => c.getBoundingClientRect().top < innerHeight);
+      check(second, 'mobil: vidno aj začiatok druhej karty');
+    }
     await pg.mouse.wheel(0, 2000);
     await pg.waitForTimeout(400);
     const sticky = await pg.evaluate(() => {
@@ -304,6 +310,14 @@ check(errors.length === 0, `podstránky bez chýb JavaScriptu ${errors.join('; '
   check(demo?.status() === 404, '/ukazka-vona/ už neexistuje (vybraná vôňa A)');
   const detail = await page.goto(base + detailHref, { waitUntil: 'domcontentloaded' });
   check(detail?.ok() && (await page.locator('header.site-header .controls').count()) === 0, 'detail má hlavičku bez ovládania');
+}
+
+// ---- Odznak: zľava a úspora v dvoch bublinách ----
+{
+  const withSave = page.locator('.card:has(.badge-saved)').first();
+  await page.goto(url, { waitUntil: 'domcontentloaded' });
+  const b = await withSave.evaluate((c) => ({ pct: c.querySelector('.badge').textContent, eur: c.querySelector('.badge-saved').textContent, w: getComputedStyle(c.querySelector('.badge-saved')).fontWeight }));
+  check(/^−\d+ %$/.test(b.pct) && /^−[\d,]+ €$/.test(b.eur) && b.w === '400', `odznak v dvoch bublinách: ${b.pct} | ${b.eur}`);
 }
 
 // ---- Filter v adrese, panel značiek, porovnávač cez podstránky (fáza 7) ----
@@ -361,6 +375,8 @@ check(errors.length === 0, `podstránky bez chýb JavaScriptu ${errors.join('; '
   check((await pg.locator('#compareBarText').textContent()) === 'Vybrané: 3 / 3' && (await pg.locator('#detailCompare').textContent()) === '✓ V porovnaní', 'tretí produkt pridaný z detailu');
   await pg.click('#openCompareBtn');
   const cols = await pg.locator('.compare-table tr').first().locator('td').count();
+  const badges = await pg.locator('.compare-table tr').nth(4).locator('td').allTextContents();
+  check(badges.some((t) => / · −/.test(t)), `porovnávač spojí odznak: ${badges.find((t) => / · −/.test(t))}`);
   const links = await pg.locator('.compare-table a.btn').evaluateAll((els) => els.map((e) => ({ href: e.href, pid: e.dataset.pid })));
   check(cols === 3 && links.length === 3 && links.every((l) => l.href.startsWith('https://go.dognet.com/') && l.pid) && links.some((l) => l.pid === detailId),
     'tabuľka má 3 produkty z 3 stránok s odkazmi a údajmi pre štatistiku');

@@ -1,7 +1,7 @@
 ---
 import type { Product } from '../lib/products';
 import { CATEGORY_ICONS } from '../lib/products';
-import { discountBadge, formatPrice } from '../lib/format';
+import { formatPrice, savedText } from '../lib/format';
 import { productUrl } from '../lib/catalog';
 import { activityOf, formatAvg, ratingOf, starsText, trackAttrs } from '../lib/stats';
 
@@ -19,7 +19,8 @@ const image = p.images[0];
 const href = productUrl(p);
 const activity = activityOf(p);
 const rating = ratingOf(p);
-const badge = discountBadge(p);
+// Odznak: zľava (červená) a pod ňou úspora (biela káva) v samostatných bublinách
+const saved = p.discount > 0 ? savedText(p) : null;
 ---
 <article
     class="card"
@@ -33,7 +34,12 @@ const badge = discountBadge(p);
     data-discount={p.discount}
 >
     <div class="card-img-wrap">
-        {badge ? <span class="badge">{badge}</span> : null}
+        {p.discount > 0 ? (
+            <div class="card-badges">
+                <span class="badge">−{p.discount} %</span>
+                {saved ? <span class="badge-saved">−{saved}</span> : null}
+            </div>
+        ) : null}
         <a href={href} class="card-img-link" tabindex="-1" aria-hidden="true">
             {image
                 ? <img src={image} alt={p.name} class="card-img" loading="lazy">
