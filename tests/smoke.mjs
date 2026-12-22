@@ -122,6 +122,7 @@ check((await goto('/znacky/tchibo/')) === 200 && (await page.locator('.tab-btn')
 check((await goto('/obchody/coffeein/')) === 200 && (await cardsOn()) > 0, 'stránka obchodu Coffeein');
 check((await goto('/kavovary/pakove/klarstein/')) === 200, 'kombinácia typ + značka');
 check((await goto('/neexistuje/')) === 404, 'neexistujúca stránka vráti 404');
+check((await page.locator('h1', { hasText: 'Stránka neexistuje' }).count()) === 1, 'vlastná stránka 404');
 
 // Detail produktu
 await goto('/kava/');
@@ -139,6 +140,33 @@ if (grouped) {
   await goto(await card.locator('.product-title a').getAttribute('href'));
   check((await page.locator('.variant-list li').count()) > 0, 'detail ukazuje ďalšie varianty');
 }
+// Hľadanie v celom webe (Pagefind)
+const sample = products.find((p) => p.subcategory === 'kapsuly') ?? products[0];
+const term = sample.name.split(/\s+/).filter((w) => w.length > 4).slice(0, 2).join(' ');
+await goto(`/hladat/?q=${encodeURIComponent(term)}`);
+await page.waitForSelector('.pagefind-ui__result', { timeout: 10_000 }).catch(() => {});
+const hits = await page.locator('.pagefind-ui__result').count();
+check(hits > 0, `hľadanie „${term}“ nájde ${hits} výsledkov`);
+const hitHref = await page.locator('.pagefind-ui__result-link').first().getAttribute('href').catch(() => null);
+check(!!hitHref && hitHref.startsWith('/produkt/') && (await goto(hitHref)) === 200, `výsledok vedie na detail ${hitHref}`);
+check((await page.locator('a.header-search').count()) === 1, 'odkaz Hľadať v hlavičke');
+
+// Archív: skončené akcie a presmerovania (ak nejaké sú)
+const archive = await (await fetch(base + '/data/archive.json')).json().catch(() => ({}));
+const activeIds = new Set(products.map((p) => p.id));
+const endedEntry = Object.entries(archive).find(([id]) => !activeIds.has(id))?.[1];
+if (endedEntry) {
+  check((await goto(`/produkt/${endedEntry.slug}/`)) === 200, `skončená akcia ${endedEntry.slug}`);
+  check((await page.locator('.ended-bar').count()) === 1, 'pruh „Akcia skončila“');
+  check((await page.locator('a.detail-btn').count()) === 0, 'skončená akcia nemá tlačidlo do obchodu');
+} else console.log('--  v archíve nie je skončená akcia, kontrola preskočená');
+const renamed = Object.values(archive).find((e) => e.slugs.length > 1);
+if (renamed) {
+  await goto(`/produkt/${renamed.slugs[0]}/`);
+  await page.waitForURL((u) => !u.pathname.includes(renamed.slugs[0]), { timeout: 5000 }).catch(() => {});
+  check(new URL(page.url()).pathname === `/produkt/${renamed.slug}/`, `stará adresa presmeruje na ${renamed.slug}`);
+} else console.log('--  v archíve nie je premenovaný produkt, kontrola preskočená');
+
 check(errors.length === 0, `podstránky bez chýb JavaScriptu ${errors.join('; ')}`);
 
 if (shotsDir) {
@@ -147,6 +175,15 @@ if (shotsDir) {
   await page.screenshot({ path: `${shotsDir}/kategoria.png` });
   await goto(detailHref);
   await page.screenshot({ path: `${shotsDir}/detail.png`, fullPage: true });
+  await goto(`/hladat/?q=${encodeURIComponent(term)}`);
+  await page.waitForSelector('.pagefind-ui__result', { timeout: 10_000 }).catch(() => {});
+  await page.screenshot({ path: `${shotsDir}/hladat.png` });
+  if (endedEntry) {
+    await goto(`/produkt/${endedEntry.slug}/`);
+    await page.screenshot({ path: `${shotsDir}/skoncena.png` });
+  }
+  await goto('/neexistuje/');
+  await page.screenshot({ path: `${shotsDir}/404.png` });
   const m = await browser.newPage({ viewport: { width: 390, height: 844 } });
   await m.goto(base + detailHref, { waitUntil: 'domcontentloaded' });
   await m.screenshot({ path: `${shotsDir}/detail-mobil.png`, fullPage: true });

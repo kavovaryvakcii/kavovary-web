@@ -1,0 +1,49 @@
+---
+import Base from '../layouts/Base.astro';
+import Header from '../components/Header.astro';
+import Breadcrumbs from '../components/Breadcrumbs.astro';
+import SiteLinks from '../components/SiteLinks.astro';
+---
+<Base title="Hľadať | kavovaryvakcii.sk" description="Hľadanie v akciách kávovarov, kávy a príslušenstva." index={false}>
+    <Header />
+    <main class="container">
+        <Breadcrumbs items={[{ label: 'Hľadať' }]} />
+        <h1 class="page-title">Hľadať v celom webe</h1>
+        <div id="search" class="search-page"></div>
+        <noscript><p>Hľadanie potrebuje zapnutý JavaScript.</p></noscript>
+        <p class="search-dev-note" id="searchDevNote" hidden>Hľadanie funguje len vo vygenerovanom webe (npm run build), nie v režime vývoja.</p>
+        <SiteLinks />
+    </main>
+    <link rel="stylesheet" href="/pagefind/pagefind-ui.css">
+    <script is:inline src="/pagefind/pagefind-ui.js"></script>
+    <script is:inline>
+        (function () {
+            if (typeof PagefindUI === 'undefined') {
+                document.getElementById('searchDevNote').hidden = false;
+                return;
+            }
+            var ui = new PagefindUI({
+                element: '#search',
+                showImages: true,
+                showSubResults: false,
+                resetStyles: false,
+                pageSize: 10,
+                translations: {
+                    placeholder: 'Hľadať produkt, značku alebo obchod…',
+                    clear_search: 'Vymazať',
+                    load_more: 'Zobraziť ďalšie',
+                    search_label: 'Hľadať na webe',
+                    filters_label: 'Filtre',
+                    zero_results: 'Pre „[SEARCH_TERM]“ sme nič nenašli',
+                    many_results: 'Nájdené: [COUNT] pre „[SEARCH_TERM]“',
+                    one_result: 'Nájdené: 1 pre „[SEARCH_TERM]“',
+                    alt_search: 'Pre „[SEARCH_TERM]“ sme nič nenašli. Zobrazujeme výsledky pre „[DIFFERENT_TERM]“',
+                    search_suggestion: 'Skúste iné slovo.',
+                    searching: 'Hľadám „[SEARCH_TERM]“…'
+                }
+            });
+            var q = new URLSearchParams(location.search).get('q');
+            if (q) ui.triggerSearch(q);
+        })();
+    </script>
+</Base>
