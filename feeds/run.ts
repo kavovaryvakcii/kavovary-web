@@ -4,6 +4,7 @@
 //   src/data/products.live.json, src/data/meta.json  – dáta pre build webu
 //   public/data/products.json, public/data/meta.json – nasadia sa s webom, ďalší beh ich použije ako zálohu
 //   src/data/archive.live.json, public/data/archive.json – archív skončených akcií (feeds/archive.ts)
+//   src/data/stats.live.json, public/data/stats.json – prechody a predaje z Google Tabuľky (feeds/stats.ts)
 //   public/reports/kategorie.txt, public/reports/feedy.txt – reporty pre majiteľa
 //
 // Premenné prostredia:
@@ -21,6 +22,8 @@ import { fetchFeed } from './fetch.ts';
 import { parseFeed, type FeedRecord } from './parse.ts';
 import { loadPrevious, previousForShop } from './previous.ts';
 import { archiveStats, ARCHIVE_DAYS, loadArchive, updateArchive } from './archive.ts';
+import { loadStats } from './stats.ts';
+import { STATS_URL } from '../config/site.ts';
 import { formatDateTime } from '../src/lib/format.ts';
 import type { FeedMeta, Product, ShopMeta } from '../src/lib/products.ts';
 
@@ -36,7 +39,8 @@ async function main() {
   const now = new Date();
   const siteUrl = process.env.SITE_URL || 'https://uat.kavovaryvakcii.sk';
   const cacheDir = process.env.FEEDS_CACHE_DIR;
-  const [prev, prevArchive] = await Promise.all([loadPrevious(siteUrl), loadArchive(siteUrl)]);
+  const [prev, prevArchive, clickStats] = await Promise.all([loadPrevious(siteUrl), loadArchive(siteUrl), loadStats(STATS_URL, siteUrl)]);
+  if (STATS_URL && clickStats.source !== 'live') annotate('warning', 'Štatistika', `Google Tabuľka neodpovedala, použitá ${clickStats.source === 'previous' ? 'predošlá štatistika' : 'žiadna štatistika'}.`);
   if (!prevArchive) annotate('warning', 'Archív', 'Archív skončených akcií sa nepodarilo načítať – začína sa odznova.');
 
   const stats = new Map<string, CategoryStat>();
@@ -135,6 +139,7 @@ async function main() {
     '',
     `Spolu na webe: ${products.length}`,
     `Archív: ${arch.ended} skončených akcií (stránka ostáva ${ARCHIVE_DAYS} dní), ${arch.redirects} presmerovaní zo starých adries`,
+    `Štatistika: ${STATS_URL ? '' : 'Google Tabuľka nie je nastavená, '}zdroj ${clickStats.source}, produktov s prechodmi ${Object.keys(clickStats.stats.clicks).length}, s predajmi ${Object.keys(clickStats.stats.sales).length}`,
     '',
     '=== PODKATEGÓRIE ===',
   );
@@ -173,6 +178,9 @@ async function main() {
   const archiveJson = JSON.stringify(archive);
   writeFileSync('src/data/archive.live.json', archiveJson);
   writeFileSync('public/data/archive.json', archiveJson);
+  const statsJson = JSON.stringify(clickStats.stats);
+  writeFileSync('src/data/stats.live.json', statsJson);
+  writeFileSync('public/data/stats.json', statsJson);
   writeFileSync('public/reports/kategorie.txt', categoryReport(stats.values(), time, failed));
   writeFileSync('public/reports/feedy.txt', feedReport.join('\n') + '\n');
   writeFileSync(

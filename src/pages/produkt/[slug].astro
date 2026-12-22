@@ -6,6 +6,7 @@ import ProductCard from '../../components/ProductCard.astro';
 import { catalog, isIndexable, productSlug, productUrl, shopSlug } from '../../lib/catalog';
 import { CATEGORY_ICONS, type Product } from '../../lib/products';
 import { ended, redirects } from '../../lib/archive';
+import { activityOf, trackAttrs } from '../../lib/stats';
 import { formatDateTime, formatPrice } from '../../lib/format';
 import { getSub, getTab } from '../../../config/taxonomy';
 
@@ -34,6 +35,7 @@ const hasBrandPage = p.brandKey !== 'ine' && catalog.brands().some((b) => b.key 
 const offers = isEnded ? [] : catalog.offers(p);
 const variants = isEnded ? [] : catalog.variants(p);
 const related = catalog.related(p);
+const activity = isEnded ? null : activityOf(p);
 const params = Object.entries(p.params ?? {});
 const image = p.images[0];
 const saved = p.oldPrice > p.price ? p.oldPrice - p.price : 0;
@@ -71,7 +73,8 @@ const description = `${p.name} za ${formatPrice(p.price)}${p.discount > 0 ? ` (z
                     {p.oldPrice > p.price ? <span class="price-old">{formatPrice(p.oldPrice)}</span> : null}
                 </div>
                 {!isEnded && saved > 0 ? <div class="save-tag">✓ Ušetríte {saved.toFixed(2).replace('.', ',')} €</div> : null}
-                {isEnded ? null : <a href={p.affUrl} target="_blank" rel="nofollow sponsored" class="btn detail-btn" data-pagefind-ignore>Do obchodu {p.shop} →</a>}
+                {activity ? <div class="activity" data-pagefind-ignore>{activity.kind === 'sales' ? '🛒' : '🔥'} {activity.long}</div> : null}
+                {isEnded ? null : <a href={p.affUrl} target="_blank" rel="nofollow sponsored" class="btn detail-btn" data-pagefind-ignore {...trackAttrs(p)}>Do obchodu {p.shop} →</a>}
                 <span hidden data-pagefind-filter="kategória">{tab.name}</span>
                 {image ? <span hidden data-pagefind-meta={`image:${image}`}></span> : null}
                 <span hidden data-pagefind-meta={`cena:${formatPrice(p.price)}`}></span>
@@ -100,7 +103,7 @@ const description = `${p.name} za ${formatPrice(p.price)}${p.discount > 0 ? ` (z
                                 <td>{o === p ? o.shop : <a href={productUrl(o)}>{o.shop}</a>}{i === 0 ? <span class="best-tag">Najnižšia cena</span> : null}</td>
                                 <td><strong>{formatPrice(o.price)}</strong>{o.discount > 0 ? <span class="variant-discount">-{o.discount} %</span> : null}</td>
                                 <td>{o.oldPrice > o.price ? <s>{formatPrice(o.oldPrice)}</s> : '–'}</td>
-                                <td><a href={o.affUrl} target="_blank" rel="nofollow sponsored" class="btn btn-small">Do obchodu</a></td>
+                                <td><a href={o.affUrl} target="_blank" rel="nofollow sponsored" class="btn btn-small" {...trackAttrs(o)}>Do obchodu</a></td>
                             </tr>
                         ))}
                     </tbody>

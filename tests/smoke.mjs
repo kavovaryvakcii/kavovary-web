@@ -167,6 +167,35 @@ if (renamed) {
   check(new URL(page.url()).pathname === `/produkt/${renamed.slug}/`, `stará adresa presmeruje na ${renamed.slug}`);
 } else console.log('--  v archíve nie je premenovaný produkt, kontrola preskočená');
 
+// Štatistika prechodov (5C): len ak je web zostavený s adresou Google Apps Scriptu
+await page.goto(url, { waitUntil: 'domcontentloaded' });
+const statsUrl = await page.locator('body').getAttribute('data-stats-url');
+if (statsUrl) {
+  const beacons = [];
+  await page.route(statsUrl + '*', (r) => {
+    if (r.request().method() === 'POST') beacons.push(JSON.parse(r.request().postData() ?? '{}'));
+    return r.fulfill({ status: 200, body: 'ok' });
+  });
+  const btn = page.locator('.card a.btn').first();
+  const pid = await btn.getAttribute('data-pid');
+  await btn.click({ modifiers: ['ControlOrMeta'] }); // nová karta, stránka ostane
+  await btn.click({ modifiers: ['ControlOrMeta'] }); // druhý klik sa nepočíta
+  await page.waitForTimeout(500);
+  check(beacons.length === 1 && beacons[0].id === pid && beacons[0].type === 'click', `prechod odoslaný raz (${beacons.length}×, ${pid})`);
+  check(typeof beacons[0]?.price === 'number' && beacons[0]?.page === '/', 'prechod obsahuje cenu a stránku');
+  const stats = JSON.parse(readFileSync(new URL('../src/data/stats.live.json', import.meta.url)));
+  const hot = Object.entries(stats.clicks).find(([, n]) => n >= 3);
+  if (hot) {
+    const p = products.find((x) => x.id === hot[0]);
+    const card = page.locator(`.card[data-id="${hot[0]}"]`);
+    check((await card.locator('.card-tag-hot').textContent())?.includes(`${hot[1]}×`), `karta ukazuje ${hot[1]} prechodov`);
+    await card.locator('.product-title a').click();
+    check((await page.locator('.activity').textContent())?.includes(`${hot[1]} prechodov`), 'detail ukazuje počet prechodov');
+  }
+  const low = Object.entries(stats.clicks).find(([, n]) => n < 3);
+  if (low) check((await page.goto(url).then(() => page.locator(`.card[data-id="${low[0]}"] .card-tag-hot`).count())) === 0, 'menej ako 3 prechody sa nezobrazujú');
+} else console.log('--  web nemá adresu štatistiky, kontrola prechodov preskočená');
+
 check(errors.length === 0, `podstránky bez chýb JavaScriptu ${errors.join('; ')}`);
 
 if (shotsDir) {

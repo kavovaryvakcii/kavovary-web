@@ -4,6 +4,7 @@ dist/
 public/pagefind/
 src/data/products.live.json
 src/data/archive.live.json
+src/data/stats.live.json
 src/data/meta.json
 public/data/
 public/reports/

@@ -3,6 +3,7 @@ import type { Product } from '../lib/products';
 import { CATEGORY_ICONS } from '../lib/products';
 import { formatPrice } from '../lib/format';
 import { productUrl } from '../lib/catalog';
+import { activityOf, trackAttrs } from '../lib/stats';
 
 interface Props {
   product: Product;
@@ -16,6 +17,7 @@ const { product: p, moreVariants = 0, shopCount = 1 } = Astro.props;
 const searchText = `${p.name} ${p.brandName}`.toLowerCase();
 const image = p.images[0];
 const href = productUrl(p);
+const activity = activityOf(p);
 ---
 <article
     class="card"
@@ -39,10 +41,11 @@ const href = productUrl(p);
     <div class="card-body">
         <div class="shop-name">{p.shop} • {p.subcategoryName}</div>
         <h2 class="product-title"><a href={href}>{p.name}</a></h2>
-        {moreVariants > 0 || shopCount > 1 ? (
+        {moreVariants > 0 || shopCount > 1 || activity ? (
             <div class="card-tags">
                 {moreVariants > 0 ? <span class="card-tag">+{moreVariants} {moreVariants === 1 ? 'variant' : moreVariants < 5 ? 'varianty' : 'variantov'}</span> : null}
                 {shopCount > 1 ? <span class="card-tag">v {shopCount} obchodoch</span> : null}
+                {activity ? <span class="card-tag card-tag-hot" title={activity.long}>{activity.short}</span> : null}
             </div>
         ) : null}
         <div class="card-footer">
@@ -50,7 +53,7 @@ const href = productUrl(p);
                 <span class="price-new">{formatPrice(p.price)}</span>
                 {p.oldPrice > p.price ? <span class="price-old">{formatPrice(p.oldPrice)}</span> : null}
             </div>
-            <a href={p.affUrl} target="_blank" rel="nofollow sponsored" class="btn">Pozrieť akciu v obchode →</a>
+            <a href={p.affUrl} target="_blank" rel="nofollow sponsored" class="btn" {...trackAttrs(p)}>Pozrieť akciu v obchode →</a>
         </div>
     </div>
 </article>

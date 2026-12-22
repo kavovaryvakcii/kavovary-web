@@ -1,6 +1,7 @@
 ---
 import '../styles/global.css';
 import { isUat } from '../lib/env';
+import { STATS_URL } from '../../config/site';
 
 interface Props {
   title: string;
@@ -21,7 +22,7 @@ const year = new Date().getFullYear();
     <meta name="description" content={description}>
     {isUat ? <meta name="robots" content="noindex, nofollow"> : !index ? <meta name="robots" content="noindex, follow"> : null}
 </head>
-<body>
+<body data-stats-url={STATS_URL || undefined}>
     {isUat ? <div class="uat-bar">UAT – testovacia verzia, nie je určená pre verejnosť</div> : null}
     <slot />
     <footer>
@@ -30,5 +31,9 @@ const year = new Date().getFullYear();
             <p>Upozornenie: Stránka obsahuje partnerské (affiliate) odkazy. Pri nákupe cez tieto odkazy môžeme získať províziu bez navýšenia ceny pre vás.</p>
         </div>
     </footer>
+    <script>
+        import { initTracking } from '../scripts/track';
+        initTracking();
+    </script>
 </body>
 </html>

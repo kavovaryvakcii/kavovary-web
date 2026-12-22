@@ -4,7 +4,8 @@ import { createHash } from 'node:crypto';
 import { categorize } from './categorize.ts';
 import { MIN_PRICE, SHOP_LIMIT, type ShopConfig } from './config.ts';
 import { makeBrandResolver } from './brands.ts';
-import { computePrices, makeAffLink } from './normalize.ts';
+import { computePrices, DOGNET_CHID, makeAffLink } from './normalize.ts';
+import { DOGNET_SUBID_PARAM } from '../config/site.ts';
 import type { FeedRecord } from './parse.ts';
 import type { Product } from '../src/lib/products.ts';
 import { getSub } from '../config/taxonomy.ts';
@@ -67,11 +68,13 @@ export function buildShop(
       skippedOverLimit++;
       continue;
     }
+    const id = productId(shop, r);
     products.push({
-      id: productId(shop, r),
+      id,
       shop,
       name: r.name,
-      affUrl: makeAffLink(r.url),
+      // sub-ID = ID produktu, aby sa predaj v Dognete dal priradiť produktu (config/site.ts)
+      affUrl: makeAffLink(r.url, DOGNET_CHID, { param: DOGNET_SUBID_PARAM, value: id }),
       url: r.url,
       images: r.img ? [r.img] : [],
       brand: r.brand.trim() || defaultBrand(cfg, placed.tab),

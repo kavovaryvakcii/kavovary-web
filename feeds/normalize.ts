@@ -74,9 +74,14 @@ export function stripForeignTracking(productUrl: string): string {
 }
 
 /** make_aff_link */
-export function makeAffLink(productUrl: string, chid = DOGNET_CHID): string {
+export function makeAffLink(
+  productUrl: string,
+  chid = DOGNET_CHID,
+  subId?: { param: string | null; value: string },
+): string {
   if (productUrl.includes('go.dognet.com')) return productUrl;
-  return `https://go.dognet.com/?chid=${chid}&url=${quoteAll(stripForeignTracking(productUrl))}`;
+  const sub = subId?.param ? `&${subId.param}=${encodeURIComponent(subId.value)}` : '';
+  return `https://go.dognet.com/?chid=${chid}${sub}&url=${quoteAll(stripForeignTracking(productUrl))}`;
 }
 
 /** kluc_znacky: ASCII, malé písmená, len [a-z0-9]. */
