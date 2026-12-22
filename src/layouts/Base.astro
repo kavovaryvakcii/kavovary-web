@@ -5,9 +5,11 @@ import { isUat } from '../lib/env';
 interface Props {
   title: string;
   description: string;
+  /** false = noindex, follow (napr. detail bez vlastného obsahu); na UAT je noindex vždy */
+  index?: boolean;
 }
 
-const { title, description } = Astro.props;
+const { title, description, index = true } = Astro.props;
 const year = new Date().getFullYear();
 ---
 <!DOCTYPE html>
@@ -17,7 +19,7 @@ const year = new Date().getFullYear();
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{title}</title>
     <meta name="description" content={description}>
-    {isUat ? <meta name="robots" content="noindex, nofollow"> : null}
+    {isUat ? <meta name="robots" content="noindex, nofollow"> : !index ? <meta name="robots" content="noindex, follow"> : null}
 </head>
 <body>
     {isUat ? <div class="uat-bar">UAT – testovacia verzia, nie je určená pre verejnosť</div> : null}

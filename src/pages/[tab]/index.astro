@@ -1,0 +1,21 @@
+---
+import Listing from '../../layouts/Listing.astro';
+import { catalog } from '../../lib/catalog';
+import type { TabNode } from '../../../config/taxonomy';
+
+export function getStaticPaths() {
+  return catalog.tabs().map((tab) => ({ params: { tab: tab.slug }, props: { tab } }));
+}
+
+const { tab } = Astro.props as { tab: TabNode };
+const products = catalog.byTab(tab.key);
+const links = catalog.subs(tab).map((s) => ({ label: s.label, href: `/${tab.slug}/${s.slug}/`, count: s.count }));
+---
+<Listing
+    title={`${tab.name} v akcii – zľavy zo slovenských e-shopov | kavovaryvakcii.sk`}
+    description={`${tab.name}: ${products.length} akciových ponúk zo slovenských e-shopov, zoradených podľa zľavy.`}
+    heading={`${tab.name} v akcii`}
+    breadcrumbs={[{ label: tab.name }]}
+    links={links}
+    products={products}
+/>

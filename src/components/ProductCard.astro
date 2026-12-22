@@ -2,17 +2,24 @@
 import type { Product } from '../lib/products';
 import { CATEGORY_ICONS } from '../lib/products';
 import { formatPrice } from '../lib/format';
+import { productUrl } from '../lib/catalog';
 
 interface Props {
   product: Product;
+  /** Počet ďalších variantov (farby, hmotnosti) – karta zastupuje celú skupinu */
+  moreVariants?: number;
+  /** Počet obchodov, ktoré produkt predávajú */
+  shopCount?: number;
 }
 
-const { product: p } = Astro.props;
+const { product: p, moreVariants = 0, shopCount = 1 } = Astro.props;
 const searchText = `${p.name} ${p.brandName}`.toLowerCase();
 const image = p.images[0];
+const href = productUrl(p);
 ---
 <article
     class="card"
+    data-id={p.id}
     data-name={searchText}
     data-category={p.category}
     data-subtype={p.subcategory}
@@ -23,13 +30,21 @@ const image = p.images[0];
 >
     <div class="card-img-wrap">
         {p.discount > 0 ? <span class="badge">-{p.discount} %</span> : null}
-        {image
-            ? <img src={image} alt={p.name} class="card-img" loading="lazy">
-            : <div class="placeholder-icon">{CATEGORY_ICONS[p.category]}</div>}
+        <a href={href} class="card-img-link" tabindex="-1" aria-hidden="true">
+            {image
+                ? <img src={image} alt={p.name} class="card-img" loading="lazy">
+                : <div class="placeholder-icon">{CATEGORY_ICONS[p.category]}</div>}
+        </a>
     </div>
     <div class="card-body">
         <div class="shop-name">{p.shop} • {p.subcategoryName}</div>
-        <h2 class="product-title">{p.name}</h2>
+        <h2 class="product-title"><a href={href}>{p.name}</a></h2>
+        {moreVariants > 0 || shopCount > 1 ? (
+            <div class="card-tags">
+                {moreVariants > 0 ? <span class="card-tag">+{moreVariants} {moreVariants === 1 ? 'variant' : moreVariants < 5 ? 'varianty' : 'variantov'}</span> : null}
+                {shopCount > 1 ? <span class="card-tag">v {shopCount} obchodoch</span> : null}
+            </div>
+        ) : null}
         <div class="card-footer">
             <div class="price-box">
                 <span class="price-new">{formatPrice(p.price)}</span>

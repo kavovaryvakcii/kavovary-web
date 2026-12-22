@@ -1,0 +1,26 @@
+---
+import Listing from '../../../layouts/Listing.astro';
+import { catalog, MIN_SUB_BRAND } from '../../../lib/catalog';
+import type { SubNode, TabNode } from '../../../../config/taxonomy';
+
+export function getStaticPaths() {
+  return catalog.tabs().flatMap((tab) =>
+    catalog.subs(tab).map((sub) => ({ params: { tab: tab.slug, sub: sub.slug }, props: { tab, sub } })),
+  );
+}
+
+const { tab, sub } = Astro.props as { tab: TabNode; sub: SubNode };
+const products = catalog.bySub(sub.key);
+const links = catalog
+  .brands(products)
+  .filter((b) => b.key !== 'ine' && b.count >= MIN_SUB_BRAND)
+  .map((b) => ({ label: b.name, href: `/${tab.slug}/${sub.slug}/${b.slug}/`, count: b.count }));
+---
+<Listing
+    title={`${sub.label} v akcii – zľavy | kavovaryvakcii.sk`}
+    description={`${sub.label}: ${products.length} akciových ponúk zo slovenských e-shopov, zoradených podľa zľavy.`}
+    heading={`${sub.label} v akcii`}
+    breadcrumbs={[{ label: tab.name, href: `/${tab.slug}/` }, { label: sub.label }]}
+    links={links}
+    products={products}
+/>

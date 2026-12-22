@@ -1,0 +1,22 @@
+---
+import Listing from '../../layouts/Listing.astro';
+import { catalog } from '../../lib/catalog';
+
+export function getStaticPaths() {
+  return catalog
+    .brands()
+    .filter((b) => b.key !== 'ine')
+    .map((brand) => ({ params: { brand: brand.slug }, props: { brand } }));
+}
+
+const { brand } = Astro.props as { brand: { key: string; name: string } };
+const products = catalog.products.filter((p) => p.brandKey === brand.key);
+---
+<Listing
+    title={`${brand.name} v akcii – zľavy | kavovaryvakcii.sk`}
+    description={`${brand.name}: ${products.length} akciových ponúk zo slovenských e-shopov, zoradených podľa zľavy.`}
+    heading={`${brand.name} v akcii`}
+    breadcrumbs={[{ label: 'Značky', href: '/znacky/' }, { label: brand.name }]}
+    products={products}
+    showTabs
+/>

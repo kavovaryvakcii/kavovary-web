@@ -1,0 +1,22 @@
+---
+// Rozcestník: kategórie, značky, obchody (nad pätičkou každej stránky s výpisom).
+import { catalog } from '../lib/catalog';
+
+const tabs = catalog.tabs();
+const brands = catalog.brands().filter((b) => b.key !== 'ine');
+const shops = catalog.shops();
+---
+<nav class="site-links" aria-label="Rozcestník">
+    <div>
+        <h2>Kategórie</h2>
+        <ul>{tabs.map((t) => <li><a href={`/${t.slug}/`}>{t.name}</a> <span>({t.count})</span></li>)}</ul>
+    </div>
+    <div>
+        <h2><a href="/znacky/">Značky</a></h2>
+        <ul>{brands.map((b) => <li><a href={`/znacky/${b.slug}/`}>{b.name}</a> <span>({b.count})</span></li>)}</ul>
+    </div>
+    <div>
+        <h2><a href="/obchody/">Obchody</a></h2>
+        <ul>{shops.map((s) => <li><a href={`/obchody/${s.slug}/`}>{s.name}</a> <span>({s.count})</span></li>)}</ul>
+    </div>
+</nav>

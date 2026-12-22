@@ -1,0 +1,110 @@
+---
+import Base from '../../layouts/Base.astro';
+import Header from '../../components/Header.astro';
+import Breadcrumbs from '../../components/Breadcrumbs.astro';
+import ProductCard from '../../components/ProductCard.astro';
+import { catalog, isIndexable, productSlug, productUrl, shopSlug } from '../../lib/catalog';
+import { formatPrice } from '../../lib/format';
+import { CATEGORY_ICONS, type Product } from '../../lib/products';
+import { getSub, getTab } from '../../../config/taxonomy';
+
+export function getStaticPaths() {
+  return catalog.products.map((p) => ({ params: { slug: productSlug(p) }, props: { p } }));
+}
+
+const { p } = Astro.props as { p: Product };
+const tab = getTab(p.category)!;
+const sub = getSub(p.subcategory)!;
+const offers = catalog.offers(p);
+const variants = catalog.variants(p);
+const related = catalog.related(p);
+const params = Object.entries(p.params ?? {});
+const image = p.images[0];
+const saved = p.oldPrice > p.price ? p.oldPrice - p.price : 0;
+const brandLink = p.brandKey !== 'ine' ? `/znacky/${p.brandKey}/` : null;
+const description = `${p.name} za ${formatPrice(p.price)}${p.discount > 0 ? ` (zľava ${p.discount} %)` : ''} v obchode ${p.shop}.`;
+---
+<Base title={`${p.name} – ${formatPrice(p.price)} | kavovaryvakcii.sk`} description={description} index={isIndexable(p)}>
+    <Header />
+    <main class="container">
+        <Breadcrumbs
+            items={[
+              { label: tab.name, href: `/${tab.slug}/` },
+              { label: sub.label, href: `/${tab.slug}/${sub.slug}/` },
+              { label: p.name },
+            ]}
+        />
+        <article class="product-detail">
+            <div class="detail-img">
+                {p.discount > 0 ? <span class="badge">-{p.discount} %</span> : null}
+                {image ? <img src={image} alt={p.name}> : <div class="placeholder-icon">{CATEGORY_ICONS[p.category]}</div>}
+            </div>
+            <div class="detail-main">
+                <div class="shop-name">
+                    <a href={`/obchody/${shopSlug(p.shop)}/`}>{p.shop}</a>{' • '}{brandLink ? <a href={brandLink}>{p.brandName}</a> : <span>{p.brandName}</span>}
+                </div>
+                <h1 class="detail-title">{p.name}</h1>
+                <div class="price-box">
+                    <span class="price-new">{formatPrice(p.price)}</span>
+                    {p.oldPrice > p.price ? <span class="price-old">{formatPrice(p.oldPrice)}</span> : null}
+                </div>
+                {saved > 0 ? <div class="save-tag">✓ Ušetríte {saved.toFixed(2).replace('.', ',')} €</div> : null}
+                <a href={p.affUrl} target="_blank" rel="nofollow sponsored" class="btn detail-btn">Do obchodu {p.shop} →</a>
+
+                {variants.length ? (
+                    <section class="detail-section">
+                        <h2>Ďalšie varianty</h2>
+                        <ul class="variant-list">
+                            {variants.map((v) => (
+                                <li><a href={productUrl(v)}>{v.name}</a> <strong>{formatPrice(v.price)}</strong>{v.discount > 0 ? <span class="variant-discount">-{v.discount} %</span> : null}</li>
+                            ))}
+                        </ul>
+                    </section>
+                ) : null}
+            </div>
+        </article>
+
+        {offers.length > 1 ? (
+            <section class="detail-section">
+                <h2>Kde kúpiť</h2>
+                <table class="offers-table">
+                    <thead><tr><th>Obchod</th><th>Cena</th><th>Pôvodná cena</th><th></th></tr></thead>
+                    <tbody>
+                        {offers.map((o, i) => (
+                            <tr class:list={{ best: i === 0, current: o === p }}>
+                                <td>{o === p ? o.shop : <a href={productUrl(o)}>{o.shop}</a>}{i === 0 ? <span class="best-tag">Najnižšia cena</span> : null}</td>
+                                <td><strong>{formatPrice(o.price)}</strong>{o.discount > 0 ? <span class="variant-discount">-{o.discount} %</span> : null}</td>
+                                <td>{o.oldPrice > o.price ? <s>{formatPrice(o.oldPrice)}</s> : '–'}</td>
+                                <td><a href={o.affUrl} target="_blank" rel="nofollow sponsored" class="btn btn-small">Do obchodu</a></td>
+                            </tr>
+                        ))}
+                    </tbody>
+                </table>
+            </section>
+        ) : null}
+
+        {params.length ? (
+            <section class="detail-section">
+                <h2>Parametre</h2>
+                <table class="params-table">
+                    <tbody>{params.map(([k, v]) => <tr><th>{k}</th><td>{v}</td></tr>)}</tbody>
+                </table>
+            </section>
+        ) : null}
+
+        {p.description ? (
+            <section class="detail-section">
+                <h2>Popis</h2>
+                <p class="detail-description">{p.description}</p>
+                <p class="detail-source">Popis a parametre pochádzajú z obchodu {p.shop}.</p>
+            </section>
+        ) : null}
+
+        {related.length ? (
+            <section class="detail-section">
+                <h2>Ďalšie akcie: {sub.label}</h2>
+                <div class="grid">{related.map((r) => <ProductCard product={r} />)}</div>
+            </section>
+        ) : null}
+    </main>
+</Base>

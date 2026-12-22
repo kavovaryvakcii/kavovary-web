@@ -28,13 +28,16 @@ const resp = await page.goto(url, { waitUntil: 'domcontentloaded' });
 check(resp?.status() === 200, `úvod vráti 200 (${resp?.status()})`);
 
 const visible = () => page.locator('.card:visible').count();
-check((await page.locator('.card').count()) === products.length, `počet kariet = ${products.length}`);
-check((await page.locator('#resultsCount').textContent()) === `Zobrazených akcií: ${products.length}`, 'text „Zobrazených akcií“');
+// Výpis: za skupinu variantov (farby, hmotnosti) jedna karta
+const listingCount = (list) => new Set(list.map((p) => (p.groupId ? `${p.shop}|${p.groupId}` : p.id))).size;
+const total = listingCount(products);
+check((await page.locator('.card').count()) === total, `počet kariet = ${total} (${products.length} produktov)`);
+check((await page.locator('#resultsCount').textContent()) === `Zobrazených akcií: ${total}`, 'text „Zobrazených akcií“');
 check((await page.locator('meta[name="robots"][content*="noindex"]').count()) === 1, 'UAT stránka má noindex');
 
 // Záložka Káva
 await page.click('.tab-btn[data-cat="kava"]');
-const kava = products.filter((p) => p.category === 'kava').length;
+const kava = listingCount(products.filter((p) => p.category === 'kava'));
 check((await visible()) === kava, `záložka Káva ukáže ${kava} produktov`);
 
 // Značky abecedne, „Iné“ na konci
@@ -101,7 +104,54 @@ const hrefs = await page.locator('.card a.btn').evaluateAll((els) => els.map((e)
 check(hrefs.every((h) => h.startsWith('https://go.dognet.com/?chid=pHNF5Pnw')), 'všetky odkazy idú cez Dognet');
 check(errors.length === 0, `bez chýb JavaScriptu ${errors.length ? errors.join('; ') : ''}`);
 
+// Podstránky (fáza 5A)
+const base = url.replace(/\/$/, '');
+const goto = async (path) => (await page.goto(base + path, { waitUntil: 'domcontentloaded' }))?.status();
+const cardsOn = () => page.locator('.card').count();
+
+check((await goto('/kava/')) === 200, 'stránka /kava/ existuje');
+check((await cardsOn()) === listingCount(products.filter((p) => p.category === 'kava')), `/kava/: ${await cardsOn()} kariet`);
+check((await page.locator('.chip-links .chip').count()) > 0, '/kava/ má odkazy na podkategórie');
+check((await page.locator('.tab-btn').count()) === 0, 'na stránke kategórie nie sú záložky');
+const kapsuly = products.filter((p) => p.subcategory === 'kapsuly');
+check((await goto('/kava/kapsuly/')) === 200 && (await cardsOn()) === listingCount(kapsuly), `/kava/kapsuly/: ${kapsuly.length} produktov`);
+await page.fill('#searchInput', 'espresso');
+check((await visible()) < (await cardsOn()), 'hľadanie filtruje aj na stránke podkategórie');
+check((await goto('/znacky/')) === 200 && (await page.locator('.index-list li').count()) > 5, 'zoznam značiek');
+check((await goto('/znacky/tchibo/')) === 200 && (await page.locator('.tab-btn').count()) > 1, 'stránka značky Tchibo so záložkami');
+check((await goto('/obchody/coffeein/')) === 200 && (await cardsOn()) > 0, 'stránka obchodu Coffeein');
+check((await goto('/kavovary/pakove/klarstein/')) === 200, 'kombinácia typ + značka');
+check((await goto('/neexistuje/')) === 404, 'neexistujúca stránka vráti 404');
+
+// Detail produktu
+await goto('/kava/');
+const detailHref = await page.locator('.card .product-title a').first().getAttribute('href');
+check((await goto(detailHref)) === 200, `detail ${detailHref}`);
+check((await page.locator('h1.detail-title').count()) === 1, 'detail má nadpis');
+check((await page.locator('.breadcrumbs a').count()) >= 3, 'detail má omrvinky');
+check(((await page.locator('a.detail-btn').getAttribute('href')) ?? '').startsWith('https://go.dognet.com/?chid=pHNF5Pnw'), 'tlačidlo do obchodu cez Dognet');
+check((await page.locator('a.detail-btn').getAttribute('rel')) === 'nofollow sponsored', 'tlačidlo má rel="nofollow sponsored"');
+const grouped = products.find((p) => p.groupId && products.some((q) => q !== p && q.shop === p.shop && q.groupId === p.groupId));
+if (grouped) {
+  await goto('/kava/zrnkova-a-mleta/');
+  const card = page.locator('.card', { has: page.locator('.card-tag', { hasText: 'variant' }) }).first();
+  check((await card.count()) === 1, 'karta so štítkom variantov');
+  await goto(await card.locator('.product-title a').getAttribute('href'));
+  check((await page.locator('.variant-list li').count()) > 0, 'detail ukazuje ďalšie varianty');
+}
+check(errors.length === 0, `podstránky bez chýb JavaScriptu ${errors.join('; ')}`);
+
 if (shotsDir) {
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await goto('/kava/');
+  await page.screenshot({ path: `${shotsDir}/kategoria.png` });
+  await goto(detailHref);
+  await page.screenshot({ path: `${shotsDir}/detail.png`, fullPage: true });
+  const m = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  await m.goto(base + detailHref, { waitUntil: 'domcontentloaded' });
+  await m.screenshot({ path: `${shotsDir}/detail-mobil.png`, fullPage: true });
+  await page.goto(url, { waitUntil: 'domcontentloaded' });
+
   await page.reload({ waitUntil: 'networkidle' }).catch(() => {});
   await page.screenshot({ path: `${shotsDir}/desktop.png` });
   const mobile = await browser.newPage({ viewport: { width: 390, height: 844 } });

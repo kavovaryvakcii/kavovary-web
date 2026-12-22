@@ -1,0 +1,18 @@
+---
+import Base from '../../layouts/Base.astro';
+import Header from '../../components/Header.astro';
+import Breadcrumbs from '../../components/Breadcrumbs.astro';
+import { catalog } from '../../lib/catalog';
+
+const shops = catalog.shops();
+---
+<Base title="Obchody | kavovaryvakcii.sk" description={`Akcie z ${shops.length} slovenských e-shopov s kávou a kávovarmi.`}>
+    <Header />
+    <main class="container">
+        <Breadcrumbs items={[{ label: 'Obchody' }]} />
+        <h1 class="page-title">Obchody</h1>
+        <ul class="index-list">
+            {shops.map((s) => <li><a href={`/obchody/${s.slug}/`}>{s.name}</a> <span>{s.count}</span></li>)}
+        </ul>
+    </main>
+</Base>
