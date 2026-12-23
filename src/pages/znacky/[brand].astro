@@ -1,4 +1,6 @@
 ---
+import { listingDescription, listingTitle } from '../../lib/seo';
+import { summaryLine } from '../../lib/summary';
 import Listing from '../../layouts/Listing.astro';
 import { catalog } from '../../lib/catalog';
 
@@ -13,8 +15,9 @@ const { brand } = Astro.props as { brand: { key: string; name: string } };
 const products = catalog.products.filter((p) => p.brandKey === brand.key);
 ---
 <Listing
-    title={`${brand.name} v akcii – zľavy | kavovaryvakcii.sk`}
-    description={`${brand.name}: ${products.length} akciových ponúk zo slovenských e-shopov, zoradených podľa zľavy.`}
+    title={listingTitle(brand.name, products)}
+    description={listingDescription(brand.name, products)}
+    intro={summaryLine(products, brand.name)}
     heading={`${brand.name} v akcii`}
     breadcrumbs={[{ label: 'Značky', href: '/znacky/' }, { label: brand.name }]}
     products={products}

@@ -312,6 +312,46 @@ check(errors.length === 0, `podstránky bez chýb JavaScriptu ${errors.join('; '
   check(detail?.ok() && (await page.locator('header.site-header .controls').count()) === 0, 'detail má hlavičku bez ovládania');
 }
 
+// ---- SEO (fáza 8): UAT skrytý, canonical, JSON-LD, text kategórie ----
+{
+  const pg = await browser.newPage({ viewport: { width: 1366, height: 768 } });
+  const robotsTxt = await (await pg.goto(`${base}/robots.txt`)).text();
+  check(robotsTxt.includes('Disallow: /') && !robotsTxt.includes('Allow: /'), 'UAT: robots.txt zakazuje všetko');
+  const sm = await pg.goto(`${base}/sitemap-index.xml`);
+  check(sm?.status() === 404, 'UAT: sitemap sa negeneruje');
+  for (const path of ['/', '/kava/', detailHref]) {
+    await pg.goto(base + path, { waitUntil: 'domcontentloaded' });
+    const info = await pg.evaluate(() => ({
+      robots: document.querySelector('meta[name="robots"]')?.getAttribute('content'),
+      canonical: document.querySelector('link[rel="canonical"]')?.getAttribute('href'),
+      title: document.title,
+      og: document.querySelector('meta[property="og:title"]')?.getAttribute('content'),
+      ld: [...document.querySelectorAll('script[type="application/ld+json"]')].map((s) => JSON.parse(s.textContent)),
+    }));
+    const types = info.ld.flatMap((d) => (Array.isArray(d) ? d : [d])).map((d) => d['@type']);
+    const expectTypes = path === '/' ? ['WebSite', 'Organization', 'ItemList'] : path === '/kava/' ? ['BreadcrumbList', 'ItemList'] : ['BreadcrumbList', 'Product'];
+    check(info.robots === 'noindex, nofollow' && info.canonical === `https://kavovaryvakcii.sk${path}` && info.title.length <= 60 && info.og === info.title && expectTypes.every((t) => types.includes(t)),
+      `${path}: noindex na UAT, canonical na ostrú doménu, titulok ${info.title.length} znakov, JSON-LD ${types.join(', ')}`);
+    if (path === detailHref) {
+      const prod = info.ld.find((d) => d['@type'] === 'Product');
+      const offer = prod.offers;
+      check((offer.priceCurrency === 'EUR') && !JSON.stringify(prod).includes('aggregateRating'), 'detail: Product s cenou v EUR, bez hodnotení v JSON-LD');
+    }
+  }
+  // Text kategórie: zbalený na 2 riadky, „Viac“ ho rozbalí
+  await pg.goto(`${base}/kava/`, { waitUntil: 'domcontentloaded' });
+  const lineH = await pg.locator('.cat-text-body').evaluate((e) => parseFloat(getComputedStyle(e).lineHeight));
+  const h1 = await pg.locator('.cat-text-body').evaluate((e) => e.getBoundingClientRect().height);
+  check(h1 <= lineH * 2 + 2 && (await pg.locator('.cat-text-more').isVisible()), `text kategórie zbalený na 2 riadky (${Math.round(h1)} px)`);
+  await pg.click('.cat-text-more');
+  const h2 = await pg.locator('.cat-text-body').evaluate((e) => e.getBoundingClientRect().height);
+  check(h2 > h1 * 2 && (await pg.locator('.cat-text-more').textContent()) === 'Menej', `„Viac“ rozbalí celý text (${Math.round(h2)} px)`);
+  // Prvé obrázky sa načítajú prednostne
+  const prio = await pg.locator('.card-img').evaluateAll((els) => els.slice(0, 6).map((e) => e.getAttribute('fetchpriority')));
+  check(prio.slice(0, 4).every((p) => p === 'high') && prio[4] === null, 'prvé 4 obrázky majú fetchpriority=high');
+  await pg.close();
+}
+
 // ---- Odznak: zľava a úspora v dvoch bublinách ----
 {
   const withSave = page.locator('.card:has(.badge-saved)').first();

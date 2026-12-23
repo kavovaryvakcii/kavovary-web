@@ -4,6 +4,8 @@
 import Aroma from './Aroma.astro';
 import { formatDateTime } from '../lib/format';
 import { updatedAt } from '../lib/products';
+import { getImage } from 'astro:assets';
+import bannerJpg from '../assets/banner.jpg';
 
 interface Props {
   /** Na úvodnej stránke je názov webu nadpisom h1, inde odkazom na úvod. */
@@ -12,8 +14,11 @@ interface Props {
 const { isHome = false } = Astro.props;
 const updated = formatDateTime(updatedAt);
 const hasControls = Astro.slots.has('default');
+// Banner vo WebP (menší), JPG ako záloha pre staré prehliadače
+const bannerWebp = await getImage({ src: bannerJpg, format: 'webp', width: 1600, quality: 70 });
+const bannerStyle = `--banner: image-set(url("${bannerWebp.src}") type("image/webp"), url("/banner.jpg") type("image/jpeg"))`;
 ---
-<header class:list={['site-header', { 'has-controls': hasControls }]}>
+<header class:list={['site-header', { 'has-controls': hasControls }]} style={bannerStyle}>
     <Aroma />
     <div class="container header-top">
         {isHome ? <h1 class="site-title">Kávovary v akcii</h1> : <a href="/" class="site-title">Kávovary v akcii</a>}

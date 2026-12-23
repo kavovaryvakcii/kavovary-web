@@ -14,7 +14,13 @@ export interface ArchiveEntry {
   lastSeen: string;
   /** Všetky adresy, ktoré produkt doteraz mal (vrátane aktuálnej) */
   slugs: string[];
+  /** Kedy sa naposledy zmenil obsah stránky: cena, pôvodná cena alebo názov (ISO) – lastmod v sitemap */
+  changedAt?: string;
 }
+
+/** Zmenil sa obsah, ktorý vidí návštevník aj vyhľadávač? */
+const contentChanged = (a: Product, b: Product): boolean =>
+  a.price !== b.price || a.oldPrice !== b.oldPrice || a.name !== b.name;
 
 export type Archive = Record<string, ArchiveEntry>;
 
@@ -29,7 +35,8 @@ export function updateArchive(prev: Archive | null, current: Product[], now: Dat
     const slug = productSlug(p);
     const old = prev?.[p.id];
     const slugs = old ? [...old.slugs.filter((s) => s !== slug), slug] : [slug];
-    next[p.id] = { product: p, slug, lastSeen: nowIso, slugs };
+    const changedAt = old && !contentChanged(old.product, p) ? (old.changedAt ?? nowIso) : nowIso;
+    next[p.id] = { product: p, slug, lastSeen: nowIso, slugs, changedAt };
   }
   const limit = now.getTime() - ARCHIVE_DAYS * 86_400_000;
   for (const [id, e] of Object.entries(prev ?? {})) {

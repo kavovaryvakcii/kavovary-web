@@ -1,4 +1,5 @@
 ---
+import { listingDescription, listingTitle } from '../../../../lib/seo';
 import Listing from '../../../../layouts/Listing.astro';
 import { catalog, MIN_SUB_BRAND } from '../../../../lib/catalog';
 import type { SubNode, TabNode } from '../../../../../config/taxonomy';
@@ -19,8 +20,8 @@ const { tab, sub, brand } = Astro.props as { tab: TabNode; sub: SubNode; brand: 
 const products = catalog.bySub(sub.key).filter((p) => p.brandKey === brand.key);
 ---
 <Listing
-    title={`${sub.label} ${brand.name} v akcii | kavovaryvakcii.sk`}
-    description={`${sub.label} ${brand.name}: ${products.length} akciových ponúk zo slovenských e-shopov.`}
+    title={listingTitle(`${sub.label} ${brand.name}`, products)}
+    description={listingDescription(`${sub.label} ${brand.name}`, products)}
     heading={`${sub.label} ${brand.name}`}
     breadcrumbs={[
       { label: tab.name, href: `/${tab.slug}/` },

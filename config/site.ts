@@ -22,3 +22,9 @@ export const DOGNET_SUBID_PARAM: string | null = null;
 
 /** Variant vône v hlavičke (ukážka všetkých na UAT: /ukazka-vona/). */
 export const AROMA_VARIANT: 'jemna' | 'vyrazna' | 'pomala' = 'jemna';
+
+/** Ostrá doména – canonical a og:url vždy smerujú sem (aj z UAT). */
+export const PROD_URL = 'https://kavovaryvakcii.sk';
+/** Názov webu v titulkoch a štruktúrovaných dátach. */
+export const SITE_NAME = 'kavovaryvakcii.sk';
+export const CONTACT_EMAIL = 'info@kavovaryvakcii.sk';

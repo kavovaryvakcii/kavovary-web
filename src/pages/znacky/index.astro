@@ -3,10 +3,11 @@ import Base from '../../layouts/Base.astro';
 import Header from '../../components/Header.astro';
 import Breadcrumbs from '../../components/Breadcrumbs.astro';
 import { catalog } from '../../lib/catalog';
+import { breadcrumbLd } from '../../lib/jsonld';
 
 const brands = catalog.brands().filter((b) => b.key !== 'ine');
 ---
-<Base title="Značky v akcii | kavovaryvakcii.sk" description={`Akcie ${brands.length} značiek kávovarov, kávy a príslušenstva zo slovenských e-shopov.`}>
+<Base title="Značky v akcii | kavovaryvakcii.sk" description={`Akcie ${brands.length} značiek kávovarov, kávy a príslušenstva zo slovenských e-shopov.`} jsonld={[breadcrumbLd([{ label: 'Značky' }], Astro.url.pathname)]}>
     <Header />
     <main class="container">
         <Breadcrumbs items={[{ label: 'Značky' }]} />

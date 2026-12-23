@@ -8,7 +8,11 @@ import ProductCard from '../components/ProductCard.astro';
 import Compare from '../components/Compare.astro';
 import SiteLinks from '../components/SiteLinks.astro';
 import { catalog } from '../lib/catalog';
+import CategoryText from '../components/CategoryText.astro';
 import type { Product } from '../lib/products';
+import { productUrl } from '../lib/catalog';
+import { listingIndexable } from '../lib/seo';
+import { breadcrumbLd, itemListLd } from '../lib/jsonld';
 
 interface Props {
   title: string;
@@ -21,12 +25,17 @@ interface Props {
   products: Product[];
   /** Záložky a výber podkategórie (stránky zmiešané z viacerých kategórií: značka, obchod) */
   showTabs?: boolean;
+  /** Úvodný text kategórie (config/category-texts.ts), zbalený na 2 riadky */
+  text?: string;
 }
 
-const { title, description, heading, intro, breadcrumbs, links = [], products, showTabs = false } = Astro.props;
+const { title, description, heading, intro, breadcrumbs, links = [], products, showTabs = false, text } = Astro.props;
 const items = catalog.listing(products);
+// Indexuje sa od 3 produktov – to isté pravidlo používa sitemap (src/lib/sitemap.ts)
+const index = listingIndexable(products.length);
+const jsonld = [breadcrumbLd(breadcrumbs, Astro.url.pathname), itemListLd(items.map((i) => productUrl(i.product)))];
 ---
-<Base title={title} description={description}>
+<Base title={title} description={description} index={index} jsonld={jsonld}>
     <Header>
         <Controls products={products} showTabs={showTabs} links={links} />
     </Header>
@@ -34,9 +43,10 @@ const items = catalog.listing(products);
         <Breadcrumbs items={breadcrumbs} />
         <h1 class="page-title">{heading}</h1>
         {intro ? <p class="page-intro">{intro}</p> : null}
+        {text ? <CategoryText text={text} /> : null}
         <p class="brand-page-link" id="brandPageLink" hidden><a href="/znacky/"></a></p>
         <div class="grid" id="productsGrid">
-            {items.map((i) => <ProductCard product={i.product} moreVariants={i.moreVariants} shopCount={i.shopCount} />)}
+            {items.map((i, n) => <ProductCard product={i.product} moreVariants={i.moreVariants} shopCount={i.shopCount} priority={n < 4} />)}
         </div>
         <div class="empty-state" id="emptyState">Pre zadané kritériá sme nenašli žiadnu akciu. Skúste zmeniť filter alebo hľadaný výraz.</div>
         <SiteLinks />

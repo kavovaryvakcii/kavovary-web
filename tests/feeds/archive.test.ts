@@ -58,4 +58,20 @@ describe('archív skončených akcií', () => {
     const a = updateArchive({ [p.id]: entry(p, ago(2)) }, [p], now);
     expect(archiveStats(a, [p]).ended).toBe(0);
   });
+
+  it('changedAt sa mení len pri zmene ceny, pôvodnej ceny alebo názvu', () => {
+    const p = P('c1');
+    const first = updateArchive(null, [p], new Date(ago(5)));
+    expect(first[p.id].changedAt).toBe(ago(5));
+    const same = updateArchive(first, [{ ...p }], now);
+    expect(same[p.id].changedAt).toBe(ago(5));
+    expect(same[p.id].lastSeen).toBe(now.toISOString());
+    const cheaper = updateArchive(first, [{ ...p, price: 9 }], now);
+    expect(cheaper[p.id].changedAt).toBe(now.toISOString());
+    const renamed = updateArchive(first, [{ ...p, name: 'Iný názov' }], now);
+    expect(renamed[p.id].changedAt).toBe(now.toISOString());
+    // starší archív bez changedAt: začne sa počítať od teraz
+    const legacy = updateArchive({ [p.id]: entry(p, ago(1)) }, [p], now);
+    expect(legacy[p.id].changedAt).toBe(now.toISOString());
+  });
 });

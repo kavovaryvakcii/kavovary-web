@@ -10,6 +10,9 @@ import { activityOf, formatAvg, ratingOf, starsText, trackAttrs } from '../../li
 import Ratings from '../../components/Ratings.astro';
 import { discountBadge, formatDateTime, formatPrice } from '../../lib/format';
 import Compare from '../../components/Compare.astro';
+import { canonicalProduct, detailIndexable } from '../../lib/indexing';
+import { seoTitle } from '../../lib/seo';
+import { breadcrumbLd, productLd } from '../../lib/jsonld';
 import type { CompareItem } from '../../lib/compare-store';
 import { getSub, getTab } from '../../../config/taxonomy';
 
@@ -59,18 +62,47 @@ const compareItem: CompareItem | null = isEnded
       aff: p.affUrl,
       track: Object.fromEntries(Object.entries(trackAttrs(p)).map(([k, v]) => [k.replace(/^data-/, ''), String(v)])),
     };
-const description = `${p.name} za ${formatPrice(p.price)}${p.discount > 0 ? ` (zľava ${p.discount} %)` : ''} v obchode ${p.shop}.`;
+const description = isEnded
+  ? `Akcia na ${p.name} v obchode ${p.shop} skončila. Pozrite si podobné aktuálne akcie.`
+  : `${p.name} za ${formatPrice(p.price)}${p.discount > 0 ? ` (zľava ${p.discount} %, pôvodne ${formatPrice(p.oldPrice)})` : ''} v obchode ${p.shop}.${offers.length > 1 ? ` Porovnanie cien v ${offers.length} obchodoch.` : ''}`;
+const crumbs = [
+  { label: tab.name, href: `/${tab.slug}/` },
+  { label: sub.label, href: hasSubPage ? `/${tab.slug}/${sub.slug}/` : undefined },
+  { label: p.name },
+];
+// Canonical: pri rovnakom produkte vo viacerých obchodoch na najlacnejšiu ponuku
+const canonicalPath = isEnded ? productUrl(p) : productUrl(canonicalProduct(p));
+const index = !isEnded && detailIndexable(p);
+const pagePath = productUrl(p);
+const jsonld: Record<string, unknown>[] = [breadcrumbLd(crumbs, pagePath)];
+if (!isEnded) {
+  jsonld.push(
+    productLd({
+      name: p.name,
+      path: canonicalPath,
+      images: p.images,
+      brand: p.brandKey !== 'ine' ? p.brandName : undefined,
+      ean: p.ean,
+      mpn: p.mpn,
+      description: p.description,
+      offers: (offers.length ? offers : [p]).map((o) => ({ shop: o.shop, price: o.price, url: o.affUrl })),
+    }),
+  );
+}
+const titlePrice = isEnded ? 'akcia skončila' : formatPrice(p.price);
 ---
-<Base title={`${p.name} – ${formatPrice(p.price)} | kavovaryvakcii.sk`} description={description} index={!isEnded && isIndexable(p)}>
+<Base
+    title={seoTitle([`${p.name} – ${titlePrice}`, p.name])}
+    description={description}
+    index={index}
+    canonicalPath={canonicalPath}
+    ogImage={image}
+    ogType={isEnded ? 'website' : 'product'}
+    jsonld={jsonld}
+>
     <Header />
     <main class="container" data-pagefind-body={isEnded ? undefined : ''}>
-        <Breadcrumbs
-            items={[
-              { label: tab.name, href: `/${tab.slug}/` },
-              { label: sub.label, href: hasSubPage ? `/${tab.slug}/${sub.slug}/` : undefined },
-              { label: p.name },
-            ]}
-        />
+        <Breadcrumbs items={crumbs} />
         {props.kind === 'ended' ? (
             <div class="ended-bar" role="status">
                 <strong>Akcia skončila.</strong> Produkt sme v ponuke obchodu naposledy videli {formatDateTime(props.lastSeen)}. Nižšie nájdete podobné aktuálne akcie.
@@ -79,7 +111,7 @@ const description = `${p.name} za ${formatPrice(p.price)}${p.discount > 0 ? ` (z
         <article class:list={['product-detail', { ended: isEnded }]}>
             <div class="detail-img">
                 {!isEnded && p.discount > 0 ? <span class="badge">-{p.discount} %</span> : null}
-                {image ? <img src={image} alt={p.name}> : <div class="placeholder-icon">{CATEGORY_ICONS[p.category]}</div>}
+                {image ? <img src={image} alt={p.name} width="600" height="600" decoding="async" fetchpriority="high"> : <div class="placeholder-icon">{CATEGORY_ICONS[p.category]}</div>}
             </div>
             <div class="detail-main">
                 <div class="shop-name" data-pagefind-ignore>
