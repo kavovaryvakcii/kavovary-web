@@ -51,7 +51,7 @@ Celé nastavenie trvá asi 10 minút. Postupujte krok za krokom.
 3. Prvýkrát sa objaví okno **„Vyžaduje sa autorizácia“**. Kliknite na **Skontrolovať povolenia**.
 4. Vyberte svoj Google účet.
 5. Objaví sa upozornenie **„Google neoveril túto aplikáciu“**. Je to v poriadku: aplikácia je váš vlastný skript, nikto iný ho nevydal. Vľavo dole kliknite na **Rozšírené**, potom na **Prejsť na projekt Projekt bez názvu (nebezpečné)**.
-6. Kliknite na **Povoliť**. Skript tým dostane prístup k vašim tabuľkám a povolenie posielať e-maily z vášho Google účtu (používa len túto tabuľku a píše len na info@kavovaryvakcii.sk).
+6. Kliknite na **Povoliť**. Skript tým dostane prístup k vašim tabuľkám a povolenie posielať e-maily z vášho Google účtu (používa len túto tabuľku a píše len vám).
 7. Dole sa otvorí „Denník vykonávania“. Keď sa v ňom objaví **Vykonávanie bolo dokončené**, je hotovo.
 8. Prepnite sa na kartu s tabuľkou. Dole pribudli hárky **Prehľad**, **Prechody**, **Predaje**, **Hodnotenia** a **Spätná väzba**.
 
@@ -126,7 +126,7 @@ Na webe je pri hodnoteniach povinná poznámka, že pochádzajú od návštevní
 V pätičke webu je odkaz **Ohodnoťte stránku**. Každá správa je jeden riadok: čas, prostredie, hviezdičky, text, e-mail (nepovinný), stránka a zariadenie.
 
 - **Prostredie:** „UAT“ je testovacia verzia, „Produkcia“ ostrý web.
-- **Upozornenie:** pri každej správe príde e-mail na info@kavovaryvakcii.sk. Ak návštevník uviedol svoj e-mail, stačí kliknúť na **Odpovedať**.
+- **Upozornenie:** pri každej správe príde e-mail na Google účet, ktorému patrí tabuľka. Nejde cez info@, lebo Gmail správu poslanú sebe cez presmerovanie nezobrazí v doručenej pošte. Skúška: v tabuľke menu **Štatistika → Poslať skúšobný e-mail**. Ak návštevník uviedol svoj e-mail, stačí kliknúť na **Odpovedať**.
 - **Týždenný súhrn:** v pondelok ráno, ak za týždeň niečo prišlo.
 - **Mazanie:** správy staršie ako 24 mesiacov skript zmaže sám z tabuľky. E-mailové upozornenia vo svojej schránke mažte tiež najneskôr po 24 mesiacoch.
 - **Limit:** najviac 30 správ za hodinu, ďalšie sa zahodia (ochrana pred robotmi). Google zadarmo dovolí poslať asi 100 e-mailov denne. Pri vyčerpaní sa správa uloží, len nepríde upozornenie.
@@ -158,7 +158,7 @@ Keď vám pošlem novú verziu `Code.gs` alebo `Logic.gs`, urobte všetky tieto 
 2. Vľavo kliknite na **Code.gs** (alebo **Kód.gs**). Označte všetko (**Ctrl + A**), zmažte (**Delete**), vložte novú verziu z odkazu v kroku 3 (**Ctrl + V**) a uložte (**Ctrl + S**).
 3. To isté urobte so súborom **Logic.gs** (odkaz v kroku 4).
 4. Hore v zozname funkcií vyberte **setup** a kliknite na **Spustiť**.
-   - Ak sa objaví „Vyžaduje sa autorizácia“, povoľte ju rovnako ako v kroku 5 (Skontrolovať povolenia → účet → Rozšírené → Prejsť na… → Povoliť). Verzia so spätnou väzbou potrebuje navyše povolenie **posielať e-maily vo vašom mene**. Skript píše len na info@kavovaryvakcii.sk. **Bez tohto povolenia nepokračujte krokom 5**, inak by prestalo fungovať aj počítanie prechodov a hodnotenia.
+   - Ak sa objaví „Vyžaduje sa autorizácia“, povoľte ju rovnako ako v kroku 5 (Skontrolovať povolenia → účet → Rozšírené → Prejsť na… → Povoliť). Verzia so spätnou väzbou potrebuje navyše povolenie **posielať e-maily vo vašom mene**. Skript píše len vám. **Bez tohto povolenia nepokračujte krokom 5**, inak by prestalo fungovať aj počítanie prechodov a hodnotenia.
    - Počkajte na „Vykonávanie bolo dokončené“.
 5. Kliknite na **Nasadiť** → **Spravovať nasadenia** → **ceruzka** (Upraviť).
 6. Skontrolujte, že **Kto má prístup** je **Ktokoľvek**, nie „Ktokoľvek s účtom Google“.

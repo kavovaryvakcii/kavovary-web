@@ -12,8 +12,12 @@ var SHEETS = {
 /** true = aj hviezdičky sa započítajú až po zaškrtnutí „Schválené“ (pri spame). Text sa vždy zobrazí až po schválení. */
 var STARS_NEED_APPROVAL = false;
 var STATS_DAYS = 30;
-/** Sem chodia upozornenia na spätnú väzbu a týždenný súhrn. */
-var NOTIFY_EMAIL = 'info@kavovaryvakcii.sk';
+/**
+ * Kam chodia upozornenia na spätnú väzbu a týždenný súhrn. Prázdne = priamo majiteľovi tabuľky.
+ * Nedávať sem adresu presmerovanú na ten istý Gmail (info@): Gmail správu, ktorú si účet cez presmerovanie
+ * poslal sám sebe, v doručenej pošte nezobrazí – ostane len v odoslaných.
+ */
+var NOTIFY_EMAIL = '';
 /** Najviac správ spätnej väzby za hodinu (ochrana pred robotmi); ďalšie sa zahodia. */
 var FEEDBACK_PER_HOUR = 30;
 /** Spätná väzba staršia ako toľko mesiacov sa sama zmaže (sľubuje to stránka Ochrana osobných údajov). */
@@ -59,9 +63,22 @@ function feedbackValues() {
   return sh && sh.getLastRow() > 1 ? sh.getRange(2, 1, sh.getLastRow() - 1, SHEETS.feedback.header.length).getValues() : [];
 }
 
+function notifyEmail() {
+  if (NOTIFY_EMAIL) return NOTIFY_EMAIL;
+  var owner = SpreadsheetApp.getActive().getOwner();
+  return owner ? owner.getEmail() : 'info@kavovaryvakcii.sk';
+}
+
+/** Menu Štatistika → Poslať skúšobný e-mail. Pri probléme (napr. chýbajúce povolenie) ukáže chybu. */
+function sendTestEmail() {
+  var to = notifyEmail();
+  MailApp.sendEmail(to, 'Skúška upozornení kavovaryvakcii.sk', 'Upozornenia na spätnú väzbu fungujú.');
+  SpreadsheetApp.getUi().alert('Skúšobný e-mail odoslaný na ' + to);
+}
+
 function sendWeeklyFeedback() {
   var m = weeklyFeedback(feedbackValues(), new Date());
-  if (m) MailApp.sendEmail(NOTIFY_EMAIL, m.subject, m.body);
+  if (m) MailApp.sendEmail(notifyEmail(), m.subject, m.body);
 }
 
 /** Zmaže spätnú väzbu staršiu ako FEEDBACK_MONTHS (volá sa každú hodinu s prehľadom). */
@@ -79,12 +96,12 @@ function saveFeedback(row) {
   cache.put(key, String(count + 1), 3600);
   SpreadsheetApp.getActive().getSheetByName(SHEETS.feedback.name).appendRow(safeRow(row));
   var m = feedbackMail(row);
-  MailApp.sendEmail(NOTIFY_EMAIL, m.subject, m.body, m.replyTo ? { replyTo: m.replyTo } : {});
+  MailApp.sendEmail(notifyEmail(), m.subject, m.body, m.replyTo ? { replyTo: m.replyTo } : {});
 }
 
 /** Menu v tabuľke: Štatistika → Obnoviť prehľad. */
 function onOpen() {
-  SpreadsheetApp.getUi().createMenu('Štatistika').addItem('Obnoviť prehľad', 'updateOverview').addToUi();
+  SpreadsheetApp.getUi().createMenu('Štatistika').addItem('Obnoviť prehľad', 'updateOverview').addItem('Poslať skúšobný e-mail', 'sendTestEmail').addToUi();
 }
 
 /** Prepočíta hárok „Prehľad“ (hodnoty, nie vzorce – funguje v každom jazyku tabuľky). */
@@ -137,7 +154,8 @@ function doPost(e) {
     var feedback = feedbackRow(data, now);
     if (feedback) saveFeedback(feedback);
   } catch (err) {
-    // neplatná správa – ignoruje sa
+    // Neplatná správa alebo zlyhaný e-mail: web chybu neukáže, je v editore v časti Vykonania.
+    console.error(err);
   }
   return ContentService.createTextOutput('ok');
 }

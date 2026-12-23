@@ -51,6 +51,7 @@ function script(mailFails = false) {
   const g = {
     SpreadsheetApp: {
       getActive: () => ({
+        getOwner: () => ({ getEmail: () => 'majitel@example.com' }),
         getSheetByName: (n: string) => ({
           appendRow: (row: unknown[]) => (sheets[n] ??= []).push(row),
           getLastRow: () => (sheets[n]?.length ?? 0) + 1,
@@ -61,6 +62,7 @@ function script(mailFails = false) {
     MailApp: { sendEmail: (...a: unknown[]) => { if (mailFails) throw new Error('limit'); mails.push(a); } },
     CacheService: { getScriptCache: () => ({ get: (k: string) => cache.get(k) ?? null, put: (k: string, v: string) => cache.set(k, v) }) },
     Utilities: { formatDate: (d: Date) => d.toISOString().slice(0, 13) },
+    console: { error() {} },
     ContentService: { createTextOutput: (t: string) => t },
   };
   const doPost = new Function(...Object.keys(g), `${read('Logic.gs').replace(/if \(typeof module[^\n]*/, '')}\n${read('Code.gs')}\nreturn doPost;`)(...Object.values(g));
@@ -73,7 +75,7 @@ describe('Apps Script: doPost', () => {
     s.post({ ...msg, text: '=1+1' });
     expect(s.sheets['Spätná väzba']).toHaveLength(1);
     expect(s.sheets['Spätná väzba'][0][3]).toBe("'=1+1");
-    expect(s.mails[0][0]).toBe('info@kavovaryvakcii.sk');
+    expect(s.mails[0][0]).toBe('majitel@example.com');
     expect(s.sheets['Hodnotenia']).toBeUndefined();
   });
   it('správa sa uloží, aj keď e-mail zlyhá', () => {
