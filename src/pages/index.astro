@@ -2,7 +2,8 @@
 import Base from '../layouts/Base.astro';
 import Header from '../components/Header.astro';
 import Controls from '../components/Controls.astro';
-import ProductCard from '../components/ProductCard.astro';
+import ProductGrid from '../components/ProductGrid.astro';
+import AdSlot from '../components/AdSlot.astro';
 import Compare from '../components/Compare.astro';
 import SiteLinks from '../components/SiteLinks.astro';
 import { catalog, productUrl } from '../lib/catalog';
@@ -17,15 +18,15 @@ const jsonld = [...websiteLd(), itemListLd(items.map((i) => productUrl(i.product
     title={seoTitle([`Kávovary v akcii – zľavy až ${max} % na kávovary a kávu`, 'Kávovary v akcii – zľavy na kávovary a kávu'])}
     description={`${catalog.products.length} akciových ponúk kávovarov, kávy a príslušenstva zo slovenských e-shopov na jednom mieste, zľavy až ${max} %. Aktualizované niekoľkokrát denne.`}
     jsonld={jsonld}
+    ad={{}}
 >
     <Header isHome>
         <Controls />
     </Header>
     <main class="container">
+        <AdSlot slot="header-strip" ctx={{}} />
         <p class="brand-page-link" id="brandPageLink" hidden><a href="/znacky/"></a></p>
-        <div class="grid" id="productsGrid">
-            {items.map((i, n) => <ProductCard product={i.product} moreVariants={i.moreVariants} shopCount={i.shopCount} priority={n < 4} />)}
-        </div>
+        <ProductGrid items={items} ctx={{}} />
         <div class="empty-state" id="emptyState">Pre zadané kritériá sme nenašli žiadnu akciu. Skúste zmeniť filter alebo hľadaný výraz.</div>
         <SiteLinks />
     </main>

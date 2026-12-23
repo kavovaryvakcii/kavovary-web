@@ -28,3 +28,34 @@ export const PROD_URL = 'https://kavovaryvakcii.sk';
 /** Názov webu v titulkoch a štruktúrovaných dátach. */
 export const SITE_NAME = 'kavovaryvakcii.sk';
 export const CONTACT_EMAIL = 'info@kavovaryvakcii.sk';
+
+/**
+ * Prevádzkovateľ webu – povinné údaje podľa § 4 zákona č. 22/2004 Z. z. (stránka Kontakt a Ochrana osobných údajov).
+ * Prázdne pole = na UAT sa ukáže označený zástupný text a produkčný build skončí chybou.
+ * Čo kam patrí: docs/FAZA-9-NAVOD.md.
+ */
+export const OPERATOR = {
+  /** Obchodné meno firmy, alebo meno a priezvisko (obchodné meno) živnostníka */
+  name: '',
+  /** Sídlo alebo miesto podnikania: ulica a číslo, PSČ, mesto */
+  address: '',
+  /** 8 číslic */
+  ico: '',
+  /** Označenie registra a číslo zápisu, napr. „Okresný úrad Nitra, číslo živnostenského registra 430-12345“ */
+  register: '',
+  /** Telefónne číslo (zákon ho vyžaduje popri e-maile), napr. „+421 900 000 000“ */
+  phone: '',
+  /** Orgán dozoru s adresou: inšpektorát Slovenskej obchodnej inšpekcie podľa sídla */
+  supervisor: '',
+  /** IČ DPH – len ak je prevádzkovateľ platiteľom DPH, inak nechať prázdne */
+  vatId: '',
+};
+
+/**
+ * Cloudflare Web Analytics (návštevnosť bez cookies): verejný kód merania (token), 32 znakov.
+ * Prázdny = meranie vypnuté. Meria sa len ostrý web, nie UAT.
+ */
+export const CF_ANALYTICS_TOKEN = '';
+
+/** Návštevnosť pre stránku Inzercia (z Cloudflare), napr. { visits: 12000, period: 'marec 2027' }. null = nezobrazí sa. */
+export const TRAFFIC: { visits: number; period: string } | null = null;

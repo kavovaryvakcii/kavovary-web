@@ -7,6 +7,7 @@ import { catalog, isIndexable, productSlug, productUrl, shopSlug } from '../../l
 import { CATEGORY_ICONS, type Product } from '../../lib/products';
 import { ended, redirects } from '../../lib/archive';
 import { activityOf, formatAvg, ratingOf, starsText, trackAttrs } from '../../lib/stats';
+import AdSlot from '../../components/AdSlot.astro';
 import Ratings from '../../components/Ratings.astro';
 import { discountBadge, formatDateTime, formatPrice } from '../../lib/format';
 import Compare from '../../components/Compare.astro';
@@ -89,6 +90,7 @@ if (!isEnded) {
     }),
   );
 }
+const ad = { tab: p.category, sub: p.subcategory, brand: p.brandKey };
 const titlePrice = isEnded ? 'akcia skončila' : formatPrice(p.price);
 ---
 <Base
@@ -99,9 +101,11 @@ const titlePrice = isEnded ? 'akcia skončila' : formatPrice(p.price);
     ogImage={image}
     ogType={isEnded ? 'website' : 'product'}
     jsonld={jsonld}
+    ad={ad}
 >
     <Header />
     <main class="container" data-pagefind-body={isEnded ? undefined : ''}>
+        <AdSlot slot="header-strip" ctx={ad} />
         <Breadcrumbs items={crumbs} />
         {props.kind === 'ended' ? (
             <div class="ended-bar" role="status">
@@ -167,6 +171,8 @@ const titlePrice = isEnded ? 'akcia skončila' : formatPrice(p.price);
                 </table>
             </section>
         ) : null}
+
+        <AdSlot slot="product-sidebar" ctx={ad} />
 
         {params.length ? (
             <section class="detail-section">

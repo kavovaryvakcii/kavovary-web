@@ -3,7 +3,7 @@
 Web je statický a nemá vlastný server. Kliknutia na „Do obchodu“ preto ukladá malý program, **Google Apps Script**, do vašej **Google Tabuľky**. Je to zadarmo a stačí naň bežný Google účet.
 
 - **Čo sa ukladá:** čas, ID produktu, obchod, názov produktu, cena, zľava a stránka, z ktorej návštevník klikol.
-- **Čo sa neukladá:** IP adresa, cookies, e-mail ani nič iné o návštevníkovi. Web si v prehliadači návštevníka nič neukladá.
+- **Čo sa neukladá:** IP adresa, cookies, e-mail ani nič iné o návštevníkovi. Pri prechodoch si web v prehliadači návštevníka nič neukladá (čo ukladá porovnávač a hodnotenia, je na stránke Cookies).
 - **Ako sa to prejaví na webe:** pri každej obnove webu (každé 3 hodiny) si web stiahne súhrn. Pri produkte s aspoň 3 prechodmi za 30 dní ukáže „🔥 N× do obchodu“.
 
 Celé nastavenie trvá asi 10 minút. Postupujte krok za krokom.

@@ -29,4 +29,5 @@ const products = catalog.bySub(sub.key).filter((p) => p.brandKey === brand.key);
       { label: brand.name },
     ]}
     products={products}
+    ad={{ tab: tab.key, sub: sub.key, brand: brand.key }}
 />

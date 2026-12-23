@@ -1,0 +1,6 @@
+---
+// E-mail chránený pred zberačmi adries: odkaz poskladá skript (src/scripts/email.ts), bez JavaScriptu ostane „info [zavináč] …“.
+import { CONTACT_EMAIL } from '../../config/site';
+const [user, domain] = CONTACT_EMAIL.split('@');
+---
+<span class="email" data-u={user} data-d={domain}>{user} [zavináč] {domain}</span>

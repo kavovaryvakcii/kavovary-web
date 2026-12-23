@@ -37,6 +37,9 @@ export function initFilters(): void {
   const searchIndex = new Map(cards.map((c) => [c, norm(c.dataset.name ?? '')]));
   const brandNames = new Map(cards.map((c) => [c.dataset.brand ?? OTHER_BRAND_KEY, c.dataset.brandname ?? '']));
 
+  const gridAds = Array.from(grid.querySelectorAll<HTMLElement>('.ad-in-grid'));
+  const adEvery = Number(grid.dataset.adEvery ?? 0);
+
   let activeCategory = 'all';
   let selectedBrands = new Set<string>();
 
@@ -195,13 +198,20 @@ export function initFilters(): void {
     vis.sort((a, b) => {
       if (sort === 'price-asc') return num(a, 'price') - num(b, 'price');
       if (sort === 'price-desc') return num(b, 'price') - num(a, 'price');
-      return num(b, 'discount') - num(a, 'discount');
+      // Sponzorované sú na začiatku len pri predvolenom zoradení.
+      return Number('sponsored' in b.dataset) - Number('sponsored' in a.dataset) || num(b, 'discount') - num(a, 'discount');
     });
     for (const c of cards) c.style.display = 'none';
     for (const c of vis) {
       c.style.display = 'flex';
       grid.appendChild(c);
     }
+    // Reklamy vo výpise: po každom N-tom zobrazenom produkte, nadbytočné sa skryjú.
+    gridAds.forEach((ad, i) => {
+      const after = vis[(i + 1) * adEvery - 1];
+      ad.hidden = !after;
+      after?.after(ad);
+    });
     resultsCount.textContent = `Zobrazených akcií: ${vis.length}`;
     emptyState.style.display = vis.length === 0 ? 'block' : 'none';
   }

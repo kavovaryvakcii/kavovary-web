@@ -26,4 +26,5 @@ const links = catalog
     breadcrumbs={[{ label: tab.name, href: `/${tab.slug}/` }, { label: sub.label }]}
     links={links}
     products={products}
+    ad={{ tab: tab.key, sub: sub.key }}
 />

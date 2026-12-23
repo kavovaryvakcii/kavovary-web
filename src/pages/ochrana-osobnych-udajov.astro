@@ -1,0 +1,54 @@
+---
+import Info from '../layouts/Info.astro';
+import Email from '../components/Email.astro';
+import Operator from '../components/Operator.astro';
+import { CF_ANALYTICS_TOKEN } from '../../config/site';
+---
+<Info page="privacy" description="Aké údaje spracúva kavovaryvakcii.sk, prečo, komu ich poskytuje, ako dlho ich uchováva a aké máte práva.">
+    <p>Web môžete používať bez registrácie. Nižšie je, aké údaje sa pri tom spracúvajú podľa nariadenia (EÚ) 2016/679 (GDPR) a zákona č. 18/2018 Z. z. o ochrane osobných údajov.</p>
+    <h2>Kto údaje spracúva</h2>
+    <Operator />
+    <h2>Aké údaje a prečo</h2>
+    <h3>Zobrazenie webu</h3>
+    <p>Web beží na službe GitHub Pages. GitHub pri návšteve spracuje vašu IP adresu a technické údaje o prehliadači, aby web doručil a ochránil pred zneužitím. My k týmto záznamom nemáme prístup. Právny základ: oprávnený záujem na fungovaní a bezpečnosti webu (čl. 6 ods. 1 písm. f GDPR).</p>
+    <h3>Obrázky produktov</h3>
+    <p>Obrázky sa načítavajú priamo zo serverov obchodov a ich dodávateľov. Tieto servery pri tom vidia vašu IP adresu a technické údaje o prehliadači. Právny základ: oprávnený záujem na zobrazení aktuálnych obrázkov ponúk.</p>
+    <h3>Prechod do obchodu</h3>
+    <p>Pri kliknutí na „Do obchodu“ uložíme čas, produkt, obchod, cenu, zľavu a stránku, z ktorej ste klikli. Vašu IP adresu ani iný údaj, podľa ktorého by sme vás spoznali, neukladáme. Záznam sa odosiela do služby Google Apps Script, takže spoločnosť Google pri prenose vidí vašu IP adresu. Údaje používame na štatistiku a zobrazenie počtu prechodov. Právny základ: oprávnený záujem na meraní záujmu o ponuky.</p>
+    <p>Odkaz vás presmeruje cez affiliate sieť Dognet do obchodu. Tí ďalej spracúvajú údaje podľa vlastných pravidiel.</p>
+    <h3>Hodnotenie produktu</h3>
+    <p>Uložíme čas, počet hviezdičiek, text komentára, produkt a stránku. Do komentára, prosím, nepíšte osobné údaje. Hodnotenia sú uložené v službe Google Tabuľky a schválené komentáre zverejňujeme na webe. Právny základ: oprávnený záujem na zobrazení skúseností návštevníkov.</p>
+    {CF_ANALYTICS_TOKEN ? (
+        <>
+            <h3>Meranie návštevnosti</h3>
+            <p>Na ostrom webe používame Cloudflare Web Analytics. Zaznamená napríklad navštívenú stránku, odkiaľ ste prišli, krajinu, typ prehliadača a rýchlosť načítania. Na meranie nepoužíva cookies ani pamäť prehliadača. Cloudflare pri prenose vidí vašu IP adresu. My vidíme len súhrnné čísla. Právny základ: oprávnený záujem na zlepšovaní webu.</p>
+        </>
+    ) : null}
+    <h3>E-mail</h3>
+    <p>Ak nám napíšete, spracujeme vašu e-mailovú adresu a obsah správy, aby sme vám odpovedali. Právny základ: oprávnený záujem na vybavení správy, prípadne splnenie zákonnej povinnosti, ak si uplatňujete svoje práva.</p>
+    <h2>Komu sa údaje poskytujú</h2>
+    <ul>
+        <li>GitHub (prevádzka webu),</li>
+        <li>Google (záznam prechodov a hodnotení),</li>
+        {CF_ANALYTICS_TOKEN ? <li>Cloudflare (meranie návštevnosti),</li> : null}
+        <li>servery obchodov a ich dodávateľov (obrázky produktov),</li>
+        <li>Dognet a obchod, do ktorého prejdete,</li>
+        <li>poskytovateľ našej e-mailovej schránky (ak nám napíšete).</li>
+    </ul>
+    <p>Údaje nepredávame.</p>
+    <h2>Prenos mimo EÚ</h2>
+    <p>GitHub{CF_ANALYTICS_TOKEN ? ', Google a Cloudflare' : ' a Google'} môžu údaje spracúvať aj v USA. Prenos sa opiera o rámec ochrany údajov medzi EÚ a USA (EU-US Data Privacy Framework) alebo o štandardné zmluvné doložky.</p>
+    <h2>Ako dlho údaje uchovávame</h2>
+    <ul>
+        <li><strong>Hodnotenia:</strong> kým sú užitočné pre návštevníkov webu alebo kým nás nepožiadate o vymazanie.</li>
+        <li><strong>Prechody do obchodov:</strong> neobsahujú údaj, podľa ktorého by sme vás spoznali. Uchovávame ich na štatistiku.</li>
+        <li><strong>E-maily:</strong> po dobu vybavovania a najviac 24 mesiacov po poslednej správe, ak zákon nevyžaduje dlhšie.</li>
+    </ul>
+    <h2>Vaše práva</h2>
+    <p>Máte právo na prístup k svojim údajom, ich opravu, vymazanie a obmedzenie spracúvania. <strong>Proti spracúvaniu na základe oprávneného záujmu môžete kedykoľvek namietať.</strong> Napíšte na <Email />. Odpovieme najneskôr do jedného mesiaca.</p>
+    <p>Pri hodnotení uveďte produkt, približný čas a text, aby sme ho vedeli nájsť. Meno ani e-mail pri ňom neukladáme.</p>
+    <p>Údaje nemusíte poskytnúť: hodnotenie aj e-mail sú dobrovoľné. Nerobíme automatizované rozhodovanie ani profilovanie.</p>
+    <h2>Sťažnosť</h2>
+    <p>Ak si myslíte, že údaje spracúvame nesprávne, môžete podať návrh na Úrad na ochranu osobných údajov Slovenskej republiky, Galvaniho 7/B, 821 04 Bratislava, <a href="https://dataprotection.gov.sk/" rel="noopener">dataprotection.gov.sk</a>.</p>
+    <p>O ukladaní v prehliadači sa dočítate na stránke <a href="/cookies/">Cookies</a>.</p>
+</Info>

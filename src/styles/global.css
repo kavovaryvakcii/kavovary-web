@@ -127,7 +127,35 @@ main { padding: 0.75rem 1rem 1.5rem; }
 
 .empty-state { display: none; text-align: center; padding: 3rem 1rem; color: var(--muted); font-size: 1.1rem; }
 footer { background: #1c1917; color: #a8a29e; text-align: center; padding: 2rem 1.5rem; font-size: 0.85rem; margin-top: 3rem; }
-footer p + p { margin-top: 0.5rem; font-size: 0.75rem; color: #78716c; }
+footer p + p { margin-top: 0.5rem; font-size: 0.75rem; color: #a8a29e; }
+footer a { color: #e7e5e4; }
+.footer-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 1.25rem; margin-bottom: 0.5rem; }
+.footer-links a { display: inline-block; padding: 0.65rem 0; text-decoration: none; }
+.footer-links a:hover { text-decoration: underline; }
+.footer-meta { margin-bottom: 0.75rem; }
+
+/* Informačné a právne stránky */
+.info-page { max-width: 760px; }
+.info-page h2 { font-size: 1.15rem; margin: 1.75rem 0 0.5rem; scroll-margin-top: 1rem; }
+.info-page p, .info-page ul, .info-page table { margin-bottom: 0.75rem; }
+.info-page ul { padding-left: 1.25rem; }
+.info-page li { margin-bottom: 0.35rem; }
+.info-page a { color: var(--accent); }
+.info-page th { vertical-align: top; }
+.info-page .operator td { overflow-wrap: anywhere; }
+.info-page mark { background: #fde68a; color: #1c1917; padding: 0 0.25rem; }
+.info-updated { margin-top: 2rem; font-size: 0.85rem; color: var(--muted); }
+
+/* Reklama (config/ads.ts): vždy so štítkom, vypnutá pozícia sa nevykreslí */
+.ad { display: flex; flex-direction: column; align-items: center; margin: 0 auto 1rem; max-width: 100%; }
+.ad[hidden] { display: none; }
+.ad a, .ad picture { display: block; max-width: 100%; }
+.ad img { display: block; max-width: 100%; height: auto; border-radius: 8px; }
+.ad-label { font-size: 0.72rem; line-height: 1.4; color: #57534e; }
+.ad .ad-label { margin-bottom: 0.2rem; }
+.ad-product-sidebar { margin-top: 1.5rem; }
+.ad-footer { margin-top: 1.5rem; padding: 0 0.75rem; }
+.ad-in-grid { margin: 0; justify-content: center; background: var(--card-bg); border: 1px solid var(--border); border-radius: 14px; padding: 0.5rem; }
 
 /* UAT pruh (len na testovacom prostredí) */
 .uat-bar { background: var(--red); color: #ffffff; text-align: center; font-size: 0.85rem; font-weight: 700; padding: 0.4rem; }
@@ -291,3 +319,7 @@ footer p + p { margin-top: 0.5rem; font-size: 0.75rem; color: #78716c; }
   .card-body { padding: 0.55rem 1rem 0.7rem; }
   .card .price-new { font-size: 1.2rem; }
 }
+.info-page h3 { font-size: 1rem; margin: 1rem 0 0.25rem; }
+.ad-preview { margin-bottom: 1rem; }
+.ad-preview div { max-width: 100%; display: flex; align-items: center; justify-content: center; background: #efe2cf; color: #5a2d0c; border: 1px dashed #b08968; border-radius: 8px; }
+.ad-preview figcaption { font-size: 0.85rem; color: var(--muted); }

@@ -13,9 +13,11 @@ interface Props {
   shopCount?: number;
   /** Prvé karty na stránke: obrázok sa načíta hneď a prednostne (rýchlejšie zobrazenie) */
   priority?: boolean;
+  /** Platené umiestnenie na začiatku výpisu (config/ads.ts) */
+  sponsored?: boolean;
 }
 
-const { product: p, moreVariants = 0, shopCount = 1, priority = false } = Astro.props;
+const { product: p, moreVariants = 0, shopCount = 1, priority = false, sponsored = false } = Astro.props;
 const searchText = `${p.name} ${p.brandName}`.toLowerCase();
 const image = p.images[0];
 const href = productUrl(p);
@@ -34,6 +36,7 @@ const saved = p.discount > 0 ? savedText(p) : null;
     data-brandname={p.brandName}
     data-price={p.price}
     data-discount={p.discount}
+    data-sponsored={sponsored ? '' : undefined}
 >
     <div class="card-img-wrap">
         {p.discount > 0 ? (
@@ -49,6 +52,7 @@ const saved = p.discount > 0 ? savedText(p) : null;
         </a>
     </div>
     <div class="card-body">
+        {sponsored ? <span class="ad-label">Sponzorované</span> : null}
         <div class="shop-name">{p.shop} • {p.subcategoryName}</div>
         <h2 class="product-title"><a href={href}>{p.name}</a></h2>
         {rating || moreVariants > 0 || shopCount > 1 || activity ? (

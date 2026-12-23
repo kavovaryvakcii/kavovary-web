@@ -1,0 +1,17 @@
+---
+import Info from '../layouts/Info.astro';
+import Email from '../components/Email.astro';
+import Operator from '../components/Operator.astro';
+import { operatorField } from '../lib/operator';
+
+const supervisor = operatorField('supervisor');
+---
+<Info page="contact" description="Prevádzkovateľ webu kavovaryvakcii.sk, kontaktné údaje a orgán dozoru.">
+    <p>Napíšte nám, ak ste našli chybu v cene alebo zaradení produktu, zastupujete obchod alebo máte otázku k webu: <Email />.</p>
+    <h2>Prevádzkovateľ webu</h2>
+    <Operator />
+    <h2>Objednávky a reklamácie</h2>
+    <p>Na tomto webe sa nedá nakupovať. Objednávku, dodanie, vrátenie tovaru aj reklamáciu rieši obchod, v ktorom ste nakúpili. K vašej objednávke nemáme prístup.</p>
+    <h2>Orgán dozoru</h2>
+    <p>{supervisor.missing ? <mark>{supervisor.text}</mark> : supervisor.text}</p>
+</Info>

@@ -21,5 +21,6 @@ const products = catalog.products.filter((p) => p.brandKey === brand.key);
     heading={`${brand.name} v akcii`}
     breadcrumbs={[{ label: 'Značky', href: '/znacky/' }, { label: brand.name }]}
     products={products}
+    ad={{ brand: brand.key }}
     showTabs
 />
