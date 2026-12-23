@@ -1,0 +1,48 @@
+# Nové obchody (fáza 9B) – návod pre majiteľa
+
+Cieľ: pred spustením ostrého webu pridať aspoň 3 veľké obchody. Všetko je **zadarmo** – platí sa len z provízií, ktoré obchod vypláca nám.
+
+> Podmienky sietí sa menia. Ak niečo v návode nesedí s tým, čo vidíte na obrazovke, pošlite mi snímku.
+
+## Kde hľadať obchody
+
+| Kde | Čo urobiť | Obchody, ktoré tam môžu byť (overiť) |
+|---|---|---|
+| **Dognet** (už máme účet) | Prihlásiť sa → **Kampane** → filtrovať krajinu **Slovensko** → hľadať elektro, kávu, domácnosť. Pri každej vhodnej kampani kliknúť **Prihlásiť sa do kampane**. | Planeo Elektro, ďalšie elektro a pražiarne |
+| **Alza** | Na stránke Alza vyhľadať „Alza affiliate“ a prečítať podmienky pre Slovensko. Ak program beží cez sieť CJ, prihlásiť sa cez CJ. | Alza.sk |
+| **CJ (Commission Junction)** | Registrácia ako *Publisher* na cj.com (zadarmo). Potom **Advertisers** → hľadať obchody. | Alza, Mall, ďalšie |
+| **eHUB** | Registrácia ako *Partner* na ehub.cz (zadarmo). Potom zoznam kampaní. | kávové e-shopy, pražiarne (aj české) |
+| **Admitad** | Registrácia ako *Publisher* (zadarmo). | rôzne obchody v regióne |
+| **Priamo obchod** | Ak obchod nie je v žiadnej sieti, napísať mu e-mail (vzor nižšie). | Nay.sk, Mall.sk, Datart.sk, Okay.sk, Electro World, slovenské pražiarne |
+
+## Čo vyplniť pri registrácii
+
+- **Web:** `https://kavovaryvakcii.sk`
+- **Popis webu:** „Porovnávač akciových ponúk kávovarov, kávy a príslušenstva zo slovenských e-shopov. Ponuky preberáme z produktových feedov, aktualizujeme ich niekoľkokrát denne a odkazujeme priamo na produkt v obchode.“
+- **Spôsob propagácie:** *porovnávač cien / obsahový web*, **bez** PPC reklamy na značku obchodu, bez e-mailingu, bez kupónov.
+- **Kategórie:** elektro (kávovary), potraviny (káva), domácnosť (príslušenstvo).
+
+## Vzor e-mailu pre obchod (z info@kavovaryvakcii.sk)
+
+> Predmet: Spolupráca – porovnávač akcií kávovarov a kávy kavovaryvakcii.sk
+>
+> Dobrý deň,
+>
+> prevádzkujeme web kavovaryvakcii.sk, porovnávač akciových ponúk kávovarov, kávy a príslušenstva zo slovenských e-shopov. Radi by sme zaradili aj Váš obchod.
+>
+> Potrebovali by sme: (1) produktový XML feed (Heureka alebo Google formát) a (2) informáciu, cez akú affiliate sieť alebo program odmeňujete partnerov.
+>
+> Ponuky zobrazujeme s cenou, pôvodnou cenou a priamym odkazom na produkt u Vás. Nepoužívame PPC reklamu na Vašu značku ani e-mailing.
+>
+> Ďakujeme a prajeme pekný deň,
+> kavovaryvakcii.sk
+
+## Čo mi poslať, keď obchod schváli spoluprácu
+
+1. **Názov obchodu a sieť** (Dognet, CJ, eHUB, Alza, priamo).
+2. **Adresu feedu:**
+   - ak obsahuje **token alebo heslo**, **nedávajte ju do chatu**, ale uložte ju do GitHub Secrets (rovnako ako pri doterajších feedoch, `docs/UAT-NAVOD.md`) a napíšte mi len názov secretu;
+   - verejnú adresu môžete poslať rovno.
+3. **Ukážku affiliate odkazu na jeden produkt** (zo stránky siete, „vytvoriť odkaz“) – podľa nej nastavím, ako sa budú odkazy tvoriť.
+
+Každý nový obchod pridám v samostatnom PR (zlúčenie ako doteraz), aby sa dal v prípade problémov ľahko vrátiť.
