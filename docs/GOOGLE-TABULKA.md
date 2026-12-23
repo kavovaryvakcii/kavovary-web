@@ -103,6 +103,8 @@ Podozrivé riadky (napr. zjavný spam) môžete pokojne zmazať. Pri ďalšej ob
 
 ## Hodnotenia návštevníkov (hárok „Hodnotenia“)
 
+**Kedy sa hodnotenie ukáže na webe:** web sa obnovuje každé 3 hodiny. Hviezdičky sa zobrazia pri najbližšej obnove po odoslaní, text až keď ho zaškrtnete v stĺpci „Schválené“ a prebehne ďalšia obnova.
+
 Na detaile každého produktu je formulár: 1 až 5 hviezdičiek a nepovinný komentár do 500 znakov. Každé odoslanie je jeden riadok v hárku **Hodnotenia**.
 
 - **Hviezdičky** sa na webe započítajú hneď pri najbližšej obnove (do 3 hodín).
