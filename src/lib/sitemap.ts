@@ -4,6 +4,7 @@ import { catalog, productUrl, MIN_SUB_BRAND } from './catalog';
 import { changedAtOf } from './archive';
 import { detailIndexable } from './indexing';
 import { listingIndexable, absoluteUrl } from './seo';
+import { publicInfoPages } from './info-pages';
 import { updatedAt, type Product } from './products';
 
 export interface SitemapEntry {
@@ -48,6 +49,7 @@ export function sitemapEntries(): SitemapEntry[] {
     if (listingIndexable(list.length)) add(`/obchody/${s.slug}/`, list);
   }
   for (const p of catalog.products) if (detailIndexable(p)) add(productUrl(p), [p]);
+  for (const i of publicInfoPages) out.push({ url: absoluteUrl(i.path), lastmod: new Date(i.updated) });
   return out;
 }
 

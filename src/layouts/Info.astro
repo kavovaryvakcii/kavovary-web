@@ -1,0 +1,29 @@
+---
+// Spoločný vzhľad informačných a právnych stránok.
+import Base from './Base.astro';
+import Header from '../components/Header.astro';
+import Breadcrumbs from '../components/Breadcrumbs.astro';
+import { INFO_PAGES } from '../lib/info-pages';
+import { seoTitle } from '../lib/seo';
+import { breadcrumbLd } from '../lib/jsonld';
+
+interface Props {
+  page: keyof typeof INFO_PAGES;
+  description: string;
+  heading?: string;
+}
+const { page, description, heading } = Astro.props;
+const info = INFO_PAGES[page];
+const updated = info.updated.split('-').reverse().map(Number).join('. ');
+---
+<Base title={seoTitle([info.label])} description={description} index={info.public} jsonld={[breadcrumbLd([{ label: info.label }], info.path)]}>
+    <Header />
+    <main class="container">
+        <Breadcrumbs items={[{ label: info.label }]} />
+        <article class="info-page">
+            <h1 class="page-title">{heading ?? info.label}</h1>
+            <slot />
+            <p class="info-updated">Naposledy upravené: {updated}</p>
+        </article>
+    </main>
+</Base>

@@ -1,0 +1,24 @@
+---
+import Info from '../layouts/Info.astro';
+import Email from '../components/Email.astro';
+import { catalog } from '../lib/catalog';
+
+const shops = catalog.shops();
+---
+<Info page="about" description="Čo robí kavovaryvakcii.sk, odkiaľ berie akcie na kávovary a kávu a s ktorými obchodmi spolupracuje.">
+    <p>Na jednom mieste zbierame zľavnené kávovary, kávu a príslušenstvo z e-shopov. Vyberiete si, porovnáte a nákup dokončíte priamo v obchode.</p>
+    <h2>Ako vyberáme akcie</h2>
+    <ul>
+        <li>Obchody nám poskytujú zoznam svojich produktov s cenami. Z neho automaticky vyberieme zľavnené produkty.</li>
+        <li>Do kategórií ich zaraďujeme podľa kategórie, ktorú uvádza obchod.</li>
+        <li>Údaje aktualizujeme niekoľkokrát denne. Čas poslednej aktualizácie je v hlavičke aj v pätičke.</li>
+    </ul>
+    <h2>Obchody, ktorých akcie zobrazujeme</h2>
+    <ul>
+        {shops.map((s) => <li><a href={`/obchody/${s.slug}/`}>{s.name}</a></li>)}
+    </ul>
+    <h2>Z čoho web žije</h2>
+    <p>Z provízií za nákupy cez naše odkazy. Vaša cena sa tým nezvýši. Podrobnosti sú na stránke <a href="/affiliate-odkazy/">Affiliate odkazy</a>.</p>
+    <h2>Chcete pridať svoj obchod?</h2>
+    <p>Napíšte nám na <Email />.</p>
+</Info>

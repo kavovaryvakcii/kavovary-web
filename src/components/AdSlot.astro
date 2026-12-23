@@ -1,0 +1,26 @@
+---
+// Reklamná pozícia. Bez aktívnej kampane sa nevykreslí nič. Rozmer obrázka je daný vopred, stránka neposkočí.
+import { AD_SLOTS, type Campaign, type SlotId } from '../../config/ads';
+import { adsFor, campaignUrl, type AdContext } from '../lib/ads';
+
+interface Props {
+  slot: SlotId;
+  ctx?: AdContext;
+  /** Konkrétna kampaň (reklama vo výpise); inak prvá aktívna */
+  campaign?: Campaign;
+}
+const { slot, ctx = {}, campaign } = Astro.props;
+const c = campaign ?? adsFor(slot, ctx)[0];
+const { wide, narrow } = AD_SLOTS[slot];
+---
+{c ? (
+    <aside class={`ad ad-${slot}`} aria-label="Reklama" data-ad={c.id} data-pagefind-ignore="all">
+        <span class="ad-label">Reklama · {c.advertiser}</span>
+        <a href={campaignUrl(c)} target="_blank" rel="sponsored noopener">
+            <picture>
+                {c.imageNarrow ? <source media="(max-width: 760px)" srcset={c.imageNarrow} width={narrow[0]} height={narrow[1]}> : null}
+                <img src={c.image} alt={c.alt} width={wide[0]} height={wide[1]} loading={slot === 'header-strip' ? 'eager' : 'lazy'} decoding="async">
+            </picture>
+        </a>
+    </aside>
+) : null}

@@ -4,13 +4,15 @@ import Base from './Base.astro';
 import Header from '../components/Header.astro';
 import Breadcrumbs from '../components/Breadcrumbs.astro';
 import Controls from '../components/Controls.astro';
-import ProductCard from '../components/ProductCard.astro';
+import ProductGrid from '../components/ProductGrid.astro';
+import AdSlot from '../components/AdSlot.astro';
 import Compare from '../components/Compare.astro';
 import SiteLinks from '../components/SiteLinks.astro';
 import { catalog } from '../lib/catalog';
 import CategoryText from '../components/CategoryText.astro';
 import type { Product } from '../lib/products';
 import { productUrl } from '../lib/catalog';
+import type { AdContext } from '../lib/ads';
 import { listingIndexable } from '../lib/seo';
 import { breadcrumbLd, itemListLd } from '../lib/jsonld';
 
@@ -27,27 +29,29 @@ interface Props {
   showTabs?: boolean;
   /** Úvodný text kategórie (config/category-texts.ts), zbalený na 2 riadky */
   text?: string;
+  /** Kategória a značka stránky pre cielenie reklamy */
+  ad?: AdContext;
 }
 
-const { title, description, heading, intro, breadcrumbs, links = [], products, showTabs = false, text } = Astro.props;
+const { title, description, heading, intro, breadcrumbs, links = [], products, showTabs = false, text, ad = {} } = Astro.props;
 const items = catalog.listing(products);
 // Indexuje sa od 3 produktov – to isté pravidlo používa sitemap (src/lib/sitemap.ts)
 const index = listingIndexable(products.length);
 const jsonld = [breadcrumbLd(breadcrumbs, Astro.url.pathname), itemListLd(items.map((i) => productUrl(i.product)))];
 ---
-<Base title={title} description={description} index={index} jsonld={jsonld}>
+<Base title={title} description={description} index={index} jsonld={jsonld} ad={ad}>
     <Header>
         <Controls products={products} showTabs={showTabs} links={links} />
     </Header>
     <main class="container">
+        <AdSlot slot="header-strip" ctx={ad} />
         <Breadcrumbs items={breadcrumbs} />
         <h1 class="page-title">{heading}</h1>
         {intro ? <p class="page-intro">{intro}</p> : null}
         {text ? <CategoryText text={text} /> : null}
+        <AdSlot slot="category-top" ctx={ad} />
         <p class="brand-page-link" id="brandPageLink" hidden><a href="/znacky/"></a></p>
-        <div class="grid" id="productsGrid">
-            {items.map((i, n) => <ProductCard product={i.product} moreVariants={i.moreVariants} shopCount={i.shopCount} priority={n < 4} />)}
-        </div>
+        <ProductGrid items={items} ctx={ad} />
         <div class="empty-state" id="emptyState">Pre zadané kritériá sme nenašli žiadnu akciu. Skúste zmeniť filter alebo hľadaný výraz.</div>
         <SiteLinks />
     </main>

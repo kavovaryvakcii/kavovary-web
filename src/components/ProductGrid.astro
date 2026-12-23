@@ -1,0 +1,31 @@
+---
+// Mriežka produktov výpisu: sponzorované na začiatku, reklama po každom 12. produkte (ak sú zapnuté).
+import ProductCard from './ProductCard.astro';
+import AdSlot from './AdSlot.astro';
+import { catalog, type ListingItem } from '../lib/catalog';
+import { adsFor, withSponsored, type AdContext } from '../lib/ads';
+import { IN_GRID_EVERY, IN_GRID_MAX } from '../../config/ads';
+
+interface Props {
+  items: ListingItem[];
+  ctx?: AdContext;
+}
+const { items, ctx = {} } = Astro.props;
+const list = withSponsored(items, catalog.products);
+const ads = adsFor('in-grid', ctx);
+const adAfter = (n: number) => {
+  const k = (n + 1) / IN_GRID_EVERY;
+  return ads.length && Number.isInteger(k) && k <= IN_GRID_MAX ? ads[(k - 1) % ads.length] : null;
+};
+---
+<div class="grid" id="productsGrid" data-ad-every={ads.length ? IN_GRID_EVERY : undefined}>
+    {list.map((i, n) => {
+        const ad = adAfter(n);
+        return (
+            <>
+                <ProductCard product={i.product} moreVariants={i.moreVariants} shopCount={i.shopCount} priority={n < 4} sponsored={i.sponsored} />
+                {ad ? <AdSlot slot="in-grid" campaign={ad} /> : null}
+            </>
+        );
+    })}
+</div>

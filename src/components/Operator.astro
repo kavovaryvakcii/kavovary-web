@@ -1,0 +1,22 @@
+---
+// Identifikácia prevádzkovateľa (Kontakt, Ochrana osobných údajov). Chýbajúce údaje sú na UAT zvýraznené.
+import Email from './Email.astro';
+import { OPERATOR } from '../../config/site';
+import { assertOperator, operatorField } from '../lib/operator';
+
+assertOperator();
+const rows = [
+  ['Prevádzkovateľ', operatorField('name')],
+  ['Sídlo / miesto podnikania', operatorField('address')],
+  ['IČO', operatorField('ico')],
+  ['Zápis v registri', operatorField('register')],
+  ['Telefón', operatorField('phone')],
+] as const;
+---
+<table class="params-table operator">
+    <tbody>
+        {rows.map(([label, f]) => <tr><th scope="row">{label}</th><td>{f.missing ? <mark>{f.text}</mark> : f.text}</td></tr>)}
+        {OPERATOR.vatId ? <tr><th scope="row">IČ DPH</th><td>{OPERATOR.vatId}</td></tr> : null}
+        <tr><th scope="row">E-mail</th><td><Email /></td></tr>
+    </tbody>
+</table>

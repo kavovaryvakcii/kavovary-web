@@ -1,0 +1,37 @@
+---
+import Info from '../layouts/Info.astro';
+import Email from '../components/Email.astro';
+import { AD_SLOTS, type SlotInfo } from '../../config/ads';
+import { TRAFFIC } from '../../config/site';
+
+const slots: SlotInfo[] = Object.values(AD_SLOTS);
+const size = ([w, h]: [number, number]) => `${w} × ${h}`;
+---
+<Info page="ads" description="Reklamné pozície na webe kavovaryvakcii.sk: rozmery, umiestnenie a kontakt pre inzerentov.">
+    <p>Oslovte ľudí, ktorí si práve vyberajú kávovar, kávu alebo príslušenstvo.</p>
+    {TRAFFIC ? <p><strong>Návštevnosť:</strong> {TRAFFIC.visits.toLocaleString('sk-SK')} návštev ({TRAFFIC.period}).</p> : null}
+    <h2>Reklamné pozície</h2>
+    <table class="params-table">
+        <thead><tr><th>Pozícia</th><th>Umiestnenie</th><th>Počítač (px)</th><th>Mobil (px)</th></tr></thead>
+        <tbody>
+            {slots.map((s) => <tr><td>{s.name}</td><td>{s.place}</td><td>{size(s.wide)}</td><td>{size(s.narrow)}</td></tr>)}
+        </tbody>
+    </table>
+    <h2>Ukážky rozmerov</h2>
+    {slots.map((s) => (
+        <figure class="ad-preview">
+            <div style={`width:${s.wide[0]}px;aspect-ratio:${s.wide[0]}/${s.wide[1]}`}>{size(s.wide)}</div>
+            <figcaption>{s.name}</figcaption>
+        </figure>
+    ))}
+    <h2>Sponzorované produkty</h2>
+    <p>Vybrané produkty alebo celá značka sa zobrazia na začiatku výpisu so štítkom „Sponzorované“.</p>
+    <h2>Pravidlá</h2>
+    <ul>
+        <li>Každá reklama je označená slovom „Reklama“ a menom inzerenta.</li>
+        <li>Reklamu môžete zacieliť na kategóriu alebo značku.</li>
+        <li>Reklama je obrázok s odkazom, bez sledovacích skriptov. Kliky uvidíte vo svojej analytike cez parametre UTM.</li>
+    </ul>
+    <h2>Kontakt</h2>
+    <p>Napíšte nám na <Email />.</p>
+</Info>

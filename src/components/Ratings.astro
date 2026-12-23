@@ -35,7 +35,7 @@ const formatDate = (d: string) => (d ? d.split('-').reverse().join('.') : '');
         </ul>
     ) : null}
 
-    <p class="rating-note">Hodnotenia pochádzajú od návštevníkov webu a nie sú overené nákupom. Texty zverejňujeme po kontrole.</p>
+    <p class="rating-note">Hodnotenia pochádzajú od návštevníkov webu a nie sú overené nákupom. Texty zverejňujeme po kontrole. <a href="/podmienky-pouzivania/#hodnotenia">Ako hodnotenia vznikajú</a></p>
 
     {showForm ? (
         <form class="rating-form" data-endpoint={STATS_URL} data-pid={p.id} data-key={ratingKey(p)} data-pname={p.name} novalidate>

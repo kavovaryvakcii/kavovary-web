@@ -352,6 +352,26 @@ check(errors.length === 0, `podstránky bez chýb JavaScriptu ${errors.join('; '
   await pg.close();
 }
 
+// ---- Právne stránky, pätička, vypnutá inzercia (fáza 9) ----
+{
+  await page.goto(url, { waitUntil: 'domcontentloaded' });
+  const links = await page.locator('.footer-links a').evaluateAll((els) => els.map((e) => e.getAttribute('href')));
+  check(links.length === 6 && !links.includes('/inzercia/'), `pätička: ${links.join(' ')}`);
+  check((await page.locator('footer .email a').getAttribute('href')) === 'mailto:info@kavovaryvakcii.sk', 'e-mail v pätičke je klikateľný');
+  check(!(await (await fetch(base + '/kontakt/')).text()).includes('info@kavovaryvakcii.sk'), 'v HTML stránky Kontakt nie je adresa čitateľná pre zberače');
+  check((await page.locator('.ad, [data-sponsored]').count()) === 0, 'vypnutá reklama sa nevykreslí');
+  for (const path of [...links, '/inzercia/']) {
+    check((await goto(path)) === 200 && (await page.locator('.info-page h1').count()) === 1, `${path} vráti 200`);
+    await page.setViewportSize({ width: 390, height: 844 });
+    check(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${path} sa na mobile neposúva do strany`);
+    if (shotsDir) await page.screenshot({ path: `${shotsDir}/info${path.replaceAll('/', '-')}mobil.png`, fullPage: true });
+    await page.setViewportSize({ width: 1366, height: 768 });
+    if (shotsDir) await page.screenshot({ path: `${shotsDir}/info${path.replaceAll('/', '-')}pc.png`, fullPage: true });
+  }
+  await goto('/podmienky-pouzivania/');
+  check((await page.locator('#hodnotenia').count()) === 1, 'podmienky majú časť o hodnoteniach');
+}
+
 // ---- Odznak: zľava a úspora v dvoch bublinách ----
 {
   const withSave = page.locator('.card:has(.badge-saved)').first();

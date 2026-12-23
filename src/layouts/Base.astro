@@ -1,7 +1,13 @@
 ---
 import '../styles/global.css';
 import { isUat } from '../lib/env';
-import { STATS_URL } from '../../config/site';
+import { CF_ANALYTICS_TOKEN, STATS_URL } from '../../config/site';
+import AdSlot from '../components/AdSlot.astro';
+import Email from '../components/Email.astro';
+import type { AdContext } from '../lib/ads';
+import { formatDateTime } from '../lib/format';
+import { publicInfoPages } from '../lib/info-pages';
+import { updatedAt } from '../lib/products';
 import Seo from '../components/Seo.astro';
 import { seoDescription } from '../lib/seo';
 
@@ -15,9 +21,11 @@ interface Props {
   ogImage?: string;
   ogType?: 'website' | 'product';
   jsonld?: Record<string, unknown>[];
+  /** Stránka s reklamou nad pätičkou (výpisy a detaily); bez hodnoty sa reklama neukáže */
+  ad?: AdContext;
 }
 
-const { title, description, index = true, canonicalPath, ogImage, ogType, jsonld } = Astro.props;
+const { title, description, index = true, canonicalPath, ogImage, ogType, jsonld, ad } = Astro.props;
 const year = new Date().getFullYear();
 ---
 <!DOCTYPE html>
@@ -30,8 +38,13 @@ const year = new Date().getFullYear();
 <body data-stats-url={STATS_URL || undefined}>
     {isUat ? <div class="uat-bar">UAT – testovacia verzia, nie je určená pre verejnosť</div> : null}
     <slot />
+    {ad ? <AdSlot slot="footer" ctx={ad} /> : null}
     <footer>
         <div class="container">
+            <nav class="footer-links" aria-label="Informácie o webe">
+                {publicInfoPages.map((p) => <a href={p.path}>{p.label}</a>)}
+            </nav>
+            <p class="footer-meta"><Email /> · Ceny aktualizované: {formatDateTime(updatedAt)}</p>
             <p>© {year} kavovaryvakcii.sk – Automatický porovnávač akciových ponúk kávy a kávovarov.</p>
             <p>Upozornenie: Stránka obsahuje partnerské (affiliate) odkazy. Pri nákupe cez tieto odkazy môžeme získať províziu bez navýšenia ceny pre vás.</p>
         </div>
@@ -39,6 +52,9 @@ const year = new Date().getFullYear();
     <script>
         import { initTracking } from '../scripts/track';
         initTracking();
+        import { initEmails } from '../scripts/email';
+        initEmails();
     </script>
+    {CF_ANALYTICS_TOKEN && !isUat ? <script is:inline defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon={JSON.stringify({ token: CF_ANALYTICS_TOKEN })}></script> : null}
 </body>
 </html>

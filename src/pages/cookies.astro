@@ -1,0 +1,22 @@
+---
+import Info from '../layouts/Info.astro';
+import { CF_ANALYTICS_TOKEN } from '../../config/site';
+---
+<Info page="cookies" description="Web kavovaryvakcii.sk nenastavuje cookies. Čo si prehliadač ukladá pri porovnávači a hodnotení a ako to vymazať.">
+    <p><strong>Náš web nenastavuje žiadne cookies.</strong> Preto tu nenájdete lištu so súhlasom.</p>
+    <h2>Čo sa ukladá vo vašom prehliadači</h2>
+    <p>Dve funkcie si ukladajú údaj do pamäte prehliadača, a to až keď ich použijete. Tieto údaje sa z pamäte prehliadača nikam neposielajú.</p>
+    <ul>
+        <li><strong>Porovnávač produktov</strong> (sessionStorage): produkty, ktoré ste vybrali na porovnanie. Vymažú sa po zatvorení karty prehliadača.</li>
+        <li><strong>Hodnotenie produktu</strong> (localStorage): ktorý produkt ste hodnotili a počet hviezdičiek, aby sa hodnotenie neodoslalo dvakrát. Ostane uložené, kým údaje webu v prehliadači nevymažete.</li>
+    </ul>
+    <p>Ukladanie slúži len na funkciu, ktorú ste sami použili. Na takéto ukladanie sa podľa § 109 ods. 8 zákona č. 452/2021 Z. z. o elektronických komunikáciách súhlas nevyžaduje.</p>
+    {CF_ANALYTICS_TOKEN ? <p>Návštevnosť meriame službou Cloudflare Web Analytics, ktorá na meranie nepoužíva cookies ani pamäť prehliadača. Viac je v <a href="/ochrana-osobnych-udajov/">ochrane osobných údajov</a>.</p> : null}
+    <h2>Cookies iných webov</h2>
+    <ul>
+        <li><strong>Po kliknutí na „Do obchodu“</strong> prejdete cez affiliate sieť Dognet do obchodu. Sieť aj obchod môžu nastaviť vlastné cookies, napríklad aby sa nákup priradil k nášmu odkazu. Platia pre ne ich pravidlá.</li>
+        <li><strong>Obrázky produktov</strong> sa načítavajú priamo zo serverov obchodov a ich dodávateľov. Na to, či tieto servery pri obrázku nastavia cookies, nemáme vplyv.</li>
+    </ul>
+    <h2>Ako údaje vymazať</h2>
+    <p>V nastaveniach prehliadača nájdite časť o súkromí a vymažte údaje webov pre kavovaryvakcii.sk. V rovnakom mieste sa dajú zakázať cookies iných webov.</p>
+</Info>
