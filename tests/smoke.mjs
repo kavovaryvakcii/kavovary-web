@@ -356,7 +356,7 @@ check(errors.length === 0, `podstránky bez chýb JavaScriptu ${errors.join('; '
 {
   await page.goto(url, { waitUntil: 'domcontentloaded' });
   const links = await page.locator('.footer-links a').evaluateAll((els) => els.map((e) => e.getAttribute('href')));
-  check(links.length === 6 && !links.includes('/inzercia/'), `pätička: ${links.join(' ')}`);
+  check(links.length === 7 && links.at(-1) === '/spatna-vazba/' && !links.includes('/inzercia/'), `pätička: ${links.join(' ')}`);
   check((await page.locator('footer .email a').getAttribute('href')) === 'mailto:info@kavovaryvakcii.sk', 'e-mail v pätičke je klikateľný');
   check(!(await (await fetch(base + '/kontakt/')).text()).includes('info@kavovaryvakcii.sk'), 'v HTML stránky Kontakt nie je adresa čitateľná pre zberače');
   check((await page.locator('.ad, [data-sponsored]').count()) === 0, 'vypnutá reklama sa nevykreslí');
@@ -370,6 +370,41 @@ check(errors.length === 0, `podstránky bez chýb JavaScriptu ${errors.join('; '
   }
   await goto('/podmienky-pouzivania/');
   check((await page.locator('#hodnotenia').count()) === 1, 'podmienky majú časť o hodnoteniach');
+}
+
+// ---- Spätná väzba (fáza 9): okno z pätičky, odoslanie, samostatná stránka ----
+if (statsUrl) {
+  for (const [name, viewport] of [['pc', { width: 1366, height: 768 }], ['mobil', { width: 390, height: 844 }]]) {
+    const pg = await browser.newPage({ viewport });
+    const sent = [];
+    await pg.route(statsUrl + '*', (r) => {
+      sent.push(JSON.parse(r.request().postData() ?? '{}'));
+      return r.fulfill({ status: 200, body: 'ok' });
+    });
+    await pg.goto(base + '/kontakt/', { waitUntil: 'domcontentloaded' });
+    check(!(await pg.locator('#feedbackDialog').isVisible()), `${name}: okno spätnej väzby nevyskočí samo`);
+    await pg.click('[data-feedback-open]');
+    check(await pg.locator('#feedbackDialog').isVisible(), `${name}: „Ohodnoťte stránku“ otvorí okno`);
+    if (shotsDir) await pg.screenshot({ path: `${shotsDir}/spatna-vazba-${name}.png` });
+    await pg.click('.feedback-form button[type=submit]');
+    check((await pg.locator('.feedback-form .feedback-status').textContent()).includes('Vyberte'), `${name}: bez hviezdičiek sa neodošle`);
+    await pg.locator('#fb-star-5').focus();
+    await pg.keyboard.press('ArrowRight'); // hviezdičky ovládané klávesnicou: 5 → 4
+    await pg.fill('#fb-email', 'zle');
+    await pg.click('.feedback-form button[type=submit]');
+    check((await pg.locator('.feedback-form .feedback-status').textContent()).includes('e-mail') && sent.length === 0, `${name}: zlý e-mail sa neodošle`);
+    await pg.fill('#fb-email', 'test@example.com');
+    await pg.fill('#fb-text', 'Skúška');
+    await pg.click('.feedback-form button[type=submit]');
+    await pg.locator('.feedback-done').waitFor({ state: 'visible', timeout: 6000 });
+    const f = sent[0];
+    check(sent.length === 1 && f.type === 'feedback' && f.stars === 4 && f.text === 'Skúška' && f.email === 'test@example.com' && f.website === '' && f.ms >= 3000 && f.width === viewport.width && f.page.endsWith('/kontakt/'), `${name}: odoslané správne údaje`);
+    await pg.keyboard.press('Escape');
+    check(!(await pg.locator('#feedbackDialog').isVisible()), `${name}: Esc okno zavrie`);
+    await pg.goto(base + '/spatna-vazba/', { waitUntil: 'domcontentloaded' });
+    check((await pg.locator('.feedback-form').count()) === 1 && (await pg.locator('.feedback-form').isVisible()), `${name}: /spatna-vazba/ má formulár`);
+    await pg.close();
+  }
 }
 
 // ---- Odznak: zľava a úspora v dvoch bublinách ----

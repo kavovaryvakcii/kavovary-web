@@ -1,0 +1,11 @@
+---
+import Info from '../layouts/Info.astro';
+import Email from '../components/Email.astro';
+import Feedback from '../components/Feedback.astro';
+import { STATS_URL } from '../../config/site';
+---
+<Info page="feedback" description="Ohodnoťte web kavovaryvakcii.sk a napíšte nám, čo máme zlepšiť." heading="Ako sa vám páči táto stránka?">
+    {STATS_URL ? <Feedback /> : null}
+    <noscript><p>Formulár potrebuje zapnutý JavaScript.</p></noscript>
+    <p>Môžete nám aj napísať na <Email />.</p>
+</Info>

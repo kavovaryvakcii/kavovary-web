@@ -158,4 +158,75 @@ function num(v) {
   return isFinite(n) ? n : null;
 }
 
-if (typeof module !== 'undefined') module.exports = { clickRow: clickRow, countById: countById, overview: overview, ratingRow: ratingRow, ratingsSummary: ratingsSummary, pendingReviews: pendingReviews };
+// ---- Spätná väzba k webu ----
+
+/** Rýchlejšie vyplnený formulár posiela robot. */
+var MIN_FILL_MS = 3000;
+
+/**
+ * Overí spätnú väzbu poslanú z webu; vráti riadok do hárka „Spätná väzba“ alebo null.
+ * [čas, prostredie, hviezdičky, text, e-mail, stránka, zariadenie]
+ */
+function feedbackRow(data, now) {
+  if (!data || data.type !== 'feedback') return null;
+  if (data.website) return null; // pole proti robotom
+  if (!(Number(data.ms) >= MIN_FILL_MS)) return null;
+  var stars = Number(data.stars);
+  if (!(stars >= 1 && stars <= 5 && Math.round(stars) === stars)) return null;
+  var text = String(data.text == null ? '' : data.text).replace(/[\u0000-\u0008\u000b-\u001f]/g, ' ').trim();
+  if (text.length > MAX_TEXT) return null;
+  var email = String(data.email || '').trim();
+  if (email.length > 100 || !/^[^\s@<>,;"]+@[^\s@<>,;"]+\.[^\s@<>,;"]+$/.test(email)) email = '';
+  var page = cut(data.page, 200);
+  var width = Math.round(Number(data.width));
+  var device = width > 0 && width < 20000 ? (width <= 720 ? 'mobil' : 'počítač') + ' (' + width + ' px)' : '';
+  return [now, /^(www\.)?kavovaryvakcii\.sk\//.test(page) ? 'Produkcia' : 'UAT', stars, text, email, page, device];
+}
+
+/** Text od návštevníka začínajúci =, +, - alebo @ by tabuľka spustila ako vzorec; apostrof z neho spraví obyčajný text. */
+function safeRow(row) {
+  return row.map(function (v) { return typeof v === 'string' && /^[=+\-@]/.test(v) ? "'" + v : v; });
+}
+
+function starsLine(n) {
+  return '★★★★★'.slice(0, n) + '☆☆☆☆☆'.slice(0, 5 - n);
+}
+
+/** E-mail majiteľovi o jednej správe. */
+function feedbackMail(row) {
+  return {
+    subject: (row[1] === 'UAT' ? '[UAT] ' : '') + starsLine(row[2]) + ' – nová spätná väzba',
+    body: (row[3] || '(bez textu)') + '\n\nE-mail: ' + (row[4] || 'neuvedený') + '\nStránka: ' + row[5] + '\nZariadenie: ' + (row[6] || 'neznáme'),
+    replyTo: row[4],
+  };
+}
+
+/** Týždenný súhrn z riadkov hárka; null = za 7 dní nič neprišlo. */
+function weeklyFeedback(rows, now) {
+  var limit = now.getTime() - 7 * DAY_MS;
+  var list = rows.filter(function (r) { var d = toDate(r[0]); return d && d.getTime() >= limit; });
+  if (!list.length) return null;
+  var sum = list.reduce(function (a, r) { return a + Number(r[2]); }, 0);
+  var avg = String(Math.round((sum / list.length) * 10) / 10).replace('.', ',');
+  var texts = list.filter(function (r) { return String(r[3] || '').trim(); }).slice(-10).reverse().map(function (r) {
+    return (r[1] === 'UAT' ? '[UAT] ' : '') + starsLine(Number(r[2])) + ' ' + r[3];
+  });
+  return {
+    subject: 'Spätná väzba za týždeň: ' + list.length + '×, priemer ' + avg,
+    body: 'Počet: ' + list.length + '\nPriemer: ' + avg + ' z 5\n\n' + (texts.length ? 'Posledné texty:\n\n' + texts.join('\n\n') : 'Nikto nenapísal text.'),
+  };
+}
+
+/** Čísla riadkov hárka (od 2) starších ako `months` mesiacov, od posledného – v tomto poradí sa dajú bezpečne mazať. */
+function expiredRows(rows, now, months) {
+  var limit = new Date(now.getTime());
+  limit.setMonth(limit.getMonth() - months);
+  var out = [];
+  for (var i = rows.length - 1; i >= 0; i--) {
+    var d = toDate(rows[i][0]);
+    if (d && d.getTime() < limit.getTime()) out.push(i + 2);
+  }
+  return out;
+}
+
+if (typeof module !== 'undefined') module.exports = { feedbackRow: feedbackRow, safeRow: safeRow, feedbackMail: feedbackMail, weeklyFeedback: weeklyFeedback, expiredRows: expiredRows, clickRow: clickRow, countById: countById, overview: overview, ratingRow: ratingRow, ratingsSummary: ratingsSummary, pendingReviews: pendingReviews };
