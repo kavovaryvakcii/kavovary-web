@@ -5,6 +5,7 @@
 //   public/data/products.json, public/data/meta.json – nasadia sa s webom, ďalší beh ich použije ako zálohu
 //   src/data/archive.live.json, public/data/archive.json – archív skončených akcií (feeds/archive.ts)
 //   src/data/stats.live.json, public/data/stats.json – prechody a predaje z Google Tabuľky (feeds/stats.ts)
+//   public/img/p/*.webp – zmenšené obrázky obchodov s localImages (feeds/images.ts)
 //   public/reports/kategorie.txt, public/reports/feedy.txt – reporty pre majiteľa
 //
 // Premenné prostredia:
@@ -18,7 +19,8 @@ import { compareSister, sisterVerdict, type SisterComparison } from './compare-s
 import { SHOPS } from './config.ts';
 import { OVERRIDES } from '../config/overrides.ts';
 import { getSub, getTab, SUBCATEGORIES, TABS } from '../config/taxonomy.ts';
-import { fetchFeed } from './fetch.ts';
+import { fetchBinary, fetchFeed } from './fetch.ts';
+import { imageIo, localizeImages } from './images.ts';
 import { parseFeed, type FeedRecord } from './parse.ts';
 import { loadPrevious, previousForShop } from './previous.ts';
 import { archiveStats, ARCHIVE_DAYS, loadArchive, updateArchive } from './archive.ts';
@@ -121,6 +123,12 @@ async function main() {
     if (cfg.compareWith && a && b) sisters.push(compareSister(cfg.shop, a, cfg.compareWith, b));
   }
 
+  // Obrázky obchodov s cookies: uložiť na náš web (aj pri skončených akciách v archíve)
+  const localShops = new Set(SHOPS.filter((c) => c.localImages).map((c) => c.shop));
+  const withLocal = [...products, ...Object.values(prevArchive ?? {}).map((e) => e.product)].filter((p) => localShops.has(p.shop));
+  const img = await localizeImages(withLocal, imageIo(siteUrl, fetchBinary));
+  if (img.failed) annotate(img.failed > img.total / 2 ? 'error' : 'warning', 'Obrázky', `Bez obrázka: ${img.failed} z ${img.total}. ${img.error ?? ''}`);
+
   const archive = updateArchive(prevArchive, products, now);
   const arch = archiveStats(archive, products);
 
@@ -138,6 +146,7 @@ async function main() {
   feedReport.push(
     '',
     `Spolu na webe: ${products.length}`,
+    `Obrázky uložené u nás (${[...localShops].join(', ')}): ${img.total - img.failed} z ${img.total}, z toho nových ${img.downloaded}, spolu ${(img.bytes / 1e6).toFixed(1)} MB${img.failed ? `; chyba: ${img.error ?? 'obrázok nie je v predošlom nasadení'}` : ''}`,
     `Archív: ${arch.ended} skončených akcií (stránka ostáva ${ARCHIVE_DAYS} dní), ${arch.redirects} presmerovaní zo starých adries`,
     `Štatistika: ${STATS_URL ? '' : 'Google Tabuľka nie je nastavená, '}zdroj ${clickStats.source}, produktov s prechodmi ${Object.keys(clickStats.stats.clicks).length}, s predajmi ${Object.keys(clickStats.stats.sales).length}`,
     '',
