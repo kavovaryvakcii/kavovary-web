@@ -1,15 +1,23 @@
 // Google Apps Script pre kavovaryvakcii.sk – zbiera prechody do obchodov a dáva súhrn pre web.
-// Návod na nastavenie: docs/GOOGLE-TABULKA.md. Ukladá sa len produkt, čas a stránka –
-// žiadna IP adresa, cookies ani iné údaje o návštevníkovi.
+// Prijíma aj hodnotenia produktov a spätnú väzbu k webu (tá posiela e-mail majiteľovi).
+// Návod na nastavenie: docs/GOOGLE-TABULKA.md. IP adresa ani cookies sa neukladajú;
+// e-mail návštevníka len vtedy, keď ho sám napíše do spätnej väzby.
 
 var SHEETS = {
   clicks: { name: 'Prechody', header: ['Čas', 'ID produktu', 'Obchod', 'Produkt', 'Cena €', 'Zľava %', 'Stránka'] },
   sales: { name: 'Predaje', header: ['Dátum', 'ID produktu (sub-ID)', 'Obchod', 'Suma €', 'Provízia €', 'Poznámka'] },
   ratings: { name: 'Hodnotenia', header: ['Čas', 'ID produktu', 'Kľúč produktu', 'Hviezdičky', 'Text', 'Schválené', 'Produkt', 'Stránka'] },
+  feedback: { name: 'Spätná väzba', header: ['Čas', 'Prostredie', 'Hviezdičky', 'Text', 'E-mail', 'Stránka', 'Zariadenie'] },
 };
 /** true = aj hviezdičky sa započítajú až po zaškrtnutí „Schválené“ (pri spame). Text sa vždy zobrazí až po schválení. */
 var STARS_NEED_APPROVAL = false;
 var STATS_DAYS = 30;
+/** Sem chodia upozornenia na spätnú väzbu a týždenný súhrn. */
+var NOTIFY_EMAIL = 'info@kavovaryvakcii.sk';
+/** Najviac správ spätnej väzby za hodinu (ochrana pred robotmi); ďalšie sa zahodia. */
+var FEEDBACK_PER_HOUR = 30;
+/** Spätná väzba staršia ako toľko mesiacov sa sama zmaže (sľubuje to stránka Ochrana osobných údajov). */
+var FEEDBACK_MONTHS = 24;
 
 /** Spustí sa ručne (aj po každej novej verzii): hárky s hlavičkami, prehľad a hodinový spúšťač. */
 function setup() {
@@ -30,13 +38,48 @@ function setup() {
   // Prázdne riadky políčko nedostanú – inak by sa nové hodnotenia zapisovali až za ne.
   if (h.getLastRow() > 1) h.getRange(2, 6, h.getLastRow() - 1, 1).insertCheckboxes();
 
+  var f = ss.getSheetByName('Spätná väzba');
+  f.getRange('A:A').setNumberFormat('dd.MM.yyyy HH:mm');
+  f.getRange('D:D').setWrap(true);
+  f.setColumnWidth(4, 400);
+
   updateOverview();
 
   // Prehľad sa obnovuje sám každú hodinu (starý spúšťač sa najprv zmaže, aby sa nezdvojil).
   ScriptApp.getProjectTriggers().forEach(function (t) {
-    if (t.getHandlerFunction() === 'updateOverview') ScriptApp.deleteTrigger(t);
+    if (['updateOverview', 'sendWeeklyFeedback'].indexOf(t.getHandlerFunction()) >= 0) ScriptApp.deleteTrigger(t);
   });
   ScriptApp.newTrigger('updateOverview').timeBased().everyHours(1).create();
+  // Súhrn spätnej väzby: každý pondelok ráno, ak za týždeň niečo prišlo.
+  ScriptApp.newTrigger('sendWeeklyFeedback').timeBased().onWeekDay(ScriptApp.WeekDay.MONDAY).atHour(8).create();
+}
+
+function feedbackValues() {
+  var sh = SpreadsheetApp.getActive().getSheetByName(SHEETS.feedback.name);
+  return sh && sh.getLastRow() > 1 ? sh.getRange(2, 1, sh.getLastRow() - 1, SHEETS.feedback.header.length).getValues() : [];
+}
+
+function sendWeeklyFeedback() {
+  var m = weeklyFeedback(feedbackValues(), new Date());
+  if (m) MailApp.sendEmail(NOTIFY_EMAIL, m.subject, m.body);
+}
+
+/** Zmaže spätnú väzbu staršiu ako FEEDBACK_MONTHS (volá sa každú hodinu s prehľadom). */
+function deleteOldFeedback() {
+  var sh = SpreadsheetApp.getActive().getSheetByName(SHEETS.feedback.name);
+  expiredRows(feedbackValues(), new Date(), FEEDBACK_MONTHS).forEach(function (n) { sh.deleteRow(n); });
+}
+
+/** Uloží spätnú väzbu a pošle upozornenie. Najprv zápis: správa sa nestratí, ani keď e-mail zlyhá. */
+function saveFeedback(row) {
+  var cache = CacheService.getScriptCache();
+  var key = 'feedback-' + Utilities.formatDate(row[0], 'GMT', 'yyyyMMddHH');
+  var count = Number(cache.get(key) || 0);
+  if (count >= FEEDBACK_PER_HOUR) return;
+  cache.put(key, String(count + 1), 3600);
+  SpreadsheetApp.getActive().getSheetByName(SHEETS.feedback.name).appendRow(safeRow(row));
+  var m = feedbackMail(row);
+  MailApp.sendEmail(NOTIFY_EMAIL, m.subject, m.body, m.replyTo ? { replyTo: m.replyTo } : {});
 }
 
 /** Menu v tabuľke: Štatistika → Obnoviť prehľad. */
@@ -46,6 +89,7 @@ function onOpen() {
 
 /** Prepočíta hárok „Prehľad“ (hodnoty, nie vzorce – funguje v každom jazyku tabuľky). */
 function updateOverview() {
+  deleteOldFeedback();
   var ss = SpreadsheetApp.getActive();
   var tz = Session.getScriptTimeZone();
   var now = new Date();
@@ -83,13 +127,15 @@ function doPost(e) {
     var data = JSON.parse((e && e.postData && e.postData.contents) || '{}');
     var now = new Date();
     var row = clickRow(data, now);
-    if (row) SpreadsheetApp.getActive().getSheetByName(SHEETS.clicks.name).appendRow(row);
+    if (row) SpreadsheetApp.getActive().getSheetByName(SHEETS.clicks.name).appendRow(safeRow(row));
     var rating = ratingRow(data, now);
     if (rating) {
       var h = SpreadsheetApp.getActive().getSheetByName(SHEETS.ratings.name);
-      h.appendRow(rating);
+      h.appendRow(safeRow(rating));
       h.getRange(h.getLastRow(), 6).insertCheckboxes();
     }
+    var feedback = feedbackRow(data, now);
+    if (feedback) saveFeedback(feedback);
   } catch (err) {
     // neplatná správa – ignoruje sa
   }

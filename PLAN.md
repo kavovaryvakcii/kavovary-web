@@ -72,7 +72,7 @@ Požiadavky majiteľa:
 │  ├─ brand-aliases.ts       De'Longhi/DeLonghi/De Longhi → delonghi …
 │  ├─ ads.ts                 reklamné pozície a kampane
 │  └─ site.ts                údaje prevádzkovateľa, URL formulára spätnej väzby, token analytiky
-├─ tools/feedback-apps-script.gs   kód pre Google Apps Script
+├─ tools/apps-script/*.gs          kód pre Google Apps Script
 ├─ src/
 │  ├─ layouts/Base.astro     head (SEO), hlavička, pätička
 │  ├─ components/            Header (ovládanie + vôňa), ProductCard, Filters, BrandFilter, OffersTable,
@@ -302,7 +302,7 @@ Infraštruktúra je v kóde od začiatku, ale vypnutá (`enabled: false`), kým 
   - **Upozornenie**: e-mail majiteľovi pri každom hodnotení („★★★★☆ – nová spätná väzba“) a týždenný súhrn (počet, priemer, posledné texty).
 - **Proti spamu**: skryté pole (honeypot), minimálny čas vyplnenia 3 s, max. 1 odoslanie za 10 minút v prehliadači, skript odmietne text > 500 znakov a hodnotenie mimo 1–5.
 - URL skriptu v `config/site.ts`. UAT a produkcia môžu mať samostatné hárky (parameter `env` v požiadavke).
-- Kód skriptu v `tools/feedback-apps-script.gs` s návodom na nasadenie (tabuľka → Rozšírenia → Apps Script → vložiť → Nasadiť ako webovú aplikáciu, prístup „Ktokoľvek“).
+- Kód skriptu v `tools/apps-script/` (spoločný so štatistikou, `docs/GOOGLE-TABULKA.md`) s návodom na nasadenie (tabuľka → Rozšírenia → Apps Script → vložiť → Nasadiť ako webovú aplikáciu, prístup „Ktokoľvek“).
 - Po odoslaní poďakovanie vo formulári; pri chybe „Nepodarilo sa odoslať, skúste neskôr“.
 - GDPR: doplniť do `/ochrana-osobnych-udajov/` (spätná väzba, nepovinný e-mail, Google ako sprostredkovateľ, uchovanie 24 mesiacov).
 
@@ -384,7 +384,7 @@ Všetko sa vyvíja a overuje na UAT; produkcia sa mení až vo fáze 10.
 8. **SEO, sitemap, robots** ✔: `src/lib/seo.ts` (titulky ≤ 60, popisy ≤ 160, canonical na `https://kavovaryvakcii.sk`, výpisy indexovať od 3 produktov), `src/lib/indexing.ts` (detail: vlastný obsah a canonical = najlacnejšia ponuka), `Seo.astro` (og:*, favicon), JSON-LD (`src/lib/jsonld.ts`: WebSite, Organization, BreadcrumbList, ItemList, Product/AggregateOffer, bez AggregateRating), `robots.txt` a sitemap podľa prostredia (vlastné endpointy, `lastmod` z `changedAt` v archíve), texty kategórií v `config/category-texts.ts` (zbalené na 2 riadky + „Viac“), prednostné načítanie prvých 4 obrázkov, banner vo WebP. Kontrola `tests/seo-audit.mjs`: v produkčnom builde 565 indexovaných stránok = 565 adries v sitemap.
 9. **Právne stránky, inzercia (vypnutá), spätná väzba, analytika** (2 PR):
    - prvý PR ✔ právne a informačné stránky (`src/pages/*.astro` namiesto Markdownu, lebo obsahujú údaje z nastavení; zoznam `src/lib/info-pages.ts` pre pätičku, sitemap aj robots), údaje prevádzkovateľa `OPERATOR` v `config/site.ts` (produkčný build bez nich skončí chybou; zákon 22/2004 vyžaduje aj telefón a orgán dozoru), reklamné pozície `config/ads.ts` + `AdSlot.astro` (vypnuté, `/inzercia/` skrytá), Cloudflare Web Analytics (zapne sa vložením `CF_ANALYTICS_TOKEN`, meria len ostrý web). Návod pre majiteľa: `docs/FAZA-9-NAVOD.md`. Kontrola reklám: `tests/ads.mjs`.
-   - druhý PR: formulár spätnej väzby, jeden hárok „Spätná väzba“ so stĺpcom „Prostredie“, limit odoslaní v skripte (nie v prehliadači), mazanie po 24 mesiacoch.
+   - druhý PR ✔ (po vložení novej verzie skriptu majiteľom) formulár spätnej väzby, jeden hárok „Spätná väzba“ so stĺpcom „Prostredie“, limit odoslaní v skripte (nie v prehliadači), mazanie po 24 mesiacoch.
 9B. **Ďalšie feedy** (požiadavka majiteľa 23. 12.: bez väčšieho počtu obchodov web nejde von): majiteľ sa zadarmo prihlási do affiliate sietí a kampaní (Dognet – napr. Planeo; Alza vlastný program alebo CJ; CJ, eHUB, Admitad; priamo Nay, Mall, Datart, Okay, Electro World, slovenské pražiarne) podľa `docs/NOVE-OBCHODY.md`. V kóde: affiliate odkazy podľa siete pri obchode (`dognet`, `ehub`, `cj`, `alza`, `feed` = odkaz z feedu) s testami, nové obchody po jednom PR podľa `docs/NOVY-FEED.md`, pri veľkých feedoch len zmapované kategórie na sklade so zľavou, stránkovanie nad 500 produktov v kategórii. Tajné adresy feedov len v GitHub Secrets.
 10. **Schválenie UAT a produkcia** (podmienky: aspoň 3 nové veľké obchody z fázy 9B, vyplnené údaje prevádzkovateľa): kontrolný zoznam (bod 16) → PR `uat` → `main` → `production.yml`, odstránenie `noindex`, Search Console, zmazanie `generate.py`, `mapovanie.py`, `sablona.html`, starého `update.yml`.
 

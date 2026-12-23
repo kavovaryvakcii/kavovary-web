@@ -18,6 +18,8 @@ export const INFO_PAGES = {
   privacy: { path: '/ochrana-osobnych-udajov/', label: 'Ochrana osobných údajov', updated: '2026-12-23', public: true },
   cookies: { path: '/cookies/', label: 'Cookies', updated: '2026-12-23', public: true },
   ads: { path: '/inzercia/', label: 'Inzercia', updated: '2026-12-23', public: INZERCIA_PUBLIC },
+  // Odkaz má v pätičke vlastný (otvára okno), neindexuje sa
+  feedback: { path: '/spatna-vazba/', label: 'Spätná väzba', updated: '2026-12-23', public: false },
 } satisfies Record<string, InfoPage>;
 
 export const publicInfoPages: InfoPage[] = Object.values(INFO_PAGES).filter((p) => p.public);
