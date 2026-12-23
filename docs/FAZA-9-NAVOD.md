@@ -38,13 +38,12 @@ Ponuka v Cloudflare sa môže zmeniť. Ak niečo nesedí s návodom, pošlite mi
 
 ## 3. Kontrola cookies pri obrázkoch
 
-Obrázky produktov idú zo serverov obchodov. Treba overiť, či pri tom nenastavujú cookies.
+Obrázky produktov idú zo serverov obchodov. Treba overiť, či pri tom nenastavujú cookies. Karta **Application** ukazuje len cookies nášho webu, preto treba kartu **Network**.
 
 1. V Chrome na počítači stlačte **Ctrl + Shift + N** (anonymné okno).
-2. Otvorte **https://uat.kavovaryvakcii.sk** a posuňte stránku až dole, aby sa načítali všetky obrázky. Na nič neklikajte.
-3. Stlačte **F12**. Otvorí sa panel pre vývojárov.
-4. Hore v paneli kliknite na **Application** (ak ho nevidíte, kliknite na **»**).
-5. Vľavo rozbaľte **Cookies**.
-6. Pošlite mi snímku panela. Ak je pod **Cookies** pri každej adrese prázdna tabuľka, je to v poriadku.
-
-Anonymné okno Chromu môže cookies iných webov blokovať. Ak je v riadku s adresou ikona oka, kliknite na ňu, cookies pre túto stránku povoľte a zopakujte bod 2.
+2. Stlačte **F12**. Otvorí sa panel pre vývojárov.
+3. Hore v paneli kliknite na **Network**.
+4. Zaškrtnite **Disable cache**.
+5. Otvorte **https://uat.kavovaryvakcii.sk** a pomaly posuňte stránku až dole, aby sa načítali všetky obrázky. Na nič neklikajte.
+6. Do poľa **Filter** v paneli napíšte presne: `has-response-header:set-cookie`
+7. Pošlite mi snímku panela aj so spodným riadkom, kde je počet požiadaviek (napr. „0 / 620 requests“). **Prázdny zoznam = žiadny server cookies nenastavuje.**
