@@ -63,3 +63,7 @@ Na ostrý web `kavovaryvakcii.sk` sa nový obchod dostane spolu s ďalšími zme
 - UAT sa obnovuje **každé 3 hodiny**.
 - Keď feed obchodu na chvíľu nefunguje, na webe ostanú jeho produkty z posledného úspešného stiahnutia, najviac 48 hodín. V `feedy.txt` je pri obchode `previous`.
 - Ak by naraz zmizla viac ako polovica produktov, web sa neaktualizuje a ostane predošlá verzia. GitHub ti o chybe pošle e-mail.
+
+## Kontrola cookies pri obrázkoch (každý nový obchod)
+
+Po zobrazení obchodu na UAT zopakuj kontrolu z `docs/FAZA-9-NAVOD.md`, časť 3. Ak server obchodu pri obrázkoch nastavuje cookies, pridá sa k nemu v `feeds/config.ts` nastavenie `localImages: true`. Obrázky sa potom ukladajú zmenšené na náš web.

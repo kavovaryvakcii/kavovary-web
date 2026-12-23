@@ -17,8 +17,9 @@ interface Props {
   jsonld?: Record<string, unknown>[];
 }
 const { title, description, index, canonicalPath, ogImage, ogType = 'website', jsonld = [] } = Astro.props;
+const absoluteImage = (i?: string) => (!i ? `${PROD_URL}/banner.jpg` : i.startsWith('/') ? absoluteUrl(i) : i);
 const canonical = canonicalPath === null ? null : absoluteUrl(canonicalPath ?? Astro.url.pathname);
-const image = ogImage && /^https?:\/\//.test(ogImage) ? ogImage : `${PROD_URL}/banner.jpg`;
+const image = absoluteImage(ogImage);
 const robots = isUat ? 'noindex, nofollow' : index ? null : 'noindex, follow';
 ---
 <title>{title}</title>

@@ -92,7 +92,7 @@ export function productLd(p: LdProduct): Json {
     '@type': 'Product',
     name: p.name,
     url: absoluteUrl(p.path),
-    ...(p.images.length ? { image: p.images.slice(0, 5) } : {}),
+    ...(p.images.length ? { image: p.images.slice(0, 5).map((i) => (i.startsWith('/') ? absoluteUrl(i) : i)) } : {}),
     ...(p.brand ? { brand: { '@type': 'Brand', name: p.brand } } : {}),
     ...(gtin ? { gtin } : {}),
     ...(p.mpn ? { mpn: p.mpn } : {}),

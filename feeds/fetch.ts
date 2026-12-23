@@ -35,6 +35,31 @@ async function fetchImpersonate(url: string): Promise<string> {
   }
 }
 
+/** Obrázok: Node fetch, záložne curl_cffi. Keď server Node odmietne, ďalšie obrázky idú rovno cez curl_cffi. */
+let nodeRefused = false;
+export async function fetchBinary(url: string): Promise<Buffer> {
+  if (!nodeRefused) {
+    try {
+      const r = await fetch(url, { headers: { ...HEADERS, Accept: 'image/webp,image/*,*/*;q=0.8' }, signal: AbortSignal.timeout(20_000) });
+      if (!r.ok) throw new Error(`HTTP ${r.status}`);
+      return Buffer.from(await r.arrayBuffer());
+    } catch (e) {
+      if (/HTTP 404|HTTP 410/.test((e as Error).message)) throw e;
+      nodeRefused = true;
+    }
+  }
+  const dir = await mkdtemp(join(tmpdir(), 'img-'));
+  const file = join(dir, 'image');
+  try {
+    await run('python3', ['tools/fetch_impersonate.py', url, file], { timeout: 30_000 });
+    return await readFile(file);
+  } catch (e) {
+    throw new Error((e as { stderr?: string }).stderr?.trim().split('\n').pop() || 'curl_cffi zlyhalo');
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+}
+
 export interface FetchResult {
   url: string;
   body: string;

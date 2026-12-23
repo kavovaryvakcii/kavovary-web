@@ -21,6 +21,11 @@ export interface ShopConfig {
   defaultBrand?: { name: string; tabs?: Tab[] };
   /** Zaradiť aj podľa Google kategórie, keď nesedí žiadne pravidlo obchodu (config/category-map.ts, GOOGLE_MAP). */
   googleFallback?: boolean;
+  /**
+   * Obrázky ukladať na náš web (feeds/images.ts). Zapnúť, ak server obchodu pri obrázkoch nastavuje cookies –
+   * kontrola: docs/FAZA-9-NAVOD.md, časť 3.
+   */
+  localImages?: boolean;
 }
 
 /** Najviac produktov z jedného obchodu (ako v generate.py). */
@@ -57,6 +62,7 @@ export const SHOPS: ShopConfig[] = [
   {
     shop: 'Tchibo.sk',
     status: 'live',
+    localImages: true, // www.tchibo.sk nastavuje cookies pri každom obrázku (kontrola 23. 12. 2026)
     urls: ['https://transport.productsup.io/874b47b9e243ab3f3895/channel/656354/dognet_general_gcm.xml'],
   },
   // Vyradené:

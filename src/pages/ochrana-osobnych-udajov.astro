@@ -12,7 +12,7 @@ import { CF_ANALYTICS_TOKEN } from '../../config/site';
     <h3>Zobrazenie webu</h3>
     <p>Web beží na službe GitHub Pages. GitHub pri návšteve spracuje vašu IP adresu a technické údaje o prehliadači, aby web doručil a ochránil pred zneužitím. My k týmto záznamom nemáme prístup. Právny základ: oprávnený záujem na fungovaní a bezpečnosti webu (čl. 6 ods. 1 písm. f GDPR).</p>
     <h3>Obrázky produktov</h3>
-    <p>Obrázky sa načítavajú priamo zo serverov obchodov a ich dodávateľov. Tieto servery pri tom vidia vašu IP adresu a technické údaje o prehliadači. Právny základ: oprávnený záujem na zobrazení aktuálnych obrázkov ponúk.</p>
+    <p>Obrázky niektorých obchodov sa načítavajú priamo z ich serverov alebo zo serverov ich dodávateľov. Tieto servery pri tom vidia vašu IP adresu a technické údaje o prehliadači. Právny základ: oprávnený záujem na zobrazení aktuálnych obrázkov ponúk.</p>
     <h3>Prechod do obchodu</h3>
     <p>Pri kliknutí na „Do obchodu“ uložíme čas, produkt, obchod, cenu, zľavu a stránku, z ktorej ste klikli. Vašu IP adresu ani iný údaj, podľa ktorého by sme vás spoznali, neukladáme. Záznam sa odosiela do služby Google Apps Script, takže spoločnosť Google pri prenose vidí vašu IP adresu. Údaje používame na štatistiku a zobrazenie počtu prechodov. Právny základ: oprávnený záujem na meraní záujmu o ponuky.</p>
     <p>Odkaz vás presmeruje cez affiliate sieť Dognet do obchodu. Tí ďalej spracúvajú údaje podľa vlastných pravidiel.</p>
@@ -33,7 +33,7 @@ import { CF_ANALYTICS_TOKEN } from '../../config/site';
         <li>GitHub (prevádzka webu),</li>
         <li>Google (záznam prechodov, hodnotení a spätnej väzby),</li>
         {CF_ANALYTICS_TOKEN ? <li>Cloudflare (meranie návštevnosti),</li> : null}
-        <li>servery obchodov a ich dodávateľov (obrázky produktov),</li>
+        <li>servery niektorých obchodov a ich dodávateľov (obrázky produktov),</li>
         <li>Dognet a obchod, do ktorého prejdete,</li>
         <li>poskytovateľ našej e-mailovej schránky (ak nám napíšete alebo pošlete spätnú väzbu).</li>
     </ul>
