@@ -1,0 +1,37 @@
+---
+// Meta značky pre vyhľadávače a sociálne siete + štruktúrované dáta (JSON-LD).
+// Na UAT je vždy noindex, nofollow; inak rozhoduje prop index (src/lib/seo.ts).
+import { isUat } from '../lib/env';
+import { absoluteUrl } from '../lib/seo';
+import { jsonLdString } from '../lib/jsonld';
+import { PROD_URL, SITE_NAME } from '../../config/site';
+
+interface Props {
+  title: string;
+  description: string;
+  index: boolean;
+  /** Cesta pre canonical; predvolene aktuálna stránka. null = bez canonical (404). */
+  canonicalPath?: string | null;
+  ogImage?: string;
+  ogType?: 'website' | 'product';
+  jsonld?: Record<string, unknown>[];
+}
+const { title, description, index, canonicalPath, ogImage, ogType = 'website', jsonld = [] } = Astro.props;
+const canonical = canonicalPath === null ? null : absoluteUrl(canonicalPath ?? Astro.url.pathname);
+const image = ogImage && /^https?:\/\//.test(ogImage) ? ogImage : `${PROD_URL}/banner.jpg`;
+const robots = isUat ? 'noindex, nofollow' : index ? null : 'noindex, follow';
+---
+<title>{title}</title>
+<meta name="description" content={description}>
+{robots ? <meta name="robots" content={robots}> : null}
+{canonical ? <link rel="canonical" href={canonical}> : null}
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<meta property="og:site_name" content={SITE_NAME}>
+<meta property="og:locale" content="sk_SK">
+<meta property="og:type" content={ogType}>
+<meta property="og:title" content={title}>
+<meta property="og:description" content={description}>
+{canonical ? <meta property="og:url" content={canonical}> : null}
+<meta property="og:image" content={image}>
+<meta name="twitter:card" content="summary_large_image">
+{jsonld.map((d) => <script type="application/ld+json" set:html={jsonLdString(d)} />)}

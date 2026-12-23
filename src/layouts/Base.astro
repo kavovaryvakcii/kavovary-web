@@ -2,15 +2,22 @@
 import '../styles/global.css';
 import { isUat } from '../lib/env';
 import { STATS_URL } from '../../config/site';
+import Seo from '../components/Seo.astro';
+import { seoDescription } from '../lib/seo';
 
 interface Props {
   title: string;
   description: string;
   /** false = noindex, follow (napr. detail bez vlastného obsahu); na UAT je noindex vždy */
   index?: boolean;
+  /** Cesta pre canonical (predvolene aktuálna); null = bez canonical */
+  canonicalPath?: string | null;
+  ogImage?: string;
+  ogType?: 'website' | 'product';
+  jsonld?: Record<string, unknown>[];
 }
 
-const { title, description, index = true } = Astro.props;
+const { title, description, index = true, canonicalPath, ogImage, ogType, jsonld } = Astro.props;
 const year = new Date().getFullYear();
 ---
 <!DOCTYPE html>
@@ -18,9 +25,7 @@ const year = new Date().getFullYear();
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{title}</title>
-    <meta name="description" content={description}>
-    {isUat ? <meta name="robots" content="noindex, nofollow"> : !index ? <meta name="robots" content="noindex, follow"> : null}
+    <Seo title={title} description={seoDescription(description)} index={index} canonicalPath={canonicalPath} ogImage={ogImage} ogType={ogType} jsonld={jsonld} />
 </head>
 <body data-stats-url={STATS_URL || undefined}>
     {isUat ? <div class="uat-bar">UAT – testovacia verzia, nie je určená pre verejnosť</div> : null}

@@ -35,3 +35,9 @@ export const redirects: { from: string; to: string }[] = (() => {
   }
   return out;
 })();
+
+/** Čas poslednej zmeny obsahu produktu (cena, pôvodná cena, názov) – lastmod v sitemap. */
+export function changedAtOf(id: string): Date | null {
+  const c = archive[id]?.changedAt;
+  return c ? new Date(c) : null;
+}

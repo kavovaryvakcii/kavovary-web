@@ -5,13 +5,18 @@ import Controls from '../components/Controls.astro';
 import ProductCard from '../components/ProductCard.astro';
 import Compare from '../components/Compare.astro';
 import SiteLinks from '../components/SiteLinks.astro';
-import { catalog } from '../lib/catalog';
+import { catalog, productUrl } from '../lib/catalog';
+import { maxDiscount, seoTitle } from '../lib/seo';
+import { itemListLd, websiteLd } from '../lib/jsonld';
 
 const items = catalog.listing(catalog.products);
+const max = maxDiscount(catalog.products);
+const jsonld = [...websiteLd(), itemListLd(items.map((i) => productUrl(i.product)))];
 ---
 <Base
-    title="Kávovary v akcii – Najlepšie zľavy na kávovary a zrnkovú kávu"
-    description="Porovnanie ponúk kávovarov, kávy a príslušenstva zo slovenských e-shopov."
+    title={seoTitle([`Kávovary v akcii – zľavy až ${max} % na kávovary a kávu`, 'Kávovary v akcii – zľavy na kávovary a kávu'])}
+    description={`${catalog.products.length} akciových ponúk kávovarov, kávy a príslušenstva zo slovenských e-shopov na jednom mieste, zľavy až ${max} %. Aktualizované niekoľkokrát denne.`}
+    jsonld={jsonld}
 >
     <Header isHome>
         <Controls />
@@ -19,7 +24,7 @@ const items = catalog.listing(catalog.products);
     <main class="container">
         <p class="brand-page-link" id="brandPageLink" hidden><a href="/znacky/"></a></p>
         <div class="grid" id="productsGrid">
-            {items.map((i) => <ProductCard product={i.product} moreVariants={i.moreVariants} shopCount={i.shopCount} />)}
+            {items.map((i, n) => <ProductCard product={i.product} moreVariants={i.moreVariants} shopCount={i.shopCount} priority={n < 4} />)}
         </div>
         <div class="empty-state" id="emptyState">Pre zadané kritériá sme nenašli žiadnu akciu. Skúste zmeniť filter alebo hľadaný výraz.</div>
         <SiteLinks />

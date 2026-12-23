@@ -1,4 +1,6 @@
 ---
+import { listingDescription, listingTitle } from '../../lib/seo';
+import { categoryText } from '../../../config/category-texts';
 import Listing from '../../layouts/Listing.astro';
 import { catalog } from '../../lib/catalog';
 import type { TabNode } from '../../../config/taxonomy';
@@ -12,8 +14,9 @@ const products = catalog.byTab(tab.key);
 const links = catalog.subs(tab).map((s) => ({ label: s.label, href: `/${tab.slug}/${s.slug}/`, count: s.count }));
 ---
 <Listing
-    title={`${tab.name} v akcii – zľavy zo slovenských e-shopov | kavovaryvakcii.sk`}
-    description={`${tab.name}: ${products.length} akciových ponúk zo slovenských e-shopov, zoradených podľa zľavy.`}
+    title={listingTitle(tab.name, products)}
+    description={listingDescription(tab.name, products)}
+    text={categoryText(tab.key)}
     heading={`${tab.name} v akcii`}
     breadcrumbs={[{ label: tab.name }]}
     links={links}

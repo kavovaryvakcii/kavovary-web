@@ -11,9 +11,11 @@ interface Props {
   moreVariants?: number;
   /** Počet obchodov, ktoré produkt predávajú */
   shopCount?: number;
+  /** Prvé karty na stránke: obrázok sa načíta hneď a prednostne (rýchlejšie zobrazenie) */
+  priority?: boolean;
 }
 
-const { product: p, moreVariants = 0, shopCount = 1 } = Astro.props;
+const { product: p, moreVariants = 0, shopCount = 1, priority = false } = Astro.props;
 const searchText = `${p.name} ${p.brandName}`.toLowerCase();
 const image = p.images[0];
 const href = productUrl(p);
@@ -42,7 +44,7 @@ const saved = p.discount > 0 ? savedText(p) : null;
         ) : null}
         <a href={href} class="card-img-link" tabindex="-1" aria-hidden="true">
             {image
-                ? <img src={image} alt={p.name} class="card-img" loading="lazy">
+                ? <img src={image} alt={p.name} class="card-img" width="320" height="220" decoding="async" loading={priority ? 'eager' : 'lazy'} fetchpriority={priority ? 'high' : undefined}>
                 : <div class="placeholder-icon">{CATEGORY_ICONS[p.category]}</div>}
         </a>
     </div>

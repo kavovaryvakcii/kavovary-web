@@ -1,0 +1,31 @@
+---
+// Úvodný text kategórie: zbalený na 2 riadky s odkazom „Viac“ (skript), celý text je v HTML.
+// Bez JavaScriptu sa zobrazí celý.
+interface Props {
+  text: string;
+}
+const paragraphs = Astro.props.text.split(/\n\s*\n/).map((t) => t.trim()).filter(Boolean);
+---
+<div class="cat-text" data-cat-text>
+    <div class="cat-text-body" id="catTextBody">
+        {paragraphs.map((t) => <p>{t}</p>)}
+    </div>
+    <button type="button" class="cat-text-more" aria-expanded="false" aria-controls="catTextBody" hidden>Viac</button>
+</div>
+<script>
+    for (const box of document.querySelectorAll<HTMLElement>('[data-cat-text]')) {
+        const body = box.querySelector<HTMLElement>('.cat-text-body')!;
+        const btn = box.querySelector<HTMLButtonElement>('.cat-text-more')!;
+        box.classList.add('is-collapsed');
+        if (body.scrollHeight <= body.clientHeight + 2) {
+            box.classList.remove('is-collapsed');
+            continue;
+        }
+        btn.hidden = false;
+        btn.onclick = () => {
+            const open = box.classList.toggle('is-collapsed') === false;
+            btn.textContent = open ? 'Menej' : 'Viac';
+            btn.setAttribute('aria-expanded', String(open));
+        };
+    }
+</script>

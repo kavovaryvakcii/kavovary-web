@@ -8,6 +8,7 @@ body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helve
     --ctl-h: 36px;
     position: relative;
     background: linear-gradient(rgba(28, 12, 3, 0.62), rgba(41, 15, 2, 0.82)), url('/banner.jpg') center/cover no-repeat;
+    background-image: linear-gradient(rgba(28, 12, 3, 0.62), rgba(41, 15, 2, 0.82)), var(--banner, url('/banner.jpg'));
     background-color: #290f02;
     color: var(--cream);
     padding: 0.55rem 1rem 0.6rem;
@@ -255,6 +256,12 @@ footer p + p { margin-top: 0.5rem; font-size: 0.75rem; color: #78716c; }
 .compare-price { color: var(--accent); font-weight: 800; }
 .compare-old { text-decoration: line-through; color: var(--muted); }
 .detail-compare { position: static; margin-top: 0.6rem; display: inline-flex; min-height: 40px; padding: 0.4rem 0.9rem; font-size: 0.88rem; }
+
+/* ---- Úvodný text kategórie (fáza 8) ---- */
+.cat-text { margin: -0.25rem 0 1rem; color: #57534e; font-size: 0.92rem; line-height: 1.55; max-width: 900px; }
+.cat-text p + p { margin-top: 0.5rem; }
+.cat-text.is-collapsed .cat-text-body { max-height: 3.1em; overflow: hidden; -webkit-mask-image: linear-gradient(#000 55%, transparent); mask-image: linear-gradient(#000 55%, transparent); }
+.cat-text-more { background: none; border: none; padding: 0.25rem 0; min-height: 32px; color: var(--accent); font: inherit; font-weight: 600; cursor: pointer; text-decoration: underline; }
 
 /* ---- Úzka obrazovka (rovnaký dizajn, prvky sa len zmenšia a posúvajú) ---- */
 @media (max-width: 720px) {
