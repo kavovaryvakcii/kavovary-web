@@ -55,7 +55,7 @@ export const OPERATOR = {
  * Cloudflare Web Analytics (návštevnosť bez cookies): verejný kód merania (token), 32 znakov.
  * Prázdny = meranie vypnuté. Meria sa len ostrý web, nie UAT.
  */
-export const CF_ANALYTICS_TOKEN = '';
+export const CF_ANALYTICS_TOKEN: string = '4b54cc7e68d148e8830bdc30d03d9a45';
 
 /** Návštevnosť pre stránku Inzercia (z Cloudflare), napr. { visits: 12000, period: 'marec 2027' }. null = nezobrazí sa. */
 export const TRAFFIC: { visits: number; period: string } | null = null;

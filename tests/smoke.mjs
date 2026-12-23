@@ -359,6 +359,7 @@ check(errors.length === 0, `podstránky bez chýb JavaScriptu ${errors.join('; '
   check(links.length === 7 && links.at(-1) === '/spatna-vazba/' && !links.includes('/inzercia/'), `pätička: ${links.join(' ')}`);
   check((await page.locator('footer .email a').getAttribute('href')) === 'mailto:info@kavovaryvakcii.sk', 'e-mail v pätičke je klikateľný');
   check(!(await (await fetch(base + '/kontakt/')).text()).includes('info@kavovaryvakcii.sk'), 'v HTML stránky Kontakt nie je adresa čitateľná pre zberače');
+  check((await page.locator('script[src*="cloudflareinsights"]').count()) === 0, 'UAT sa v Cloudflare nemeria');
   check((await page.locator('.ad, [data-sponsored]').count()) === 0, 'vypnutá reklama sa nevykreslí');
   for (const path of [...links, '/inzercia/']) {
     check((await goto(path)) === 200 && (await page.locator('.info-page h1').count()) === 1, `${path} vráti 200`);
