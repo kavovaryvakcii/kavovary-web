@@ -38,7 +38,7 @@ const year = new Date().getFullYear();
     <Seo title={title} description={seoDescription(description)} index={index} canonicalPath={canonicalPath} ogImage={ogImage} ogType={ogType} jsonld={jsonld} />
 </head>
 <body data-stats-url={STATS_URL || undefined} data-shop-rel={SHOP_REL}>
-    {isUat ? <div class="uat-bar">UAT – testovacia verzia, nie je určená pre verejnosť</div> : null}
+    {isUat ? <div class="uat-bar">Ukážka pripravovaného webu – testovacia verzia (UAT)</div> : null}
     <slot />
     {ad ? <AdSlot slot="footer" ctx={ad} /> : null}
     <footer>

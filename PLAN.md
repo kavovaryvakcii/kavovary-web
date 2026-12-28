@@ -371,7 +371,7 @@ Infraštruktúra je v kóde od začiatku, ale vypnutá (`enabled: false`), kým 
 
 Všetko sa vyvíja a overuje na UAT; produkcia sa mení až vo fáze 10 (jediná výnimka: malá úprava starého webu v 9C).
 
-**Stav k 28. 12. 2026:** fázy 1 – 8 a oba PR fázy 9 sú hotové, 9C je v PR do `uat` a do `main`. Beží 9B (Alza oslovená, čaká sa na odpoveď).
+**Stav k 28. 12. 2026:** fázy 1 – 8 a oba PR fázy 9 sú hotové, 9C je v PR do `uat` a do `main`. Beží 9B (Alza, Planeo a Nay oslovené, čaká sa na odpovede).
 
 | Fáza | Čo | Čaká na | Kto |
 |---|---|---|---|
@@ -398,9 +398,9 @@ Všetko sa vyvíja a overuje na UAT; produkcia sa mení až vo fáze 10 (jediná
    - prvý PR ✔ právne a informačné stránky (`src/pages/*.astro` namiesto Markdownu, lebo obsahujú údaje z nastavení; zoznam `src/lib/info-pages.ts` pre pätičku, sitemap aj robots), údaje prevádzkovateľa `OPERATOR` v `config/site.ts` (produkčný build bez nich skončí chybou; zákon 22/2004 vyžaduje aj telefón a orgán dozoru), reklamné pozície `config/ads.ts` + `AdSlot.astro` (vypnuté, `/inzercia/` skrytá), Cloudflare Web Analytics (`CF_ANALYTICS_TOKEN` vložený 23. 12., meria len ostrý web). Návod pre majiteľa: `docs/FAZA-9-NAVOD.md`. Kontrola reklám: `tests/ads.mjs`.
    - druhý PR ✔ (po vložení novej verzie skriptu majiteľom) formulár spätnej väzby, jeden hárok „Spätná väzba“ so stĺpcom „Prostredie“, limit odoslaní v skripte (nie v prehliadači), mazanie po 24 mesiacoch.
    - Obrázky Tchibo ✔: server Tchibo nastavuje cookies pri každom obrázku, preto sa obrázky ukladajú zmenšené na náš web (`localImages` v `feeds/config.ts`, `feeds/images.ts`). Pri každom novom obchode zopakovať kontrolu cookies.
-9B. **Ďalšie feedy** (požiadavka majiteľa 23. 12.: bez väčšieho počtu obchodov web nejde von): majiteľ sa zadarmo prihlási do affiliate sietí a kampaní (Dognet – napr. Planeo; Alza vlastný program alebo CJ; CJ, eHUB, Admitad; priamo Nay, Mall, Datart, Okay, Electro World, slovenské pražiarne) podľa `docs/NOVE-OBCHODY.md`. V kóde: affiliate odkazy podľa siete pri obchode (`dognet`, `ehub`, `cj`, `alza`, `feed` = odkaz z feedu) s testami, nové obchody po jednom PR podľa `docs/NOVY-FEED.md`, pri veľkých feedoch len zmapované kategórie na sklade so zľavou, stránkovanie nad 500 produktov v kategórii. Tajné adresy feedov len v GitHub Secrets.
+9B. **Ďalšie feedy** (požiadavka majiteľa 23. 12.: bez väčšieho počtu obchodov web nejde von): majiteľ sa zadarmo prihlási do affiliate sietí a kampaní (Dognet – napr. Planeo; Alza vlastný program alebo CJ; CJ, eHUB, Admitad; priamo Nay, slovenské pražiarne; Datart, Mall a Okay už na Slovensku nefungujú) podľa `docs/NOVE-OBCHODY.md`. V kóde: affiliate odkazy podľa siete pri obchode (`dognet`, `ehub`, `cj`, `alza`, `feed` = odkaz z feedu) s testami, nové obchody po jednom PR podľa `docs/NOVY-FEED.md`, pri veľkých feedoch len zmapované kategórie na sklade so zľavou, stránkovanie nad 500 produktov v kategórii. Tajné adresy feedov len v GitHub Secrets.
    - Priorita (28. 12.): obchody s **automatickými kávovarmi**. Z 551 produktov na UAT je ich len 7.
-   - Stav oslovených obchodov: Alza – oslovená, čaká sa na odpoveď. Ostatné sa oslovujú súbežne, nečaká sa na Alzu.
+   - Stav oslovených obchodov (28. 12.): Alza, Planeo a Nay – oslovené, čaká sa na odpovede. Ako náhradu nájsť aspoň 2 ďalšie obchody.
    - Každého obchodu a siete sa opýtať aj na otázky z `docs/NOVE-OBCHODY.md`, časť „Na čo sa opýtať“.
 9C. **Režim merania** ✔ (web bez provízií, 1 PR do `uat` + 1 malý PR do `main`):
    - Jeden prepínač v `config/site.ts`: `MONETIZATION = 'off' | 'on'`, predvolene `'off'`. Platí pre celý web. Odkaz tvorí `src/lib/shop-link.ts` pri zostavení stránky, v dátach (`products.json`, archív) je len priama adresa.

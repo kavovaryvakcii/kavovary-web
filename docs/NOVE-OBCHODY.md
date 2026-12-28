@@ -10,15 +10,16 @@ Cieľ: pred spustením ostrého webu pridať aspoň 3 veľké obchody. Všetko j
 |---|---|---|
 | **Dognet** (už máme účet) | Prihlásiť sa → **Kampane** → filtrovať krajinu **Slovensko** → hľadať elektro, kávu, domácnosť. Pri každej vhodnej kampani kliknúť **Prihlásiť sa do kampane**. | Planeo Elektro, ďalšie elektro a pražiarne |
 | **Alza** | Na stránke Alza vyhľadať „Alza affiliate“ a prečítať podmienky pre Slovensko. Ak program beží cez sieť CJ, prihlásiť sa cez CJ. | Alza.sk |
-| **CJ (Commission Junction)** | Registrácia ako *Publisher* na cj.com (zadarmo). Potom **Advertisers** → hľadať obchody. | Alza, Mall, ďalšie |
+| **CJ (Commission Junction)** | Registrácia ako *Publisher* na cj.com (zadarmo). Potom **Advertisers** → hľadať obchody. | Alza, ďalšie |
 | **eHUB** | Registrácia ako *Partner* na ehub.cz (zadarmo). Potom zoznam kampaní. | kávové e-shopy, pražiarne (aj české) |
 | **Admitad** | Registrácia ako *Publisher* (zadarmo). | rôzne obchody v regióne |
-| **Priamo obchod** | Ak obchod nie je v žiadnej sieti, napísať mu e-mail (vzor nižšie). | Nay.sk, Mall.sk, Datart.sk, Okay.sk, Electro World, slovenské pražiarne |
+| **Priamo obchod** | Ak obchod nie je v žiadnej sieti, napísať mu e-mail (vzor nižšie). | Nay.sk, slovenské pražiarne |
 
 ## Stav a poradie
 
-- **Alza** – oslovená, čaká sa na odpoveď (udávajú 3 pracovné dni).
-- **Ďalšie na rade:** Planeo cez Dognet, potom Nay, Datart, Mall a Okay. Netreba čakať na Alzu.
+- **Alza, Planeo, Nay** – oslovené, čaká sa na odpoveď (stav 28. 12. 2026).
+- **Neoslovovať, na Slovensku už nefungujú:** Datart (od 1. 9. 2024 súčasť Nay), Mall (od 31. 3. 2025 na Allegre), Okay (skončilo začiatkom roka 2025).
+- **Náhradníci:** treba nájsť aspoň 2 ďalšie obchody, pred spustením potrebujeme 3 a niektorý z oslovených môže odmietnuť.
 - Prednosť majú obchody s **automatickými kávovarmi**, tie na webe chýbajú najviac.
 
 ## Na čo sa opýtať
