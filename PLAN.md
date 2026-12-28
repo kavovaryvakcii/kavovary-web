@@ -31,6 +31,7 @@ Požiadavky majiteľa:
 11. E-mailová schránka **info@kavovaryvakcii.sk** (pravdepodobne cez Websupport) – bod 14.4.
 12. **Štatistika predajov pri produkte** (vzor FAVI.sk): koľko ľudí, kedy a za koľko kúpilo – Dognet dáva predaje len po obchodoch, preto pri produkte prechody do obchodu (od 3) + sub-ID v odkaze; interný prehľad v Google Tabuľke. Fáza 5C.
 13. **Hodnotenie spokojnosti** pri produkte: hviezdičky + text, priemer a počet pri produkte. Fáza 5D.
+14. **Spustenie v režime merania** (28. 12. 2026): ostrý web pôjde von najprv bez provízií a bez reklamy, len s meraním návštev a prechodov do obchodov. Provízie sa zapnú až po rozhodnutí majiteľa podľa čísel. Fázy 9C, 10 – 12.
 
 ### Použité služby (všetky zadarmo)
 | Služba | Na čo | Prečo zadarmo |
@@ -368,7 +369,18 @@ Infraštruktúra je v kóde od začiatku, ale vypnutá (`enabled: false`), kým 
 
 ## 15. Postup (fázy)
 
-Všetko sa vyvíja a overuje na UAT; produkcia sa mení až vo fáze 10.
+Všetko sa vyvíja a overuje na UAT; produkcia sa mení až vo fáze 10 (jediná výnimka: malá úprava starého webu v 9C).
+
+**Stav k 28. 12. 2026:** fázy 1 – 8 a oba PR fázy 9 sú hotové. Beží 9B (Alza oslovená, čaká sa na odpoveď).
+
+| Fáza | Čo | Čaká na | Kto |
+|---|---|---|---|
+| 9B | nové obchody, najmä s automatickými kávovarmi | odpovede obchodov | majiteľ osloví, Claude pridá feed |
+| 9C | režim merania (odkazy bez provízie) | nič, dá sa začať hneď | Claude |
+| 9D | nákupné stránky | aspoň 1 obchod s automatickými kávovarmi z 9B | Claude napíše, majiteľ schváli |
+| 10 | spustenie ostrého webu v režime merania | 9B, 9C, 9D | majiteľ schváli |
+| 11 | meranie a vyhodnotenie | 10 | spoločne |
+| 12 | zapnutie provízií alebo ukončenie | rozhodnutie z 11 | majiteľ rozhodne |
 
 1. **Infraštruktúra UAT a e-mail**: vetva `uat`, repozitár `kavovary-web-uat`, token `UAT_DEPLOY_TOKEN`, DNS `uat.kavovaryvakcii.sk` a schránka/presmerovanie info@ s SPF/DKIM/DMARC (urobí majiteľ podľa návodu, bod 14.4), workflowy `pr-check.yml` a `uat.yml` (kým nie je Astro projekt, UAT nasadzuje zástupnú stránku `tools/uat-placeholder.html`), návod `docs/UAT-NAVOD.md`, PR s `uat.yml` do `main` kvôli plánovaným behom.
 2. **Kostra**: Astro projekt, layout, karta a hlavička z `sablona.html` (vzhľad 1:1), úvod z testovacích dát. Testovacie dáta `src/data/products.json` sú vytiahnuté z dnešného `index.html` na `gh-pages` skriptom `tools/extract-fixture.mjs` (do fázy 3). Abecedné radenie značiek (požiadavka 1) je hotové už tu.
@@ -387,7 +399,32 @@ Všetko sa vyvíja a overuje na UAT; produkcia sa mení až vo fáze 10.
    - druhý PR ✔ (po vložení novej verzie skriptu majiteľom) formulár spätnej väzby, jeden hárok „Spätná väzba“ so stĺpcom „Prostredie“, limit odoslaní v skripte (nie v prehliadači), mazanie po 24 mesiacoch.
    - Obrázky Tchibo ✔: server Tchibo nastavuje cookies pri každom obrázku, preto sa obrázky ukladajú zmenšené na náš web (`localImages` v `feeds/config.ts`, `feeds/images.ts`). Pri každom novom obchode zopakovať kontrolu cookies.
 9B. **Ďalšie feedy** (požiadavka majiteľa 23. 12.: bez väčšieho počtu obchodov web nejde von): majiteľ sa zadarmo prihlási do affiliate sietí a kampaní (Dognet – napr. Planeo; Alza vlastný program alebo CJ; CJ, eHUB, Admitad; priamo Nay, Mall, Datart, Okay, Electro World, slovenské pražiarne) podľa `docs/NOVE-OBCHODY.md`. V kóde: affiliate odkazy podľa siete pri obchode (`dognet`, `ehub`, `cj`, `alza`, `feed` = odkaz z feedu) s testami, nové obchody po jednom PR podľa `docs/NOVY-FEED.md`, pri veľkých feedoch len zmapované kategórie na sklade so zľavou, stránkovanie nad 500 produktov v kategórii. Tajné adresy feedov len v GitHub Secrets.
-10. **Schválenie UAT a produkcia** (podmienky: aspoň 3 nové veľké obchody z fázy 9B, vyplnené údaje prevádzkovateľa): kontrolný zoznam (bod 16) → PR `uat` → `main` → `production.yml`, odstránenie `noindex`, Search Console, zmazanie `generate.py`, `mapovanie.py`, `sablona.html`, starého `update.yml`.
+   - Priorita (28. 12.): obchody s **automatickými kávovarmi**. Z 551 produktov na UAT je ich len 7.
+   - Stav oslovených obchodov: Alza – oslovená, čaká sa na odpoveď. Ostatné sa oslovujú súbežne, nečaká sa na Alzu.
+   - Každého obchodu a siete sa opýtať aj na otázky z `docs/NOVE-OBCHODY.md`, časť „Na čo sa opýtať“.
+9C. **Režim merania** (web bez provízií, 1 PR do `uat` + 1 malý PR do `main`):
+   - Jeden prepínač v `config/site.ts`: `MONETIZATION = 'off' | 'on'`, predvolene `'off'`. Platí pre celý web.
+   - Pri `'off'` vedie „Do obchodu“ **priamo na produkt v obchode** (dnešné pole `url`, bez cudzích sledovacích parametrov), na karte, v detaile, v „Kde kúpiť“, v porovnávači aj v štruktúrovaných dátach. Atribút `rel` je `nofollow` bez `sponsored`. Reklamné pozície ostanú vypnuté, aj keby bola v `config/ads.ts` aktívna kampaň.
+   - Texty podľa prepínača: pätička, `/affiliate-odkazy/` (pri `'off'` sa negeneruje a nie je v pätičke ani v sitemap), `/cookies/`, `/ochrana-osobnych-udajov/`, `/podmienky-pouzivania/`, `/o-nas/`. Web nesmie tvrdiť, že má provízie, keď ich nemá, a naopak.
+   - Meranie: každý prechod už zapisuje Google Tabuľka. Doplniť do hárku Prehľad mesačný súhrn len z ostrého webu (kliky z UAT sa vynechajú podľa domény v stĺpci „Stránka“): prechody podľa obchodu a kategórie a odhad provízie. Sadzby a podiel nákupov sú v samostatnom hárku, ktorý mení len majiteľ. Majiteľ vymení `Code.gs` podľa návodu.
+   - Údaje prevádzkovateľa: `OPERATOR` dostane typ `osoba` (meno, kontakt, bez IČO a registra) a `podnikatel` (dnešné povinné polia). Ktoré údaje musí mať nezárobkový web fyzickej osoby, potvrdí majiteľ s odborníkom pred fázou 10.
+   - Testy: pri `'off'` nie je v zostavenom webe (`dist/`) ani jeden odkaz na affiliate sieť a každé „Do obchodu“ smeruje na doménu obchodu; pri `'on'` platí dnešná kontrola `go.dognet.com/?chid=`.
+   - **Dnešný ostrý web** (`generate.py`) má stále odkazy Dognet. Malý PR do `main` ich zmení na priame, aby režim bez provízií platil aj pred fázou 10. Zlúči ho majiteľ.
+   - Povolenie feedov: majiteľ sa opýta Dognetu a obchodov, či sa ich feed môže zobrazovať aj bez affiliate odkazu. Najdôležitejšie je Tchibo (feed určený pre Dognet, približne polovica ponuky). Obchod, ktorý nesúhlasí, sa v režime merania nezobrazí (`status: 'test'`).
+9D. **Nákupné stránky** (stránky, ktoré pomôžu vybrať; obsah pripraví Claude, majiteľ schváli každý text):
+   - Prvé tri: „Automatický kávovar do 400 €“, „Pákový kávovar pre začiatočníkov“, „Automatický, pákový alebo kapsulový kávovar?“. Témy sa potvrdia podľa toho, aké produkty budú z 9B.
+   - Stavba: na čo sa pozerať, 3 až 5 modelov s výhodami a nevýhodami, živá cena a „Do obchodu“ z našich dát. Skončená ponuka sa sama nahradí alebo skryje.
+   - Pravda v texte: len údaje výrobcu a obchodu. Netvrdiť, že sme kávovar testovali, ak sme ho netestovali.
+   - Technicky: šablóna `/poradca/…`, titulok, popis, sitemap, štruktúrované dáta ako vo fáze 8, odkazy z kategórií. Ďalšie stránky pribúdajú vo fáze 11 podľa toho, čo ľudia hľadajú v Search Console.
+10. **Schválenie UAT a spustenie v režime merania** (podmienky: aspoň 3 nové veľké obchody z fázy 9B, aspoň jeden s automatickými kávovarmi; hotové 9C a 9D; `MONETIZATION = 'off'`; vyplnené údaje prevádzkovateľa; vyriešené povolenia feedov vrátane obrázkov Tchibo; zmazané skúšobné riadky v Google Tabuľke): kontrolný zoznam (bod 16) → PR `uat` → `main` → `production.yml`, odstránenie `noindex`, Search Console, zmazanie `generate.py`, `mapovanie.py`, `sablona.html`, starého `update.yml`.
+11. **Meranie a vyhodnotenie** (6 až 9 mesiacov od spustenia):
+   - Raz mesačne: návštevy (Cloudflare), hľadané výrazy a pozície (Search Console), prechody do obchodov (Google Tabuľka) a odhad provízie.
+   - Každý mesiac 1 až 2 nové nákupné stránky a úprava tých, ktoré sú v Googli blízko prvej strany.
+   - Kontrolné body: po 3 mesiacoch, či je web v Googli a rastie; po 6 mesiacoch rozhodnutie o fáze 12, alebo pokračovanie najviac do 9. mesiaca. November a december sa nehodnotia ako bežné mesiace.
+12. **Zapnutie provízií, alebo ukončenie** (rozhoduje majiteľ):
+   - **Zapnúť**: najprv vyriešená právna forma a údaje prevádzkovateľa, potom PR s `MONETIZATION = 'on'`, overenie odkazov každej siete a textov stránok. Reklama a `/inzercia/` až pri dostatočnej návštevnosti.
+   - **Vypnúť späť**: ten istý prepínač na `'off'` a nové nasadenie. Musí ísť kedykoľvek, bez ďalších zmien v kóde.
+   - **Ukončiť**: web ostane ako nezárobkový alebo sa zavrie.
 
 ## 16. Overenie
 
@@ -395,7 +432,7 @@ Všetko sa vyvíja a overuje na UAT; produkcia sa mení až vo fáze 10.
 - Vitest: `categorize` (najdlhší prefix, oddeľovače `>`/`|`, Google ID), `brands` (De'Longhi varianty), ceny, `make_aff_link` (Tradedoubler), adaptéry na vzorkách z `tests/fixtures/`, `match` (EAN, značka + MPN), `dedupe` (sesterský obchod), archív (0/30/31 dní), abecedné radenie značiek („Ostatné“ posledné).
 - `astro check` bez chýb, `npm run build` bez chýb.
 - Kontrola nad `dist/`: každá indexovaná stránka má unikátny `<title>`, `description`, `canonical`; žiadna URL zo sitemapy nemá `noindex`; na UAT build má `noindex` na všetkých stránkach a žiadny sitemap.
-- Playwright na `astro preview`: úvod, kategória, typ, značka, obchod, detail, právne stránky vrátia 200; filter značky zmení počet kariet; porovnávač otvorí tabuľku; affiliate odkaz obsahuje `go.dognet.com/?chid=`; reklama s testovacou kampaňou má štítok „Reklama“ a s `enabled: false` sa nevykreslí.
+- Playwright na `astro preview`: úvod, kategória, typ, značka, obchod, detail, právne stránky vrátia 200; filter značky zmení počet kariet; porovnávač otvorí tabuľku; odkaz „Do obchodu“ podľa `MONETIZATION` (`'off'` = priamo na doménu obchodu, nikde affiliate sieť; `'on'` = `go.dognet.com/?chid=`); reklama s testovacou kampaňou má štítok „Reklama“ a s `enabled: false` sa nevykreslí.
 
 **Na UAT pred schválením (kontrolný zoznam pre majiteľa):**
 - `reports/feedy.txt`: všetky živé feedy bez chýb, počty zodpovedajú; rozhodnutie o Electronic-star.sk zapísané.
