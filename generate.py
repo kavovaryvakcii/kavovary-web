@@ -13,7 +13,6 @@ from mapovanie import MAPA, PREPISY
 
 os.makedirs("public", exist_ok=True)
 
-CHID = "pHNF5Pnw"
 
 # Každý obchod môže mať viac adries feedu. Skúšajú sa po poradí, kým jedna nefunguje.
 # "format": "xml" (predvolené) alebo "jsonl". "vzorky": True = do vzorky_feedov.txt sa uložia prvé 2 záznamy na kontrolu.
@@ -68,26 +67,23 @@ def parse_price(val):
         return 0.0
 
 
-def odstran_cudzi_tracking(product_url):
-    """Z odkazu Tradedoubler vytiahne cieľovú adresu obchodu, aby sme použili vlastný Dognet odkaz."""
+def priamy_odkaz(product_url):
+    """Priama adresa produktu v obchode: bez obalu affiliate siete (Dognet, Tradedoubler) a bez utm_* parametrov."""
     try:
-        d = urllib.parse.urlparse(product_url)
-        if "tradedoubler" in d.netloc.lower():
+        for _ in range(2):  # Dognet môže obaľovať Tradedoubler
+            d = urllib.parse.urlparse(product_url)
+            if d.netloc.lower() != "go.dognet.com" and "tradedoubler" not in d.netloc.lower():
+                break
             qs = urllib.parse.parse_qs(d.query)
-            for k in ("url", "URL"):
-                if k in qs and qs[k]:
-                    return urllib.parse.unquote(qs[k][0])
-    except Exception:
-        pass
-    return product_url
-
-
-def make_aff_link(product_url):
-    if "go.dognet.com" in product_url:
+            ciel = qs.get("url") or qs.get("URL")
+            if not ciel:
+                break
+            product_url = ciel[0]
+        d = urllib.parse.urlparse(product_url)
+        dopyt = "&".join(q for q in d.query.split("&") if q and not q.lower().startswith("utm_"))
+        return urllib.parse.urlunparse(d._replace(query=dopyt))
+    except ValueError:
         return product_url
-    product_url = odstran_cudzi_tracking(product_url)
-    encoded = urllib.parse.quote(product_url, safe="")
-    return f"https://go.dognet.com/?chid={CHID}&url={encoded}"
 
 
 def norm_path(p):
@@ -404,7 +400,7 @@ for feed in FEEDS:
                 "zlava": zlava,
                 "obrazok": img,
                 "ikona": IKONY[kategoria],
-                "link": make_aff_link(url),
+                "link": priamy_odkaz(url),
                 "obchod": feed["obchod"],
                 "znacka": znacka.strip() if znacka else "",
             })
@@ -442,7 +438,7 @@ for p in produkty:
         f'<div class="card-img-wrap">{badge_html}{media}</div>'
         f'<div class="card-body"><div class="shop-name">{e(p["obchod"])} • {e(p["podtyp_nazov"])}</div><h2 class="product-title">{e(p["nazov"])}</h2>'
         f'<div class="card-footer"><div class="price-box"><span class="price-new">{p["akciova_cena"]:.2f} €</span>{old_price_html}</div>'
-        f'<a href="{e(p["link"])}" target="_blank" rel="nofollow sponsored" class="btn">Pozrieť akciu v obchode →</a></div></div></article>'
+        f'<a href="{e(p["link"])}" target="_blank" rel="nofollow" class="btn">Pozrieť akciu v obchode →</a></div></div></article>'
     )
 
 try:
