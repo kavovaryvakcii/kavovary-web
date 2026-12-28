@@ -15,6 +15,21 @@ Cieľ: pred spustením ostrého webu pridať aspoň 3 veľké obchody. Všetko j
 | **Admitad** | Registrácia ako *Publisher* (zadarmo). | rôzne obchody v regióne |
 | **Priamo obchod** | Ak obchod nie je v žiadnej sieti, napísať mu e-mail (vzor nižšie). | Nay.sk, Mall.sk, Datart.sk, Okay.sk, Electro World, slovenské pražiarne |
 
+## Stav a poradie
+
+- **Alza** – oslovená, čaká sa na odpoveď (udávajú 3 pracovné dni).
+- **Ďalšie na rade:** Planeo cez Dognet, potom Nay, Datart, Mall a Okay. Netreba čakať na Alzu.
+- Prednosť majú obchody s **automatickými kávovarmi**, tie na webe chýbajú najviac.
+
+## Na čo sa opýtať
+
+Web pôjde von najprv bez provízií (`PLAN.md`, fázy 9C a 10). Pri každom obchode a sieti sa preto opýtajte:
+
+1. Môžeme zobrazovať produkty z feedu aj s **priamym odkazom na obchod, bez affiliate odkazu**?
+2. Môže sa do programu prihlásiť aj **fyzická osoba – nepodnikateľ**, alebo treba IČO?
+3. Zruší sa účet alebo schválená kampaň, ak nejaký čas neprinesie žiadne predaje?
+4. Môžeme obrázky produktov ukladať zmenšené na našom webe?
+
 ## Čo vyplniť pri registrácii
 
 - **Web:** `https://kavovaryvakcii.sk`
