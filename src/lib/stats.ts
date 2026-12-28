@@ -1,6 +1,7 @@
 // Prechody do obchodov a predaje pri produkte (dáta z npm run feeds → src/data/stats.live.json).
 import type { RatingSummary, Stats } from '../../feeds/stats.ts';
 import { MIN_SHOWN } from '../../config/site';
+import { getTab } from '../../config/taxonomy';
 import type { Product } from './products';
 
 const live = import.meta.glob<{ default: Stats }>('../data/stats.live.json', { eager: true });
@@ -68,5 +69,5 @@ export const formatAvg = (avg: number) => avg.toFixed(1).replace('.', ',');
 
 /** Atribúty odkazu do obchodu, podľa ktorých skript odošle prechod (src/scripts/track.ts). */
 export function trackAttrs(p: Product): Record<string, string | number> {
-  return { 'data-pid': p.id, 'data-shop': p.shop, 'data-pname': p.name, 'data-price': p.price, 'data-discount': p.discount };
+  return { 'data-pid': p.id, 'data-shop': p.shop, 'data-pname': p.name, 'data-price': p.price, 'data-discount': p.discount, 'data-pcat': getTab(p.category)?.name ?? '' };
 }

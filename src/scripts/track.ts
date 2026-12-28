@@ -17,6 +17,7 @@ export function initTracking(): void {
       name: d.pname,
       price: Number(d.price),
       discount: Number(d.discount),
+      category: d.pcat,
       // s doménou – skúšobné kliky z UAT sa v tabuľke dajú odlíšiť od ostrej prevádzky
       page: location.hostname + location.pathname,
     });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { brandKey, computePrices, currencyFromText, makeAffLink, parsePrice, plainText, roundHalfEven } from '../../feeds/normalize.ts';
+import { brandKey, computePrices, currencyFromText, directUrl, makeAffLink, parsePrice, plainText, roundHalfEven } from '../../feeds/normalize.ts';
 
 describe('parsePrice', () => {
   it.each([
@@ -42,6 +42,18 @@ describe('makeAffLink', () => {
       'https://go.dognet.com/?chid=pHNF5Pnw&url=https%3A%2F%2Fshop.sk%2Fa',
     );
   });
+});
+
+describe('directUrl', () => {
+  it.each([
+    ['https://www.tchibo.sk/p?article_id=1', 'https://www.tchibo.sk/p?article_id=1'],
+    ['https://shop.sk/p?variantId=8&utm_source=x&UTM_medium=y&gclid=z#popis', 'https://shop.sk/p?variantId=8#popis'],
+    ['https://shop.sk/p?utm_source=x', 'https://shop.sk/p'],
+    ["https://shop.sk/p?q=a+b&n=(x)'&a_aid=1", "https://shop.sk/p?q=a+b&n=(x)'"],
+    ['https://go.dognet.com/?chid=x&url=https%3A%2F%2Fshop.sk%2Fa%3Fb%3D1%26a_bid%3D2', 'https://shop.sk/a?b=1'],
+    ['https://clk.tradedoubler.com/click?p=1&url=https%3A%2F%2Fshop.sk%2Fa', 'https://shop.sk/a'],
+    ['nie je adresa', 'nie je adresa'],
+  ])('%s → %s', (inp, out) => expect(directUrl(inp)).toBe(out));
 });
 
 describe('ostatné', () => {

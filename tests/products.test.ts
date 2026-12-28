@@ -5,12 +5,13 @@ import { byDiscount, type Product } from '../src/lib/products';
 const products = sample as Product[];
 
 describe('testovacie dáta', () => {
-  it('každý produkt má povinné polia a affiliate odkaz Dognet', () => {
+  it('každý produkt má povinné polia a priamu adresu v obchode', () => {
     for (const p of products) {
       expect(p.name).toBeTruthy();
       expect(p.shop).toBeTruthy();
       expect(p.price).toBeGreaterThan(0);
-      expect(p.affUrl).toMatch(/^https:\/\/go\.dognet\.com\/\?chid=pHNF5Pnw&url=/);
+      expect(new URL(p.url).hostname.endsWith(p.shop.toLowerCase())).toBe(true);
+      expect(p).not.toHaveProperty('affUrl');
     }
   });
 

@@ -8,7 +8,8 @@ export interface Product {
   id: string;
   shop: string;
   name: string;
-  affUrl: string;
+  /** Priama adresa produktu v obchode; odkaz na stránke tvorí shopHref (src/lib/shop-link.ts) */
+  url: string;
   images: string[];
   brandKey: string;
   brandName: string;
@@ -20,7 +21,6 @@ export interface Product {
   discount: number;
   currency: 'EUR';
   /** Údaje z feedu (len pri živých dátach) */
-  url?: string;
   itemId?: string;
   ean?: string;
   mpn?: string;

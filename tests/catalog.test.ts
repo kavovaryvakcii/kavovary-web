@@ -4,7 +4,7 @@ import type { Product } from '../src/lib/products';
 
 let n = 0;
 const P = (o: Partial<Product>): Product => ({
-  id: (++n).toString(16).padStart(12, 'a'), shop: 'Tchibo.sk', name: 'Produkt', affUrl: 'https://go.dognet.com/?x', images: [],
+  id: (++n).toString(16).padStart(12, 'a'), shop: 'Tchibo.sk', name: 'Produkt', url: 'https://www.tchibo.sk/x', images: [],
   brandKey: 'tchibo', brandName: 'Tchibo', category: 'kava', subcategory: 'kapsuly', subcategoryName: 'Kapsuly',
   price: 10, oldPrice: 10, discount: 0, currency: 'EUR', ...o,
 });

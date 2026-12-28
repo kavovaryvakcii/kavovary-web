@@ -1,6 +1,7 @@
 // Archív skončených akcií: produkt, ktorý z feedu zmizol, má ešte ARCHIVE_DAYS dní stránku
 // „Akcia skončila“ (namiesto chyby 404). Staré adresy premenovaných produktov presmerujú na novú.
 import type { Product } from '../src/lib/products.ts';
+import { dropAffUrl } from './previous.ts';
 import { productSlug } from '../src/lib/slug.ts';
 
 export const ARCHIVE_DAYS = 30;
@@ -63,7 +64,9 @@ export async function loadArchive(siteUrl: string, log: (m: string) => void = co
   try {
     const r = await fetch(url, { signal: AbortSignal.timeout(60_000) });
     if (!r.ok) throw new Error(`HTTP ${r.status}`);
-    return (await r.json()) as Archive;
+    const archive = (await r.json()) as Archive;
+    for (const e of Object.values(archive)) e.product = dropAffUrl(e.product);
+    return archive;
   } catch (e) {
     log(`Archív nie je k dispozícii (${(e as Error).message}) – začínam s prázdnym.`);
     return null;

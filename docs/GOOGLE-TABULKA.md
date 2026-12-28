@@ -2,7 +2,7 @@
 
 Web je statický a nemá vlastný server. Kliknutia na „Do obchodu“ preto ukladá malý program, **Google Apps Script**, do vašej **Google Tabuľky**. Je to zadarmo a stačí naň bežný Google účet.
 
-- **Čo sa ukladá:** čas, ID produktu, obchod, názov produktu, cena, zľava a stránka, z ktorej návštevník klikol.
+- **Čo sa ukladá:** čas, ID produktu, obchod, názov produktu, cena, zľava, stránka, z ktorej návštevník klikol, a kategória.
 - **Čo sa neukladá:** IP adresa ani cookies. E-mail len vtedy, keď ho návštevník sám napíše do spätnej väzby. Pri prechodoch si web v prehliadači návštevníka nič neukladá (čo ukladá porovnávač a hodnotenia, je na stránke Cookies).
 - **Ako sa to prejaví na webe:** pri každej obnove webu (každé 3 hodiny) si web stiahne súhrn. Pri produkte s aspoň 3 prechodmi za 30 dní ukáže „🔥 N× do obchodu“.
 
@@ -53,7 +53,7 @@ Celé nastavenie trvá asi 10 minút. Postupujte krok za krokom.
 5. Objaví sa upozornenie **„Google neoveril túto aplikáciu“**. Je to v poriadku: aplikácia je váš vlastný skript, nikto iný ho nevydal. Vľavo dole kliknite na **Rozšírené**, potom na **Prejsť na projekt Projekt bez názvu (nebezpečné)**.
 6. Kliknite na **Povoliť**. Skript tým dostane prístup k vašim tabuľkám a povolenie posielať e-maily z vášho Google účtu (používa len túto tabuľku a píše len vám).
 7. Dole sa otvorí „Denník vykonávania“. Keď sa v ňom objaví **Vykonávanie bolo dokončené**, je hotovo.
-8. Prepnite sa na kartu s tabuľkou. Dole pribudli hárky **Prehľad**, **Prechody**, **Predaje**, **Hodnotenia** a **Spätná väzba**.
+8. Prepnite sa na kartu s tabuľkou. Dole pribudli hárky **Prehľad**, **Prechody**, **Predaje**, **Hodnotenia**, **Spätná väzba** a **Sadzby**.
 
 ## Krok 6: Zverejnite skript ako webovú aplikáciu
 
@@ -94,12 +94,35 @@ Celé nastavenie trvá asi 10 minút. Postupujte krok za krokom.
   - prechody za 30 dní podľa obchodu (aj s priemernou cenou);
   - prechody po dňoch;
   - 100 najžiadanejších produktov;
-  - predaje a provízie podľa obchodu.
+  - predaje a provízie podľa obchodu;
+  - mesačný súhrn ostrého webu s odhadom provízie (úplne vpravo, od stĺpca S).
 - **Predaje:** sem môžete vkladať predaje z Dognetu (pozri nižšie).
 
-Riadky so stránkou `uat.kavovaryvakcii.sk/…` sú skúšobné kliky z testovacej verzie. Pred spustením ostrého webu ich zmažte, aby sa nezapočítali.
+Riadky so stránkou `uat.kavovaryvakcii.sk/…` sú skúšobné kliky z testovacej verzie. Mesačný súhrn ich vynecháva, ostatné tabuľky nie. Pred spustením ostrého webu ich zmažte, aby sa nezapočítali.
 
 Podozrivé riadky (napr. zjavný spam) môžete pokojne zmazať. Pri ďalšej obnove webu sa čísla prepočítajú.
+
+## Mesačný súhrn a odhad provízie (hárok „Sadzby“)
+
+Web zatiaľ nemá provízie. Súhrn ukazuje, koľko by približne zarobil, keby ich mal.
+
+**Kde to je:** hárok **Prehľad**, posuňte sa vpravo na stĺpec **S**. Pre posledných 12 mesiacov vidíte prechody podľa obchodu a kategórie. Prvý riadok každého mesiaca je **Spolu**. Počíta sa len ostrý web, kliky z UAT nie. Kým nový web nie je spustený, je tam „zatiaľ žiadne“.
+
+**Ako sa odhad počíta:** prechody × priemerná cena × podiel nákupov × provízia. Napríklad 200 prechodov × 100 € × 3 % × 5 % = 30 €.
+
+**Čo vyplniť v hárku Sadzby:**
+
+1. Dole v tabuľke kliknite na hárok **Sadzby**. Názvy obchodov sú pripravené.
+2. Stĺpec **Provízia**: percento, ktoré platí obchod (v Dognete pri kampani). Napíšte napr. `5`, tabuľka ukáže `5,0%`.
+   - Obchody zvyčajne platia z ceny **bez DPH**, web má ceny s DPH. Pri DPH 23 % preto sadzbu vydeľte číslom 1,23, napr. 5 % → `4,1`.
+3. Stĺpec **Podiel nákupov**: koľko zo 100 prechodov skončí nákupom. Presné číslo zatiaľ nepoznáme, je to váš odhad. Skúste nižšiu aj vyššiu hodnotu a pozrite, ako sa výsledok zmení.
+4. Stĺpec **Kategória** nechajte prázdny, sadzba potom platí pre celý obchod. Ak má kategória inú sadzbu, pridajte nový riadok s rovnakým obchodom a kategóriou **Kávovary**, **Káva**, **Ručná príprava** alebo **Príslušenstvo**.
+5. Hore v menu kliknite na **Štatistika** → **Obnoviť prehľad**.
+
+- **„chýba sadzba“** = v hárku Sadzby nie je pri obchode provízia alebo podiel nákupov.
+- **„aspoň 12,5“** = súčet len tých riadkov, ktoré sadzbu majú.
+- Skript hárok Sadzby iba založí. Vaše čísla nikdy nemení, ani po novom spustení **setup**.
+- Nový obchod si pridajte ako nový riadok s rovnakým názvom ako v hárku Prechody.
 
 ## Hodnotenia návštevníkov (hárok „Hodnotenia“)
 

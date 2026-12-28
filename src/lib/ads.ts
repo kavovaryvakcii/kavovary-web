@@ -1,4 +1,5 @@
 // Výber reklám pre stránku. Nastavenie: config/ads.ts.
+import { MONETIZATION } from '../../config/site';
 import { ADS_ENABLED, AD_SLOTS, CAMPAIGNS, SPONSORED, type AdTargets, type Campaign, type SlotId, type Sponsored } from '../../config/ads';
 import { SUBCATEGORIES, TABS } from '../../config/taxonomy';
 import type { ListingItem } from './catalog';
@@ -89,10 +90,14 @@ const demoCampaigns = (): Campaign[] =>
     to: '2999-12-31',
   }));
 
-const campaigns: Campaign[] = demo ? demoCampaigns() : ADS_ENABLED ? CAMPAIGNS : [];
-const sponsored: Sponsored[] = demo
+/** Bez provízií (MONETIZATION = 'off') sa nezobrazí žiadna reklama, ani keď je kampaň zapnutá. */
+export const adsAllowed = (enabled: boolean, monetization: 'off' | 'on' = MONETIZATION): boolean => enabled && monetization === 'on';
+const showDemo = adsAllowed(demo);
+const showAds = adsAllowed(ADS_ENABLED);
+const campaigns: Campaign[] = showDemo ? demoCampaigns() : showAds ? CAMPAIGNS : [];
+const sponsored: Sponsored[] = showDemo
   ? [{ id: 'skuska', advertiser: 'Skúšobný inzerent', brands: ['klarstein'], from: '2000-01-01', to: '2999-12-31' }]
-  : ADS_ENABLED
+  : showAds
     ? SPONSORED
     : [];
 const now = new Date();

@@ -107,13 +107,18 @@ await page.locator('.card:visible .compare-check').nth(1).click();
 check(await page.locator('#compareBar').isVisible(), 'lišta porovnania sa zobrazí');
 await page.click('#openCompareBtn');
 check(await page.locator('#compareModal.open .compare-table').isVisible(), 'tabuľka porovnania sa otvorí');
-check((await page.locator('.compare-table a.btn').count()) === 2, 'v tabuľke sú 2 odkazy do obchodu');
+const compared = await page.locator('.compare-table a.btn').evaluateAll((els) => els.map((e) => ({ href: e.href, rel: e.rel })));
+const cardLink = await page.locator('.card .btn-shop').first().evaluate((e) => e.rel);
+check(compared.length === 2 && compared.every((l) => l.rel === cardLink), 'v tabuľke sú 2 odkazy do obchodu s rovnakým rel ako karta');
 await page.click('#closeModalBtn');
 await page.click('#clearCompareBtn');
 
-// Affiliate odkazy
+// Odkazy do obchodu podľa MONETIZATION (config/site.ts); skúška so zapnutými: build aj tento test s MONETIZATION=on
+const monetized = process.env.MONETIZATION === 'on';
+const shopRel = monetized ? 'nofollow sponsored' : 'nofollow';
+const okShopLink = (h) => monetized ? h.startsWith('https://go.dognet.com/?chid=pHNF5Pnw') : products.some((p) => new URL(h).hostname.endsWith(p.shop.toLowerCase()));
 const hrefs = await page.locator('.card a.btn').evaluateAll((els) => els.map((e) => e.getAttribute('href')));
-check(hrefs.every((h) => h.startsWith('https://go.dognet.com/?chid=pHNF5Pnw')), 'všetky odkazy idú cez Dognet');
+check(hrefs.every(okShopLink), `všetky odkazy idú ${monetized ? 'cez Dognet' : 'priamo do obchodu'}`);
 check(errors.length === 0, `bez chýb JavaScriptu ${errors.length ? errors.join('; ') : ''}`);
 
 // Podstránky (fáza 5A)
@@ -142,8 +147,8 @@ const detailHref = await page.locator('.card .product-title a').first().getAttri
 check((await goto(detailHref)) === 200, `detail ${detailHref}`);
 check((await page.locator('h1.detail-title').count()) === 1, 'detail má nadpis');
 check((await page.locator('.breadcrumbs a').count()) >= 3, 'detail má omrvinky');
-check(((await page.locator('a.detail-btn').getAttribute('href')) ?? '').startsWith('https://go.dognet.com/?chid=pHNF5Pnw'), 'tlačidlo do obchodu cez Dognet');
-check((await page.locator('a.detail-btn').getAttribute('rel')) === 'nofollow sponsored', 'tlačidlo má rel="nofollow sponsored"');
+check(okShopLink((await page.locator('a.detail-btn').getAttribute('href')) ?? ''), 'tlačidlo do obchodu má správnu adresu');
+check((await page.locator('a.detail-btn').getAttribute('rel')) === shopRel, `tlačidlo má rel="${shopRel}"`);
 const grouped = products.find((p) => p.groupId && products.some((q) => q !== p && q.shop === p.shop && q.groupId === p.groupId));
 if (grouped) {
   await goto('/kava/zrnkova-a-mleta/');
@@ -194,7 +199,7 @@ if (statsUrl) {
   await btn.click({ modifiers: ['ControlOrMeta'] }); // druhý klik sa nepočíta
   await page.waitForTimeout(500);
   check(beacons.length === 1 && beacons[0].id === pid && beacons[0].type === 'click', `prechod odoslaný raz (${beacons.length}×, ${pid})`);
-  check(typeof beacons[0]?.price === 'number' && beacons[0]?.page?.endsWith('/'), 'prechod obsahuje cenu a stránku');
+  check(typeof beacons[0]?.price === 'number' && beacons[0]?.page?.endsWith('/') && !!beacons[0]?.category, 'prechod obsahuje cenu, stránku a kategóriu');
   const statsFile = new URL('../src/data/stats.live.json', import.meta.url);
   const stats = existsSync(statsFile) ? JSON.parse(readFileSync(statsFile)) : { clicks: {} };
   const hot = Object.entries(stats.clicks).find(([, n]) => n >= 3);
@@ -356,7 +361,7 @@ check(errors.length === 0, `podstránky bez chýb JavaScriptu ${errors.join('; '
 {
   await page.goto(url, { waitUntil: 'domcontentloaded' });
   const links = await page.locator('.footer-links a').evaluateAll((els) => els.map((e) => e.getAttribute('href')));
-  check(links.length === 7 && links.at(-1) === '/spatna-vazba/' && !links.includes('/inzercia/'), `pätička: ${links.join(' ')}`);
+  check(links.length === (monetized ? 7 : 6) && links.includes('/affiliate-odkazy/') === monetized && links.at(-1) === '/spatna-vazba/' && !links.includes('/inzercia/'), `pätička: ${links.join(' ')}`);
   check((await page.locator('footer .email a').getAttribute('href')) === 'mailto:info@kavovaryvakcii.sk', 'e-mail v pätičke je klikateľný');
   check(!(await (await fetch(base + '/kontakt/')).text()).includes('info@kavovaryvakcii.sk'), 'v HTML stránky Kontakt nie je adresa čitateľná pre zberače');
   check((await page.locator('script[src*="cloudflareinsights"]').count()) === 0, 'UAT sa v Cloudflare nemeria');
@@ -369,6 +374,7 @@ check(errors.length === 0, `podstránky bez chýb JavaScriptu ${errors.join('; '
     await page.setViewportSize({ width: 1366, height: 768 });
     if (shotsDir) await page.screenshot({ path: `${shotsDir}/info${path.replaceAll('/', '-')}pc.png`, fullPage: true });
   }
+  check((await goto('/affiliate-odkazy/')) === (monetized ? 200 : 404), `/affiliate-odkazy/ ${monetized ? 'existuje' : 'neexistuje'}`);
   await goto('/podmienky-pouzivania/');
   check((await page.locator('#hodnotenia').count()) === 1, 'podmienky majú časť o hodnoteniach');
 }
@@ -473,8 +479,8 @@ if (statsUrl) {
   const cols = await pg.locator('.compare-table tr').first().locator('td').count();
   const badges = await pg.locator('.compare-table tr').nth(4).locator('td').allTextContents();
   check(badges.some((t) => / · −/.test(t)), `porovnávač spojí odznak: ${badges.find((t) => / · −/.test(t))}`);
-  const links = await pg.locator('.compare-table a.btn').evaluateAll((els) => els.map((e) => ({ href: e.href, pid: e.dataset.pid })));
-  check(cols === 3 && links.length === 3 && links.every((l) => l.href.startsWith('https://go.dognet.com/') && l.pid) && links.some((l) => l.pid === detailId),
+  const links = await pg.locator('.compare-table a.btn').evaluateAll((els) => els.map((e) => ({ href: e.href, rel: e.rel, pid: e.dataset.pid })));
+  check(cols === 3 && links.length === 3 && links.every((l) => okShopLink(l.href) && l.rel === shopRel && l.pid) && links.some((l) => l.pid === detailId),
     'tabuľka má 3 produkty z 3 stránok s odkazmi a údajmi pre štatistiku');
   await pg.click('#closeModalBtn');
   const other = pg.locator('.card:visible .compare-check:not(.selected)').first();

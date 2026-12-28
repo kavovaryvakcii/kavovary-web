@@ -3,6 +3,7 @@ import type { Product } from '../lib/products';
 import { CATEGORY_ICONS } from '../lib/products';
 import { formatPrice, savedText } from '../lib/format';
 import { productUrl } from '../lib/catalog';
+import { shopHref, SHOP_REL } from '../lib/shop-link';
 import { activityOf, formatAvg, ratingOf, starsText, trackAttrs } from '../lib/stats';
 
 interface Props {
@@ -72,7 +73,7 @@ const saved = p.discount > 0 ? savedText(p) : null;
                 <span class="price-new">{formatPrice(p.price)}</span>
                 {p.oldPrice > p.price ? <span class="price-old">{formatPrice(p.oldPrice)}</span> : null}
             </div>
-            <a href={p.affUrl} target="_blank" rel="nofollow sponsored" class="btn btn-shop" {...trackAttrs(p)}>Do obchodu →</a>
+            <a href={shopHref(p)} target="_blank" rel={SHOP_REL} class="btn btn-shop" {...trackAttrs(p)}>Do obchodu →</a>
         </div>
     </div>
 </article>

@@ -4,7 +4,7 @@ import { productSlug } from '../../src/lib/slug';
 import type { Product } from '../../src/lib/products';
 
 const P = (id: string, name = 'Káva ' + id): Product => ({
-  id: id.padEnd(12, '0'), shop: 'Tchibo.sk', name, affUrl: 'https://go.dognet.com/?x', images: [],
+  id: id.padEnd(12, '0'), shop: 'Tchibo.sk', name, url: 'https://www.tchibo.sk/x', images: [],
   brandKey: 'tchibo', brandName: 'Tchibo', category: 'kava', subcategory: 'kapsuly', subcategoryName: 'Kapsuly',
   price: 10, oldPrice: 12, discount: 17, currency: 'EUR',
 });

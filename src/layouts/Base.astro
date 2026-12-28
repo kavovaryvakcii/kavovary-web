@@ -1,5 +1,6 @@
 ---
 import '../styles/global.css';
+import { monetized, SHOP_REL } from '../lib/shop-link';
 import { isUat } from '../lib/env';
 import { CF_ANALYTICS_TOKEN, STATS_URL } from '../../config/site';
 import AdSlot from '../components/AdSlot.astro';
@@ -36,7 +37,7 @@ const year = new Date().getFullYear();
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <Seo title={title} description={seoDescription(description)} index={index} canonicalPath={canonicalPath} ogImage={ogImage} ogType={ogType} jsonld={jsonld} />
 </head>
-<body data-stats-url={STATS_URL || undefined}>
+<body data-stats-url={STATS_URL || undefined} data-shop-rel={SHOP_REL}>
     {isUat ? <div class="uat-bar">UAT – testovacia verzia, nie je určená pre verejnosť</div> : null}
     <slot />
     {ad ? <AdSlot slot="footer" ctx={ad} /> : null}
@@ -48,7 +49,9 @@ const year = new Date().getFullYear();
             </nav>
             <p class="footer-meta"><Email /> · Ceny aktualizované: {formatDateTime(updatedAt)}</p>
             <p>© {year} kavovaryvakcii.sk – Automatický porovnávač akciových ponúk kávy a kávovarov.</p>
-            <p>Upozornenie: Stránka obsahuje partnerské (affiliate) odkazy. Pri nákupe cez tieto odkazy môžeme získať províziu bez navýšenia ceny pre vás.</p>
+            {monetized
+                ? <p>Upozornenie: Stránka obsahuje partnerské (affiliate) odkazy. Pri nákupe cez tieto odkazy môžeme získať províziu bez navýšenia ceny pre vás.</p>
+                : <p>Odkazy „Do obchodu“ vedú priamo do obchodov. Za nákupy nedostávame províziu.</p>}
         </div>
     </footer>
     {STATS_URL && Astro.url.pathname !== INFO_PAGES.feedback.path ? (

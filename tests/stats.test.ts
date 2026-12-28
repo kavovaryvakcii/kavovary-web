@@ -16,8 +16,8 @@ const id = 'abcdef012345';
 
 describe('Apps Script: prechod', () => {
   it('platný prechod → riadok hárka', () => {
-    const row = logic.clickRow({ type: 'click', id, shop: 'Tchibo.sk', name: 'Káva\nX', price: 12.5, discount: 30.4, page: '/kava/' }, now);
-    expect(row).toEqual([now, id, 'Tchibo.sk', 'Káva X', 12.5, 30, '/kava/']);
+    const row = logic.clickRow({ type: 'click', id, shop: 'Tchibo.sk', name: 'Káva\nX', price: 12.5, discount: 30.4, page: '/kava/', category: 'Káva' }, now);
+    expect(row).toEqual([now, id, 'Tchibo.sk', 'Káva X', 12.5, 30, '/kava/', 'Káva']);
   });
   it('neplatné ID alebo typ → nič', () => {
     expect(logic.clickRow({ type: 'click', id: 'xyz' }, now)).toBeNull();
@@ -88,6 +88,38 @@ describe('Apps Script: prehľad (bez vzorcov)', () => {
   });
   it('prázdne hárky', () => {
     expect(ov([], [], now, 30)).toEqual({ byShop: [], byDay: [], top: [], sales: [] });
+  });
+});
+
+describe('Apps Script: mesačný súhrn', () => {
+  const month = (d: Date) => d.toISOString().slice(0, 7);
+  const live = 'kavovaryvakcii.sk/kava/';
+  const click = (day: string, shop: string, price: number | '', page: string, cat?: string) => [new Date(day), id, shop, 'X', price, 10, page, cat];
+  const clicks = [
+    click('2027-02-03', 'Tchibo.sk', 100, live, 'Káva'),
+    click('2027-02-04', 'Tchibo.sk', 200, 'www.' + live, 'Káva'),
+    click('2027-02-05', 'Tchibo.sk', 50, live, 'Kávovary'),
+    click('2027-02-05', 'Coffeein.sk', 10, live, 'Káva'),
+    click('2027-02-05', 'Tchibo.sk', 999, 'uat.kavovaryvakcii.sk/', 'Káva'),
+    click('2027-02-05', 'Tchibo.sk', 999, 'zlykavovaryvakcii.sk/', 'Káva'),
+    click('2027-01-05', 'Tchibo.sk', '', live),
+  ];
+  it('len ostrý web, sadzba kategórie má prednosť pred sadzbou obchodu', () => {
+    // 0.1 = bunka vo formáte percent, 5 = číslo napísané bez neho
+    const rates = [['tchibo.sk ', '', 0.1, 5, ''], ['Tchibo.sk', 'Kávovary', 0.02, 0.05, ''], ['Coffeein.sk', '', '', '', '']];
+    expect(logic.monthly(clicks, rates, month, 12)).toEqual([
+      ['2027-02', 'Spolu', '', 4, 90, 'aspoň 1,55'],
+      ['2027-02', 'Tchibo.sk', 'Káva', 2, 150, 1.5],
+      ['2027-02', 'Coffeein.sk', 'Káva', 1, 10, 'chýba sadzba'],
+      ['2027-02', 'Tchibo.sk', 'Kávovary', 1, 50, 0.05],
+      ['2027-01', 'Spolu', '', 1, '', 'chýba sadzba'],
+      ['2027-01', 'Tchibo.sk', 'neuvedená', 1, '', 'chýba cena'],
+    ]);
+  });
+  it('úplné sadzby dajú číslo, počet mesiacov je obmedzený, bez dát prázdne', () => {
+    expect(logic.monthly(clicks.slice(0, 2), [['Tchibo.sk', '', '10', '5', '']], month, 12)[0][5]).toBe(1.5);
+    expect(logic.monthly(clicks, [], month, 1).every((r: string[]) => r[0] === '2027-02')).toBe(true);
+    expect(logic.monthly([], [], month, 12)).toEqual([]);
   });
 });
 

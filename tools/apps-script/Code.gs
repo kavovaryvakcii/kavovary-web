@@ -4,11 +4,22 @@
 // e-mail návštevníka len vtedy, keď ho sám napíše do spätnej väzby.
 
 var SHEETS = {
-  clicks: { name: 'Prechody', header: ['Čas', 'ID produktu', 'Obchod', 'Produkt', 'Cena €', 'Zľava %', 'Stránka'] },
+  clicks: { name: 'Prechody', header: ['Čas', 'ID produktu', 'Obchod', 'Produkt', 'Cena €', 'Zľava %', 'Stránka', 'Kategória'] },
   sales: { name: 'Predaje', header: ['Dátum', 'ID produktu (sub-ID)', 'Obchod', 'Suma €', 'Provízia €', 'Poznámka'] },
   ratings: { name: 'Hodnotenia', header: ['Čas', 'ID produktu', 'Kľúč produktu', 'Hviezdičky', 'Text', 'Schválené', 'Produkt', 'Stránka'] },
   feedback: { name: 'Spätná väzba', header: ['Čas', 'Prostredie', 'Hviezdičky', 'Text', 'E-mail', 'Stránka', 'Zariadenie'] },
 };
+/**
+ * Sadzby na odhad provízie (hárok Prehľad, mesačný súhrn). Vypĺňa ich len majiteľ: skript hárok iba založí
+ * s názvami obchodov a potom ho už len číta.
+ */
+var RATES = {
+  name: 'Sadzby',
+  header: ['Obchod', 'Kategória (prázdne = všetky)', 'Provízia', 'Podiel nákupov', 'Poznámka'],
+  shops: ['Coffeein.sk', 'MilenialCafe.sk', 'Klarstein.sk', '4Home.sk', 'Tchibo.sk'],
+};
+/** Koľko mesiacov ukáže mesačný súhrn. */
+var MONTHS_SHOWN = 12;
 /** true = aj hviezdičky sa započítajú až po zaškrtnutí „Schválené“ (pri spame). Text sa vždy zobrazí až po schválení. */
 var STARS_NEED_APPROVAL = false;
 var STATS_DAYS = 30;
@@ -46,6 +57,15 @@ function setup() {
   f.getRange('A:A').setNumberFormat('dd.MM.yyyy HH:mm');
   f.getRange('D:D').setWrap(true);
   f.setColumnWidth(4, 400);
+
+  if (!ss.getSheetByName(RATES.name)) {
+    var r = ss.insertSheet(RATES.name);
+    r.getRange(1, 1, 1, RATES.header.length).setValues([RATES.header]).setFontWeight('bold');
+    r.setFrozenRows(1);
+    r.getRange('C:D').setNumberFormat('0.0%');
+    r.getRange(2, 1, RATES.shops.length, 1).setValues(RATES.shops.map(function (s) { return [s]; }));
+    r.autoResizeColumns(1, RATES.header.length);
+  }
 
   updateOverview();
 
@@ -114,7 +134,8 @@ function updateOverview() {
     var sh = ss.getSheetByName(name);
     return sh && sh.getLastRow() > 1 ? sh.getRange(2, 1, sh.getLastRow() - 1, cols).getValues() : [];
   };
-  var o = overview(values(SHEETS.clicks.name, 7), values(SHEETS.sales.name, 6), now, STATS_DAYS, function (d) {
+  var clicks = values(SHEETS.clicks.name, SHEETS.clicks.header.length);
+  var o = overview(clicks, values(SHEETS.sales.name, 6), now, STATS_DAYS, function (d) {
     return Utilities.formatDate(d, tz, 'yyyy-MM-dd');
   });
   var p = ss.getSheetByName('Prehľad') || ss.insertSheet('Prehľad', 0);
@@ -135,7 +156,13 @@ function updateOverview() {
   block(5, 'Prechody po dňoch', ['Deň', 'Prechody'], o.byDay, 'zatiaľ žiadne');
   block(8, 'Najžiadanejšie produkty za ' + STATS_DAYS + ' dní', ['Produkt', 'Obchod', 'Prechody', 'Cena €', 'Zľava %'], o.top, 'zatiaľ žiadne');
   block(14, 'Predaje podľa obchodu (z Dognetu)', ['Obchod', 'Predaje', 'Suma €', 'Provízia €'], o.sales, 'zatiaľ žiadne');
-  p.autoResizeColumns(1, 17);
+  var byMonth = monthly(clicks, values(RATES.name, RATES.header.length), function (d) {
+    return Utilities.formatDate(d, tz, 'yyyy-MM');
+  }, MONTHS_SHOWN);
+  // Mesiac ako text – inak by si ho tabuľka zmenila na dátum.
+  p.getRange('S:S').setNumberFormat('@');
+  block(19, 'Mesačný súhrn – len ostrý web (odhad podľa hárka Sadzby)', ['Mesiac', 'Obchod', 'Kategória', 'Prechody', 'Priemerná cena €', 'Odhad provízie €'], byMonth, 'zatiaľ žiadne');
+  p.autoResizeColumns(1, 24);
 }
 
 /** Web posiela prechody sem (navigator.sendBeacon, text/plain s JSON). */

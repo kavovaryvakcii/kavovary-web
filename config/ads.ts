@@ -3,7 +3,7 @@
 // Vypnutá alebo prázdna pozícia sa vôbec nevykreslí.
 import type { Tab } from './taxonomy';
 
-/** Hlavný vypínač bannerov aj sponzorovaných produktov. */
+/** Hlavný vypínač bannerov aj sponzorovaných produktov. Platí len s MONETIZATION = 'on' (config/site.ts). */
 export const ADS_ENABLED = false;
 
 /** true = stránka /inzercia/ má odkaz v pätičke a indexuje sa. */

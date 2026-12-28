@@ -1,5 +1,11 @@
 ---
-import Info from '../layouts/Info.astro';
+// Stránka existuje len so zapnutými províziami (MONETIZATION v config/site.ts).
+import Info from '../../layouts/Info.astro';
+import { monetized } from '../../lib/shop-link';
+
+export function getStaticPaths() {
+  return monetized ? [{ params: { index: undefined } }] : [];
+}
 ---
 <Info page="affiliate" description="Ako zarába kavovaryvakcii.sk: provízia z affiliate odkazov, ktorá nemení cenu pre kupujúceho." heading="Affiliate odkazy: ako tento web zarába">
     <p><strong>Odkazy „Do obchodu“ sú partnerské (affiliate) odkazy.</strong> Ak cez ne nakúpite, obchod nám môže zaplatiť províziu. Vaša cena sa tým nezvýši.</p>

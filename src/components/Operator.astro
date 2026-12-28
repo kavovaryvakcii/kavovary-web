@@ -5,9 +5,10 @@ import { OPERATOR } from '../../config/site';
 import { assertOperator, operatorField } from '../lib/operator';
 
 assertOperator();
+const person = OPERATOR.type === 'osoba';
 const rows = [
   ['Prevádzkovateľ', operatorField('name')],
-  ['Sídlo / miesto podnikania', operatorField('address')],
+  [person ? 'Adresa' : 'Sídlo / miesto podnikania', operatorField('address')],
   ['IČO', operatorField('ico')],
   ['Zápis v registri', operatorField('register')],
   ['Telefón', operatorField('phone')],
@@ -15,8 +16,8 @@ const rows = [
 ---
 <table class="params-table operator">
     <tbody>
-        {rows.map(([label, f]) => <tr><th scope="row">{label}</th><td>{f.missing ? <mark>{f.text}</mark> : f.text}</td></tr>)}
-        {OPERATOR.vatId ? <tr><th scope="row">IČ DPH</th><td>{OPERATOR.vatId}</td></tr> : null}
+        {rows.map(([label, f]) => f && <tr><th scope="row">{label}</th><td>{f.missing ? <mark>{f.text}</mark> : f.text}</td></tr>)}
+        {!person && OPERATOR.vatId ? <tr><th scope="row">IČ DPH</th><td>{OPERATOR.vatId}</td></tr> : null}
         <tr><th scope="row">E-mail</th><td><Email /></td></tr>
     </tbody>
 </table>
