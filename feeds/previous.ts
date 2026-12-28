@@ -1,5 +1,6 @@
 // Dáta z predošlého nasadenia. Keď feed obchodu zlyhá, použijú sa jeho produkty
 // z predošlého behu – ale len ak nie sú staršie ako MAX_AGE_HOURS.
+import { directUrl } from './normalize.ts';
 import type { FeedMeta, Product } from '../src/lib/products.ts';
 
 export const MAX_AGE_HOURS = 48;
@@ -7,6 +8,12 @@ export const MAX_AGE_HOURS = 48;
 export interface Previous {
   meta: FeedMeta;
   products: Product[];
+}
+
+/** Dáta nasadené pred režimom merania mali pri produkte aj hotový affiliate odkaz (affUrl) – do nového webu nepatrí. */
+export function dropAffUrl(p: Product): Product {
+  const { affUrl: _, ...rest } = p as Product & { affUrl?: string };
+  return { ...rest, url: directUrl(rest.url) };
 }
 
 export async function loadPrevious(siteUrl: string, log: (m: string) => void = console.log): Promise<Previous | null> {
@@ -19,7 +26,7 @@ export async function loadPrevious(siteUrl: string, log: (m: string) => void = c
         return r.json();
       }),
     );
-    return { meta: m as FeedMeta, products: p as Product[] };
+    return { meta: m as FeedMeta, products: (p as Product[]).map(dropAffUrl) };
   } catch (e) {
     log(`Predošlé dáta nie sú k dispozícii (${(e as Error).message}) – pokračujem bez nich.`);
     return null;

@@ -1,5 +1,5 @@
 // Kontrola reklamných pozícií na skúšobných kampaniach:
-// ADS_DEMO=1 npm run build && npx astro preview --port 4322 &
+// MONETIZATION=on ADS_DEMO=1 npm run build && npx astro preview --port 4322 &
 // node tests/ads.mjs http://localhost:4322 [priečinok-na-screenshoty]
 import { createRequire } from 'node:module';
 

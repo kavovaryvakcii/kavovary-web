@@ -73,6 +73,26 @@ export function stripForeignTracking(productUrl: string): string {
   return productUrl;
 }
 
+/** Parametre, ktorými reklamné a affiliate siete sledujú klik. Parametre obchodu (variant, article_id) ostávajú. */
+const TRACKING_PARAM = /^(utm_\w+|mtm_\w+|pk_\w+|gclid|gbraid|wbraid|dclid|fbclid|msclkid|ttclid|srsltid|tduid|cjevent|irclickid|awc|a_aid|a_bid|a_cid)$/i;
+
+/** Priama adresa produktu v obchode: bez obalu affiliate siete (Dognet, Tradedoubler) a bez sledovacích parametrov. */
+export function directUrl(productUrl: string): string {
+  let url = productUrl.trim();
+  try {
+    const u = new URL(url);
+    if (u.hostname === 'go.dognet.com') url = u.searchParams.get('url') ?? url;
+  } catch {
+    return url; // neplatná URL – ponechá sa
+  }
+  url = stripForeignTracking(url);
+  // Skladá sa z pôvodného textu, aby sa nezmenil zápis ostatných parametrov.
+  const [, base, query, hash = ''] = url.match(/^([^?#]*)(?:\?([^#]*))?(#.*)?$/) ?? [];
+  if (!query) return url;
+  const kept = query.split('&').filter((q) => q && !TRACKING_PARAM.test(q.split('=')[0]));
+  return base + (kept.length ? `?${kept.join('&')}` : '') + hash;
+}
+
 /** make_aff_link */
 export function makeAffLink(
   productUrl: string,

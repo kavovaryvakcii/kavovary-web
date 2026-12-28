@@ -1,11 +1,12 @@
 ---
 import Info from '../layouts/Info.astro';
+import { monetized } from '../lib/shop-link';
 import Email from '../components/Email.astro';
 import { catalog } from '../lib/catalog';
 
 const shops = catalog.shops();
 ---
-<Info page="about" description="Čo robí kavovaryvakcii.sk, odkiaľ berie akcie na kávovary a kávu a s ktorými obchodmi spolupracuje.">
+<Info page="about" description="Čo robí kavovaryvakcii.sk, odkiaľ berie akcie na kávovary a kávu a ktoré obchody zobrazuje.">
     <p>Na jednom mieste zbierame zľavnené kávovary, kávu a príslušenstvo z e-shopov. Vyberiete si, porovnáte a nákup dokončíte priamo v obchode.</p>
     <h2>Ako vyberáme akcie</h2>
     <ul>
@@ -18,7 +19,9 @@ const shops = catalog.shops();
         {shops.map((s) => <li><a href={`/obchody/${s.slug}/`}>{s.name}</a></li>)}
     </ul>
     <h2>Z čoho web žije</h2>
-    <p>Z provízií za nákupy cez naše odkazy. Vaša cena sa tým nezvýši. Podrobnosti sú na stránke <a href="/affiliate-odkazy/">Affiliate odkazy</a>.</p>
+    {monetized
+        ? <p>Z provízií za nákupy cez naše odkazy. Vaša cena sa tým nezvýši. Podrobnosti sú na stránke <a href="/affiliate-odkazy/">Affiliate odkazy</a>.</p>
+        : <p>Web nezarába. Odkazy „Do obchodu“ vedú priamo do obchodov, za nákupy nedostávame províziu a na webe nie je platená reklama.</p>}
     <h2>Chcete pridať svoj obchod?</h2>
     <p>Napíšte nám na <Email />.</p>
 </Info>

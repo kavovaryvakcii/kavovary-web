@@ -18,7 +18,13 @@ function clickRow(data, now) {
     isFinite(price) && price >= 0 ? price : '',
     isFinite(discount) && discount >= 0 && discount <= 100 ? Math.round(discount) : '',
     cut(data.page, 200),
+    cut(data.category, 40),
   ];
+}
+
+/** Stránka ostrého webu (nie UAT ani náhľad). */
+function isLive(page) {
+  return /^(www\.)?kavovaryvakcii\.sk\//.test(String(page || ''));
 }
 
 function cut(v, n) {
@@ -146,6 +152,62 @@ function overview(clicks, sales, now, days, dayKey) {
   };
 }
 
+/** Podiel z hárka: bunka vo formáte percent dá 0,05; ručne napísané 5 znamená tiež 5 %. */
+function share(v) {
+  var n = num(v);
+  if (n === null || n < 0 || n > 100) return null;
+  return n >= 1 ? n / 100 : n;
+}
+
+/**
+ * Mesačný súhrn len z ostrého webu: [mesiac, obchod, kategória, prechody, priemerná cena, odhad provízie],
+ * pri každom mesiaci najprv riadok „Spolu“. Najnovší mesiac je hore, najviac `maxMonths` mesiacov.
+ * rates = riadky hárka „Sadzby“ [obchod, kategória, provízia, podiel nákupov, poznámka]; prázdna kategória = celý obchod.
+ * Odhad = prechody × priemerná cena × podiel nákupov × provízia. Bez sadzby sa neodhaduje.
+ */
+function monthly(clicks, rates, monthKey, maxMonths) {
+  var norm = function (v) { return String(v == null ? '' : v).trim().toLowerCase(); };
+  var table = {};
+  rates.forEach(function (r) {
+    var commission = share(r[2]), buys = share(r[3]);
+    if (norm(r[0]) && commission !== null && buys !== null) table[norm(r[0]) + '|' + norm(r[1])] = commission * buys;
+  });
+  var rateOf = function (shop, cat) {
+    var exact = table[norm(shop) + '|' + norm(cat)];
+    return exact === undefined ? table[norm(shop) + '|'] : exact;
+  };
+  var months = {};
+  clicks.forEach(function (r) {
+    var d = toDate(r[0]);
+    if (!d || !r[1] || !isLive(r[6])) return;
+    var m = monthKey(d);
+    var groups = months[m] || (months[m] = {});
+    var shop = String(r[2] || '–'), cat = String(r[7] || 'neuvedená');
+    var g = groups[shop + '|' + cat] || (groups[shop + '|' + cat] = { shop: shop, cat: cat, n: 0, sum: 0, priced: 0 });
+    g.n++;
+    var price = num(r[4]);
+    if (price !== null) { g.sum += price; g.priced++; }
+  });
+  var round = function (x) { return Math.round(x * 100) / 100; };
+  var out = [];
+  Object.keys(months).sort().reverse().slice(0, maxMonths).forEach(function (m) {
+    var n = 0, sum = 0, priced = 0, total = 0, known = 0, missing = 0;
+    var rows = Object.keys(months[m]).map(function (k) {
+      var g = months[m][k];
+      var rate = rateOf(g.shop, g.cat);
+      var avg = g.priced ? g.sum / g.priced : null;
+      var estimate = rate === undefined || avg === null ? null : g.n * avg * rate;
+      n += g.n; sum += g.sum; priced += g.priced;
+      if (estimate === null) missing++; else { total += estimate; known++; }
+      return [m, g.shop, g.cat, g.n, avg === null ? '' : round(avg), estimate !== null ? round(estimate) : rate === undefined ? 'chýba sadzba' : 'chýba cena'];
+    }).sort(function (a, b) { return b[3] - a[3] || (a[1] + a[2]).localeCompare(b[1] + b[2]); });
+    var totalText = !known ? 'chýba sadzba' : missing ? 'aspoň ' + String(round(total)).replace('.', ',') : round(total);
+    out.push([m, 'Spolu', '', n, priced ? round(sum / priced) : '', totalText]);
+    out = out.concat(rows);
+  });
+  return out;
+}
+
 function toDate(v) {
   if (v === '' || v == null) return null;
   var d = v instanceof Date ? v : new Date(v);
@@ -180,7 +242,7 @@ function feedbackRow(data, now) {
   var page = cut(data.page, 200);
   var width = Math.round(Number(data.width));
   var device = width > 0 && width < 20000 ? (width <= 720 ? 'mobil' : 'počítač') + ' (' + width + ' px)' : '';
-  return [now, /^(www\.)?kavovaryvakcii\.sk\//.test(page) ? 'Produkcia' : 'UAT', stars, text, email, page, device];
+  return [now, isLive(page) ? 'Produkcia' : 'UAT', stars, text, email, page, device];
 }
 
 /** Text od návštevníka začínajúci =, +, - alebo @ by tabuľka spustila ako vzorec; apostrof z neho spraví obyčajný text. */
@@ -229,4 +291,4 @@ function expiredRows(rows, now, months) {
   return out;
 }
 
-if (typeof module !== 'undefined') module.exports = { feedbackRow: feedbackRow, safeRow: safeRow, feedbackMail: feedbackMail, weeklyFeedback: weeklyFeedback, expiredRows: expiredRows, clickRow: clickRow, countById: countById, overview: overview, ratingRow: ratingRow, ratingsSummary: ratingsSummary, pendingReviews: pendingReviews };
+if (typeof module !== 'undefined') module.exports = { monthly: monthly, feedbackRow: feedbackRow, safeRow: safeRow, feedbackMail: feedbackMail, weeklyFeedback: weeklyFeedback, expiredRows: expiredRows, clickRow: clickRow, countById: countById, overview: overview, ratingRow: ratingRow, ratingsSummary: ratingsSummary, pendingReviews: pendingReviews };

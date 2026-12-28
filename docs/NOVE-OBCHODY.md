@@ -30,6 +30,23 @@ Web pôjde von najprv bez provízií (`PLAN.md`, fázy 9C a 10). Pri každom obc
 3. Zruší sa účet alebo schválená kampaň, ak nejaký čas neprinesie žiadne predaje?
 4. Môžeme obrázky produktov ukladať zmenšené na našom webe?
 
+### Obchody, ktoré už na webe sú
+
+Prvú a štvrtú otázku treba položiť aj Dognetu a dnešným obchodom. **Najdôležitejšie je Tchibo**, jeho feed je určený pre Dognet a tvorí asi polovicu ponuky.
+
+> Predmet: Zobrazenie ponúk z feedu bez affiliate odkazu
+>
+> Dobrý deň,
+>
+> na webe kavovaryvakcii.sk zobrazujeme ponuky z produktového feedu [názov obchodu]. Web chceme najprv spustiť bez provízií: tlačidlo „Do obchodu“ povedie priamo na produkt v obchode, bez affiliate odkazu.
+>
+> Prosím o potvrdenie, že feed (názvy, ceny, obrázky) môžeme takto používať, a že obrázky môžeme ukladať zmenšené na našom webe.
+>
+> Ďakujeme a prajeme pekný deň,
+> kavovaryvakcii.sk
+
+Odpoveď mi napíšte do chatu. Obchod, ktorý nesúhlasí, na ostrom webe v režime merania skryjem.
+
 ## Čo vyplniť pri registrácii
 
 - **Web:** `https://kavovaryvakcii.sk`

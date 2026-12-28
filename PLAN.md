@@ -217,7 +217,7 @@ Návod pre majiteľa krok za krokom: `docs/NOVY-FEED.md`.
 - **Úvodné texty kategórií**: v `config/taxonomy.ts` ručne napísaný text (80–150 slov) ku každej kategórii a typu; na mobile aj desktope zobrazené skrátene (2 riadky + „Viac“), aby nezaberali miesto nad produktmi – plný text je v HTML pre vyhľadávače.
 - **Interné prelinkovanie**: menu s kategóriami, drobčeková navigácia, odkazy kategória ↔ typ ↔ značka ↔ obchod.
 - **Výkon**: statické HTML, JS len pre filter/porovnávač/hľadanie, obrázky z feedov s `loading="lazy"`, `width`/`height`, `decoding="async"`, prvé obrázky `fetchpriority="high"`. Banner cez `astro:assets` (WebP/AVIF).
-- **Affiliate odkazy**: `rel="nofollow sponsored noopener"`, `target="_blank"`.
+- **Odkazy do obchodu**: `rel="nofollow"`, so zapnutými províziami `rel="nofollow sponsored"`, `target="_blank"`.
 - **robots.txt (produkcia)**: `Allow: /`, `Disallow: /reports/`, `Sitemap: https://kavovaryvakcii.sk/sitemap-index.xml`.
 - **Google Search Console**: overenie domény (DNS TXT), odoslanie sitemapy po spustení produkcie.
 
@@ -371,12 +371,12 @@ Infraštruktúra je v kóde od začiatku, ale vypnutá (`enabled: false`), kým 
 
 Všetko sa vyvíja a overuje na UAT; produkcia sa mení až vo fáze 10 (jediná výnimka: malá úprava starého webu v 9C).
 
-**Stav k 28. 12. 2026:** fázy 1 – 8 a oba PR fázy 9 sú hotové. Beží 9B (Alza oslovená, čaká sa na odpoveď).
+**Stav k 28. 12. 2026:** fázy 1 – 8 a oba PR fázy 9 sú hotové, 9C je v PR do `uat` a do `main`. Beží 9B (Alza oslovená, čaká sa na odpoveď).
 
 | Fáza | Čo | Čaká na | Kto |
 |---|---|---|---|
 | 9B | nové obchody, najmä s automatickými kávovarmi | odpovede obchodov | majiteľ osloví, Claude pridá feed |
-| 9C | režim merania (odkazy bez provízie) | nič, dá sa začať hneď | Claude |
+| 9C | režim merania (odkazy bez provízie) ✔ | zlúčenie 2 PR, výmena skriptu, odpovede k feedom | majiteľ |
 | 9D | nákupné stránky | aspoň 1 obchod s automatickými kávovarmi z 9B | Claude napíše, majiteľ schváli |
 | 10 | spustenie ostrého webu v režime merania | 9B, 9C, 9D | majiteľ schváli |
 | 11 | meranie a vyhodnotenie | 10 | spoločne |
@@ -402,13 +402,13 @@ Všetko sa vyvíja a overuje na UAT; produkcia sa mení až vo fáze 10 (jediná
    - Priorita (28. 12.): obchody s **automatickými kávovarmi**. Z 551 produktov na UAT je ich len 7.
    - Stav oslovených obchodov: Alza – oslovená, čaká sa na odpoveď. Ostatné sa oslovujú súbežne, nečaká sa na Alzu.
    - Každého obchodu a siete sa opýtať aj na otázky z `docs/NOVE-OBCHODY.md`, časť „Na čo sa opýtať“.
-9C. **Režim merania** (web bez provízií, 1 PR do `uat` + 1 malý PR do `main`):
-   - Jeden prepínač v `config/site.ts`: `MONETIZATION = 'off' | 'on'`, predvolene `'off'`. Platí pre celý web.
+9C. **Režim merania** ✔ (web bez provízií, 1 PR do `uat` + 1 malý PR do `main`):
+   - Jeden prepínač v `config/site.ts`: `MONETIZATION = 'off' | 'on'`, predvolene `'off'`. Platí pre celý web. Odkaz tvorí `src/lib/shop-link.ts` pri zostavení stránky, v dátach (`products.json`, archív) je len priama adresa.
    - Pri `'off'` vedie „Do obchodu“ **priamo na produkt v obchode** (dnešné pole `url`, bez cudzích sledovacích parametrov), na karte, v detaile, v „Kde kúpiť“, v porovnávači aj v štruktúrovaných dátach. Atribút `rel` je `nofollow` bez `sponsored`. Reklamné pozície ostanú vypnuté, aj keby bola v `config/ads.ts` aktívna kampaň.
    - Texty podľa prepínača: pätička, `/affiliate-odkazy/` (pri `'off'` sa negeneruje a nie je v pätičke ani v sitemap), `/cookies/`, `/ochrana-osobnych-udajov/`, `/podmienky-pouzivania/`, `/o-nas/`. Web nesmie tvrdiť, že má provízie, keď ich nemá, a naopak.
-   - Meranie: každý prechod už zapisuje Google Tabuľka. Doplniť do hárku Prehľad mesačný súhrn len z ostrého webu (kliky z UAT sa vynechajú podľa domény v stĺpci „Stránka“): prechody podľa obchodu a kategórie a odhad provízie. Sadzby a podiel nákupov sú v samostatnom hárku, ktorý mení len majiteľ. Majiteľ vymení `Code.gs` podľa návodu.
-   - Údaje prevádzkovateľa: `OPERATOR` dostane typ `osoba` (meno, kontakt, bez IČO a registra) a `podnikatel` (dnešné povinné polia). Ktoré údaje musí mať nezárobkový web fyzickej osoby, potvrdí majiteľ s odborníkom pred fázou 10.
-   - Testy: pri `'off'` nie je v zostavenom webe (`dist/`) ani jeden odkaz na affiliate sieť a každé „Do obchodu“ smeruje na doménu obchodu; pri `'on'` platí dnešná kontrola `go.dognet.com/?chid=`.
+   - Meranie: každý prechod už zapisuje Google Tabuľka. Doplniť do hárku Prehľad mesačný súhrn len z ostrého webu (kliky z UAT sa vynechajú podľa domény v stĺpci „Stránka“): prechody podľa obchodu a kategórie a odhad provízie. Sadzby a podiel nákupov sú v samostatnom hárku, ktorý mení len majiteľ. Majiteľ vymení `Code.gs` a `Logic.gs` podľa návodu (`docs/GOOGLE-TABULKA.md`, časť „Mesačný súhrn a odhad provízie“).
+   - Údaje prevádzkovateľa: `OPERATOR` dostane typ `osoba` (meno, kontakt, bez IČO a registra) a `podnikatel` (dnešné povinné polia). So zapnutými províziami musí byť `podnikatel`, inak sa ostrý web nezostaví. Ktoré údaje musí mať nezárobkový web fyzickej osoby, potvrdí majiteľ s odborníkom pred fázou 10.
+   - Testy: pri `'off'` nie je v zostavenom webe (`dist/`) ani jeden odkaz na affiliate sieť a každé „Do obchodu“ smeruje na doménu obchodu; pri `'on'` platí dnešná kontrola `go.dognet.com/?chid=`. Kontroluje to `tests/links.mjs` na konci každého `npm run build`, chyba zastaví nasadenie.
    - **Dnešný ostrý web** (`generate.py`) má stále odkazy Dognet. Malý PR do `main` ich zmení na priame, aby režim bez provízií platil aj pred fázou 10. Zlúči ho majiteľ.
    - Povolenie feedov: majiteľ sa opýta Dognetu a obchodov, či sa ich feed môže zobrazovať aj bez affiliate odkazu. Najdôležitejšie je Tchibo (feed určený pre Dognet, približne polovica ponuky). Obchod, ktorý nesúhlasí, sa v režime merania nezobrazí (`status: 'test'`).
 9D. **Nákupné stránky** (stránky, ktoré pomôžu vybrať; obsah pripraví Claude, majiteľ schváli každý text):
@@ -423,7 +423,7 @@ Všetko sa vyvíja a overuje na UAT; produkcia sa mení až vo fáze 10 (jediná
    - Kontrolné body: po 3 mesiacoch, či je web v Googli a rastie; po 6 mesiacoch rozhodnutie o fáze 12, alebo pokračovanie najviac do 9. mesiaca. November a december sa nehodnotia ako bežné mesiace.
 12. **Zapnutie provízií, alebo ukončenie** (rozhoduje majiteľ):
    - **Zapnúť**: najprv vyriešená právna forma a údaje prevádzkovateľa, potom PR s `MONETIZATION = 'on'`, overenie odkazov každej siete a textov stránok. Reklama a `/inzercia/` až pri dostatočnej návštevnosti.
-   - **Vypnúť späť**: ten istý prepínač na `'off'` a nové nasadenie. Musí ísť kedykoľvek, bez ďalších zmien v kóde.
+   - **Vypnúť späť**: ten istý prepínač na `'off'` a nové nasadenie. Pri každom prepnutí upraviť dátum `updated` v `src/lib/info-pages.ts`. Musí ísť kedykoľvek, bez ďalších zmien v kóde.
    - **Ukončiť**: web ostane ako nezárobkový alebo sa zavrie.
 
 ## 16. Overenie

@@ -4,9 +4,16 @@ Všetko je zadarmo. Na UAT nemusí byť hotové nič z tohto. Časť 1 treba uro
 
 ## 1. Údaje prevádzkovateľa (povinné pred spustením)
 
-Zákon č. 22/2004 Z. z. o elektronickom obchode (§ 4) vyžaduje, aby web uvádzal, kto ho prevádzkuje. Kým údaje chýbajú, na UAT sú na stránkach **Kontakt** a **Ochrana osobných údajov** žlto označené miesta a ostrý web sa nedá nasadiť.
+Podnikateľ musí podľa zákona č. 22/2004 Z. z. o elektronickom obchode (§ 4) uviesť, kto web prevádzkuje. Spracovanie osobných údajov vyžaduje meno a kontakt aj pri súkromnej osobe. Kým údaje chýbajú, na UAT sú na stránkach **Kontakt** a **Ochrana osobných údajov** žlto označené miesta a ostrý web sa nedá nasadiť.
 
-Pošlite mi do chatu:
+Web má dva typy prevádzkovateľa (`OPERATOR` v `config/site.ts`):
+
+- **`osoba`** (nastavené teraz): súkromná osoba a web bez provízií a reklamy. Povinné je **meno a priezvisko**, e-mail je na stránke vždy. Adresa, telefón a orgán dozoru sa ukážu, len keď ich vyplníme.
+- **`podnikatel`**: živnostník alebo firma, povinné je všetko z tabuľky nižšie. So zapnutými províziami musí byť nastavený tento typ.
+
+Pred spustením si s odborníkom overte, ktoré údaje musí uvádzať nezárobkový web súkromnej osoby.
+
+Podnikateľ mi pošle do chatu:
 
 | Údaj | Živnostník | Firma |
 |---|---|---|

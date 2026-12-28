@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CAMPAIGNS, type Campaign } from '../config/ads';
-import { adsFor, campaignProblems, campaignUrl, isRunning, matches, pickCampaigns, pinSponsored } from '../src/lib/ads';
+import { adsAllowed, adsFor, campaignProblems, campaignUrl, isRunning, matches, pickCampaigns, pinSponsored } from '../src/lib/ads';
 import type { ListingItem } from '../src/lib/catalog';
 import type { Product } from '../src/lib/products';
 
@@ -39,6 +39,12 @@ describe('reklama', () => {
   it('kampane v config/ads.ts sú zapísané správne a vypnutá reklama nič nevráti', () => {
     expect(CAMPAIGNS.flatMap(campaignProblems)).toEqual([]);
     expect(adsFor('footer', {})).toEqual([]);
+  });
+
+  it('bez provízií sa reklama neukáže, ani keď je zapnutá', () => {
+    expect(adsAllowed(true, 'off')).toBe(false);
+    expect(adsAllowed(true, 'on')).toBe(true);
+    expect(adsAllowed(false, 'on')).toBe(false);
   });
 
   it('sponzorovaný variant posunie na začiatok kartu celej skupiny', () => {

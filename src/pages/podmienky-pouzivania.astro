@@ -1,5 +1,6 @@
 ---
 import Info from '../layouts/Info.astro';
+import { monetized } from '../lib/shop-link';
 import Email from '../components/Email.astro';
 ---
 <Info page="terms" description="Odkiaľ pochádzajú ceny a zľavy, ako vznikajú hodnotenia a za čo zodpovedá obchod.">
@@ -13,7 +14,10 @@ import Email from '../components/Email.astro';
     <h2>Pôvodná cena a zľava</h2>
     <p>Pôvodnú cenu uvádza obchod. Percento zľavy a úsporu počítame z rozdielu oboch cien. Za to, že zľava zodpovedá pravidlám o oznamovaní zliav vrátane najnižšej ceny za posledných 30 dní, zodpovedá obchod. Históriu cien neoverujeme.</p>
     <h2>Poradie ponúk</h2>
-    <p>Predvolené poradie je od najvyššej percentuálnej zľavy. Poradie si môžete zmeniť podľa ceny. Prípadné platené umiestnenie je označené slovom „Sponzorované“. Viac je na stránke <a href="/affiliate-odkazy/">Affiliate odkazy</a>.</p>
+    <p>Predvolené poradie je od najvyššej percentuálnej zľavy. Poradie si môžete zmeniť podľa ceny. {monetized
+        ? <>Prípadné platené umiestnenie je označené slovom „Sponzorované“. Viac je na stránke <a href="/affiliate-odkazy/">Affiliate odkazy</a>.</>
+        : 'Za umiestnenie ani za nákupy nám obchody neplatia.'}</p>
+    <p>Zobrazujeme len vybrané obchody. Web preto <strong>neukazuje všetky ponuky na trhu</strong>.</p>
     <h2 id="hodnotenia">Hodnotenia návštevníkov</h2>
     <ul>
         <li>Hodnotiť môže každý návštevník. <strong>Neoverujeme, či produkt naozaj kúpil alebo používal.</strong></li>

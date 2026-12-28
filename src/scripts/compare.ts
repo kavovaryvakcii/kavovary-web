@@ -205,7 +205,7 @@ function buildTable(items: CompareItem[], onRemove: (id: string) => void): HTMLT
     a.href = i.aff;
     Object.assign(a.dataset, i.track);
     a.target = '_blank';
-    a.rel = 'nofollow sponsored';
+    a.rel = document.body.dataset.shopRel ?? 'nofollow';
     a.className = 'btn';
     a.textContent = 'Do obchodu →';
     td.append(a);

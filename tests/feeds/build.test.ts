@@ -10,14 +10,15 @@ const rec = (o: Partial<FeedRecord>): FeedRecord => ({
 });
 
 describe('buildShop', () => {
-  it('zaradí produkt, vypočíta zľavu a affiliate odkaz', () => {
+  it('zaradí produkt, vypočíta zľavu a uloží priamu adresu', () => {
     const stats = new Map<string, CategoryStat>();
-    const { products } = buildShop(T, [rec({ name: 'Cafissimo', sale: 29, reg: 69, itemId: '1', brand: ' Tchibo ' })], stats);
+    const { products } = buildShop(T, [rec({ name: 'Cafissimo', url: 'https://go.dognet.com/?chid=x&url=https%3A%2F%2Fshop.sk%2Fp%3Fv%3D1%26utm_source%3Ddognet', sale: 29, reg: 69, itemId: '1', brand: ' Tchibo ' })], stats);
     expect(products[0]).toMatchObject({
       category: 'kavovary', subcategory: 'kapsulovy', subcategoryName: 'Kapsulový kávovar',
       price: 29, oldPrice: 69, discount: 58, brand: 'Tchibo', itemId: '1',
     });
-    expect(products[0].affUrl.startsWith('https://go.dognet.com/?chid=pHNF5Pnw&url=')).toBe(true);
+    expect(products[0].url).toBe('https://shop.sk/p?v=1');
+    expect(products[0]).not.toHaveProperty('affUrl');
     expect([...stats.values()][0]).toMatchObject({ count: 1, shown: 1 });
     expect([...[...stats.values()][0].targets]).toEqual(['kavovary/kapsulovy']);
   });

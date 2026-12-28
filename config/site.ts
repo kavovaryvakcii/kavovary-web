@@ -8,6 +8,14 @@ export const STATS_URL: string =
   globalThis.process?.env?.STATS_URL ??
   'https://script.google.com/macros/s/AKfycbw4ZsUiwm0C-Pudu4jjNkGaTK04UHXRs1vaSJ8on1WnZpmuKhfwT5PhriCLrtVtyusCmw/exec';
 
+/**
+ * Provízie na celom webe. Jediný prepínač, nič iné sa pri zmene neupravuje (okrem údajov OPERATOR nižšie).
+ *   'off' = režim merania: „Do obchodu“ vedie priamo do obchodu, reklama je vypnutá, texty hovoria, že web nemá provízie;
+ *   'on'  = odkazy cez affiliate sieť, stránka /affiliate-odkazy/ a texty o províziách.
+ * Premenná prostredia MONETIZATION slúži len na skúšku druhého režimu (testy), nasadenie ju nepoužíva.
+ */
+export const MONETIZATION: 'off' | 'on' = (globalThis.process?.env?.MONETIZATION ?? 'off') === 'on' ? 'on' : 'off';
+
 /** Štatistika sa počíta za posledných N dní. */
 export const STATS_DAYS = 30;
 
@@ -29,13 +37,27 @@ export const PROD_URL = 'https://kavovaryvakcii.sk';
 export const SITE_NAME = 'kavovaryvakcii.sk';
 export const CONTACT_EMAIL = 'info@kavovaryvakcii.sk';
 
+export interface Operator {
+  type: 'osoba' | 'podnikatel';
+  name: string;
+  address: string;
+  ico: string;
+  register: string;
+  phone: string;
+  supervisor: string;
+  vatId: string;
+}
+
 /**
- * Prevádzkovateľ webu – povinné údaje podľa § 4 zákona č. 22/2004 Z. z. (stránka Kontakt a Ochrana osobných údajov).
- * Prázdne pole = na UAT sa ukáže označený zástupný text a produkčný build skončí chybou.
+ * Prevádzkovateľ webu (stránka Kontakt a Ochrana osobných údajov).
+ *   type 'osoba'      = fyzická osoba s nezárobkovým webom: povinné je meno, adresa a telefón sa ukážu len vyplnené;
+ *   type 'podnikatel' = živnostník alebo firma: povinné údaje podľa § 4 zákona č. 22/2004 Z. z. (všetko okrem IČ DPH).
+ * S MONETIZATION = 'on' musí byť 'podnikatel'. Prázdne povinné pole = na UAT sa ukáže označený zástupný text a produkčný build skončí chybou.
  * Čo kam patrí: docs/FAZA-9-NAVOD.md.
  */
-export const OPERATOR = {
-  /** Obchodné meno firmy, alebo meno a priezvisko (obchodné meno) živnostníka */
+export const OPERATOR: Operator = {
+  type: 'osoba',
+  /** Osoba: meno a priezvisko. Podnikateľ: obchodné meno firmy alebo živnostníka */
   name: '',
   /** Sídlo alebo miesto podnikania: ulica a číslo, PSČ, mesto */
   address: '',
