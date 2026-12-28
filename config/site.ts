@@ -58,7 +58,7 @@ export interface Operator {
 export const OPERATOR: Operator = {
   type: 'osoba',
   /** Osoba: meno a priezvisko. Podnikateľ: obchodné meno firmy alebo živnostníka */
-  name: '',
+  name: 'Martin Salaga',
   /** Sídlo alebo miesto podnikania: ulica a číslo, PSČ, mesto */
   address: '',
   /** 8 číslic */

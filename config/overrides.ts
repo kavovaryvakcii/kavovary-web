@@ -25,6 +25,7 @@ export const OVERRIDES: Override[] = [
   { shop: 'Coffeein.sk', id: '390', sub: 'napenovace', note: 'Kanvička na mlieko ku káve Rhinowares (600 ml)' },
   { shop: 'Coffeein.sk', id: '809', sub: 'mlynceky', note: 'Hario mlynček na kávu Skerton N' },
   { shop: 'Coffeein.sk', id: '835', sub: 'zrnkova-a-mleta', note: 'Káva 200g Lásky' },
+  { shop: 'Tchibo.sk', namePrefix: 'Tchibo - Môj diár', sub: null, note: 'diáre má Tchibo v Google kategórii Coffee' },
   // ID neznáme – produkt v čase prevodu (22. 12. 2026) vo feede nebol
   { shop: '4Home.sk', namePrefix: 'Lamart LT7092', sub: 'prislusenstvo-ostatne' },
 ];
