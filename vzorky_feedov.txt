@@ -13,7 +13,7 @@ Prvé záznamy z nových feedov (na kontrolu štruktúry)
 		<VAT>23</VAT>
 		<MANUFACTURER>Klarstein</MANUFACTURER>
 		<CATEGORYTEXT>Domácnosť | Dom | Naťahovače na hodinky</CATEGORYTEXT>
-		<DELIVERY_DATE>1</DELIVERY_DATE>
+		<DELIVERY_DATE>2</DELIVERY_DATE>
 		<DELIVERY>
 			<DELIVERY_ID>SPS</DELIVERY_ID>
 			<DELIVERY_PRICE>2.99</DELIVERY_PRICE>
@@ -48,7 +48,7 @@ Prvé záznamy z nových feedov (na kontrolu štruktúry)
 		<VAT>23</VAT>
 		<MANUFACTURER>Klarstein</MANUFACTURER>
 		<CATEGORYTEXT>Domácnosť | Dom | Naťahovače na hodinky</CATEGORYTEXT>
-		<DELIVERY_DATE>1</DELIVERY_DATE>
+		<DELIVERY_DATE>2</DELIVERY_DATE>
 		<DELIVERY>
 			<DELIVERY_ID>SPS</DELIVERY_ID>
 			<DELIVERY_PRICE>2.99</DELIVERY_PRICE>
